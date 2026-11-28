@@ -49,29 +49,53 @@ halite-cicd/                 (repository; shared crates come from halite-common)
 
 ## 2.3 Protocol (halite-cicd-proto)
 
-- Transport: TLS 1.3 only, mutual authentication, over TCP. One long-lived connection per agent.
-- Framing: 4-byte big-endian length (1..=65,536) + payload. Larger or zero-length frames close the connection (as in the prototypes).
-- Encoding: JSON via serde with `deny_unknown_fields` and tagged enums (decision D8). Messages are tiny, so readability wins over a binary format; revisit if profiling says otherwise.
-- Protocol version in `Hello`; the server refuses incompatible agents with a readable reason.
+Built in story E1-S2 (halite-cicd branch `feat/E1-S2-protocol`, commit 2fd0225, not yet merged on 2026-11-28).
 
-Control plane → agent:
-| Message | Meaning |
+- **Transport:** TLS 1.3 only, mutual authentication, over TCP. One long-lived connection per agent.
+- **Framing:** 4-byte big-endian length (1..=65,536) + payload. Zero-length or larger frames close the connection. The decoder buffers at most two maximum-size frames (header included) and stays failed after its first error.
+- **Encoding:** JSON via serde, messages tagged by a `type` field in snake_case, `deny_unknown_fields` on every message (decision D8). `ping` and `pong` are written as empty structs (`{"type":"ping"}`) because serde doesn't apply `deny_unknown_fields` to unit variants; a test caught it.
+- **Handshake:** the agent sends `hello` with its protocol version; the control plane answers `welcome` if it can speak that version, `refused` with a readable reason otherwise. The current protocol version is 1.
+
+### Validated types
+Every value is checked when a message is decoded; a message with an invalid value is rejected as a whole. Error messages quote at most 64 characters of the offending input.
+
+| Type | Rule |
 |---|---|
-| `Deploy { job_id, project, version }` | deploy that version (`vMAJOR.MINOR.PATCH`, 1–4 digits each, validated on both sides) |
-| `Rollback { job_id, project }` | deploy the previous version from the agent's local state |
-| `Status { project }` | report live/previous versions and service health |
-| `Ping` | liveness |
+| `Version` | `vMAJOR.MINOR.PATCH`, 1–4 digits per part, no leading zeros (stricter than a deploy script's `^v\d+\.\d+\.\d+$`) |
+| `VersionLabel` | a `Version`, or any `Label` for versions that aren't releases (e.g. `main@abc1234`); only `Version`s can be deployed |
+| Project name | `a-z`, `0-9`, `-`; 1–63 characters |
+| Login | `a-z`, `0-9`, `-`; 1–39 characters (the dashboard user recorded by the deploy script) |
+| `Label` | `[A-Za-z0-9._@+-]`, 1–64 characters (service names and states, agent version, non-release versions) |
+| Log line | one line (no line breaks), at most 4,096 bytes; longer output is truncated before sending |
+| Job ID | unsigned 64-bit integer |
 
-Agent → control plane:
-| Message | Meaning |
-|---|---|
-| `Hello { agent_version, protocol, projects }` | after connecting |
-| `Heartbeat { uptime, load }` | every 15 s |
-| `JobLog { job_id, seq, stream, line }` | one line of deploy output |
-| `JobResult { job_id, outcome, live, previous, duration_ms }` | end of a job |
-| `StatusReport { project, live, previous, services }` | reply to `Status` |
+### Control plane → agent
+| Message | Fields | Meaning |
+|---|---|---|
+| `welcome` | `protocol` | handshake accepted |
+| `refused` | `reason` | handshake refused (incompatible protocol, revoked agent, …) |
+| `deploy` | `job_id, project, version, by, major` | deploy that version; `by` is the dashboard login; `major: true` only after the dashboard's "review of this major version is done" confirmation |
+| `rollback` | `job_id, project, by` | put the previous version back |
+| `status` | `project` | report live/previous versions and service health |
+| `ping` | — | liveness check; the agent answers `pong` |
 
-Idempotency: the agent keeps the last 100 job IDs it finished; a repeated `job_id` (after a reconnect) returns the stored result instead of running again.
+### Agent → control plane
+| Message | Fields | Meaning |
+|---|---|---|
+| `hello` | `agent_version, protocol, projects` | first message after connecting |
+| `heartbeat` | `uptime_s, load_milli` | every 15 s; load average × 1000 as an integer, so JSON never has to carry NaN or infinity |
+| `pong` | — | reply to `ping` |
+| `job_log` | `job_id, seq, stream (stdout \| stderr), line` | one line of deploy output |
+| `job_result` | `job_id, outcome, live, previous, duration_ms, message` | end of a job; `message` is the script's final error line, if any |
+| `status_report` | `project, live, previous, healthy, services` | reply to `status`; `services` maps service name to state |
+| `status_error` | `project, message` | `status` couldn't be answered (e.g. the script failed) |
+
+**Outcomes** map the script driver's exit codes: `succeeded` (0), `failed` (1), `rejected` (2), `busy` (3), `broken` (4: failed and the previous version couldn't be restored; alert).
+
+**Idempotency** (agent side, story E2-S2): the agent keeps the last 100 job IDs it finished; a repeated `job_id` after a reconnect returns the stored result instead of running again.
+
+### Testing
+Round-trip and rejection tests for every message, plus four cargo-fuzz targets (frame stream, server messages, agent messages, version parsing) on a pinned nightly toolchain (`nightly-2026-11-20`). Locally each target ran 10 minutes (≈ 27 million inputs in total) with no crash. CI runs each target for 30 s on every pull request and push, and 10 minutes in a weekly run (Mondays 04:00 UTC), sized to keep Actions minutes low on a private repository.
 
 ## 2.4 Agent (halite-agent)
 
