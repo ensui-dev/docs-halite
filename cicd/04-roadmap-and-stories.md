@@ -38,8 +38,10 @@ Dependency outside this repo: Virtual Clubroom needs versioned images in a regis
 - **E2-S3 Compose driver** (later; for projects without a script) — the deploy sequence (hooks, pull, rolling restart with health checks, automatic revert); prove multi-replica rolling restart; output streamed as `JobLog`.
   *Acceptance:* against a demo compose project with two replicas: a deploy keeps the site answering throughout; a deliberately broken version reverts automatically; the pre-deploy hook failing aborts with nothing changed.
 - **E2-S4 Break-glass CLI** — `deploy`, `rollback`, `status` subcommands using the same driver.
+  *Status (2026-11-28):* built on halite-cicd branch `feat/E2-S4-break-glass-cli` (00db079), not yet merged. Adds a per-project lock file shared by remote jobs and the command line, so two deploys of one project can't overlap on a server. See design §2.4.
 - **E2-S5 Enrolment client** — key generation, CSR, token exchange, certificate storage and renewal.
 - **E2-S6 Packaging** — static musl builds (x86-64, arm64), hardened systemd unit, install script, release workflow.
+- **E2-S7 Driver remapping** (later; not scheduled) — per-project `commands` and `exit_codes` in the agent config so scripts with different words or exit codes fit without a wrapper (see the script driver contract).
 
 ### E3 Control plane core
 - **E3-S1 Server skeleton** — axum app, config, SQLite + migrations (sqlx offline), embedded assets, `/healthz`, structured logging, security headers.

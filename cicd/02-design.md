@@ -109,8 +109,11 @@ Connection, heartbeat and reconnect are built in story E2-S1 (halite-cicd branch
   | `halite-agent --version` | prints the agent, halite-core and protocol versions |
   | `halite-agent run [--config PATH]` | runs until SIGTERM or Ctrl-C; config defaults to `/etc/halite-agent/config.toml` |
   | `halite-agent check [--config PATH]` | validates the settings and the certificate files together without connecting; prints every problem (exit 1) or a one-line summary (exit 0) (E2-S2) |
+  | `halite-agent deploy <project> <vX.Y.Z> [--major] [--by LOGIN] [--config PATH]` | break-glass deploy on the server itself (E2-S4) |
+  | `halite-agent rollback <project> [--by LOGIN] [--config PATH]` | break-glass rollback (E2-S4) |
+  | `halite-agent status [<project>] [--json] [--config PATH]` | status of one or all configured projects (E2-S4) |
 
-  Exit codes: 0 after SIGTERM/Ctrl-C (the TLS session is closed cleanly with `close_notify`), 1 on configuration or certificate errors, 2 on bad arguments. Logs go to stderr; level from `HALITE_LOG` (`error`, `warn`, `info`, `debug`). Break-glass deploy commands are added in E2-S4.
+  Options may come in any order. `run` exits 0 after SIGTERM/Ctrl-C (the TLS session is closed cleanly with `close_notify`), 1 on configuration or certificate errors, 2 on bad arguments. Logs go to stderr; level from `HALITE_LOG` (`error`, `warn`, `info`, `debug`). The usage text lists all six commands.
 - **Config** `/etc/halite-agent/config.toml`, root-owned, read-only to the agent (fields as built in E2-S1 and E2-S2):
   ```toml
   state_dir = "/var/lib/halite-agent"   # optional; absolute path; this is the default
@@ -169,7 +172,8 @@ Connection, heartbeat and reconnect are built in story E2-S1 (halite-cicd branch
   ```
 - **Drivers.** Each project in the agent's config names a driver:
   - **`script`** (built in E2-S3a; halite-cicd `feat/E2-S3a-script-driver`, 6afbee3): the project ships its own deploy script; the agent runs it directly (no shell) with a fixed argument list, a cleared environment plus the project's `env`, and a time limit; streams its output as `job_log`; maps how it ended to an outcome; then reads `status --json` to report the live and previous versions. The script owns pulling, rolling restarts, health checks, automatic revert and its own state; the agent keeps no copy of the versions. Full rules: [06-script-driver-contract.md](06-script-driver-contract.md); Virtual Clubroom's script is its first implementation ([integrations/vclubroom-deploy-script.md](integrations/vclubroom-deploy-script.md)).
-  - **Jobs** run in the background and survive disconnects. Each result is recorded before it's sent, delivered by whichever connection is up, and marked delivered; undelivered results (including jobs interrupted by a stop) are sent right after the next `welcome`. A job that can't be recorded isn't run (`rejected`); a job ID resent while it runs doesn't start it again. `status` requests also run in the background and answer with `status_report` or `status_error`.
+  - **Jobs** run in the background and survive disconnects. Each result is recorded before it's sent, delivered by whichever connection is up, and marked delivered; undelivered results (including jobs interrupted by a stop) are sent right after the next `welcome`. A job that can't be recorded isn't run (`rejected`); a job ID resent while it runs doesn't start it again.
+  - **Project lock** (E2-S4): every deploy or rollback, remote or from the command line, holds an exclusive `flock` on `<state_dir>/<project>.lock` (file 0600; the state directory is created 0700 if missing) for its whole run. The kernel releases it if the holder dies. A second deploy of the same project from anywhere on the server gets `busy`: "a deploy of X is already running on this server" (exit 3 on the command line). The in-memory one-job-per-project check stays as well. `status` requests also run in the background and answer with `status_report` or `status_error`.
   - **`compose`** (later, for projects without their own script): the built-in sequence below.
 - **Compose driver** (the deploy sequence from F8, for the `compose` driver):
   1. pre-deploy hook (fails → abort, nothing changed);
@@ -180,7 +184,11 @@ Connection, heartbeat and reconnect are built in story E2-S1 (halite-cicd branch
   6. success → update local state, post-deploy hook.
   Commands are spawned with argument arrays and a cleared environment; output lines stream as `JobLog`.
 - **Local state** `<state_dir>/state.json` (built in E2-S2): the last 100 jobs and their results. Directory 0700, file 0600. Replaced atomically: write a temporary file, fsync it, rename it over the old one, fsync the directory. An unreadable state file is moved aside as `state.json.damaged-<unix time>` with a warning, and the agent starts with empty state. Live and previous versions come from the project's own script (`status --json`), not from this file.
-- **Break-glass commands** (planned; F17, stories E2-S4 and E2-S5): `halite-agent deploy <project> <version>`, `halite-agent rollback <project>`, `halite-agent status`, `halite-agent enrol <server> <token>`. Same code path as remote commands.
+- **Break-glass commands** (requirement F17; built in E2-S4, halite-cicd `feat/E2-S4-break-glass-cli`, 00db079, not yet merged on 2026-11-28): for deploying on the server itself when the control plane is unavailable.
+  - `deploy` and `rollback` use the same script driver as remote jobs. The script's stdout and stderr stream to the terminal's stdout and stderr, followed by a summary line such as `halite-agent: vclubroom succeeded; live: v1.0.0` or `halite-agent: vclubroom broken (<message>); live: …`. The exit code is the outcome: 0 succeeded, 1 failed, 2 rejected, 3 busy, 4 broken. An unknown project or an invalid version, login or option prints the reason and exits 2. These commands have no job ID and record nothing in the agent's job state.
+  - `--by` defaults to `SUDO_USER`, then `USER`, made into a valid login (lower-cased, other characters become `-`, trimmed, at most 39 characters: `Mario.F` → `mario-f`); if neither works, `local`.
+  - `status` prints one line per project (`vclubroom: live v1.0.0, previous v1.1.0, healthy (backend healthy, proxy running)`, or `NOT healthy`), or with `--json` one JSON object per line (`project, live, previous, healthy, services`). It exits 1 if any project's status failed.
+  - `enrol` comes in E2-S5.
 - **Enrolment:** the agent generates its key pair locally (P-256), sends a CSR with the one-time token, receives its certificate; the private key never leaves the host. Certificates last 90 days and renew automatically at two-thirds of their life.
 - **Packaging:** static musl binary + systemd unit (hardening in the security model).
 

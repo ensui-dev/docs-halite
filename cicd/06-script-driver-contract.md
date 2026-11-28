@@ -18,7 +18,7 @@ Built in Halite CI/CD story E2-S3a (halite-cicd branch `feat/E2-S3a-script-drive
 - Environment: cleared, except the project's `env` table, plus `PATH=/usr/local/bin:/usr/bin:/bin` unless `env` sets `PATH`.
 - Standard input is `/dev/null`; the script runs in its own process group.
 - Time limit: the project's `timeout` (default 30 minutes) for deploy and rollback; 1 minute for `status --json`. When a limit is reached the whole process group gets SIGTERM, then SIGKILL 10 seconds later.
-- One job per project at a time on an agent; a second request is answered `busy` ("another deploy of X is running on this agent") without starting the script.
+- One deploy or rollback per project at a time on a server: the agent holds a lock file per project for the whole run, shared by remote jobs and the break-glass command line. A second request is answered `busy` ("another deploy of X is running on this agent", or "a deploy of X is already running on this server" when another process holds the lock) without starting the script.
 
 ## Exit codes → outcome
 | How the script ended | Outcome | Job message |
@@ -63,5 +63,7 @@ by_flag = "--by"                       # optional; default "--by"
 timeout = "20m"                       # optional; default "30m"
 ```
 A script that follows this contract needs only `name`, `driver` and `script` (plus `env` for anything it needs, such as `HOME`). Only the two flag names can be adapted here; a script with other commands or exit codes needs a small wrapper script that translates them.
+
+**Planned, not built** (story E2-S7, later): per-project `commands` (the words for rollback and status) and `exit_codes` (e.g. `5 = "busy"`) in the agent config, so a script with different words or codes fits without a wrapper.
 
 The agent refuses a script that isn't an absolute path to an executable regular file, that group or others can modify, or that sits in a directory others can write to without the sticky bit. `env` keys are upper-case letters, digits and `_`; flags look like `--flag`; `timeout` is a whole number with `s`, `m` or `h`. Full field rules: design §2.4.
