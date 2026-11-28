@@ -15,7 +15,7 @@ The owner's live installation. Specific to this deployment; the general procedur
 
 **Checked at setup:** from outside, port 7443 is filtered; from an agent's server, TCP connects and TLS 1.3 presents `CN=halite-agents.ensui.dev` issued by the Halite agents CA.
 
-**No Cloudflare Access in front of the dashboard (difference from the design):** Access would also block the registry webhooks at `/hooks/`, and the dashboard has its own sign-in (password plus authenticator code, lockouts, the same message for every failure; security model T9). The sign-in page is therefore reachable from the internet. Open decision D14 ([../05-decisions.md](../05-decisions.md)): keep it this way, or add an Access application on the dashboard's hostname with a Bypass policy for the path `/hooks/*`, which keeps registry webhooks working.
+**No Cloudflare Access in front of the dashboard (difference from the design):** Access would also block the registry webhooks at `/hooks/`, and the dashboard has its own sign-in (password plus authenticator code, lockouts, the same message for every failure; security model T9). The sign-in page is therefore reachable from the internet. Decided (D14, [../05-decisions.md](../05-decisions.md)): it stays this way; the dashboard's own sign-in and two-factor are enough. (Adding Access later would need a Bypass policy for `/hooks/*` so registry webhooks keep working.)
 
 **Found during setup:**
 - the installer warned falsely about missing CA certificates on Debian (fixed in halite-cicd `50ae64f`);
@@ -28,6 +28,7 @@ The owner's live installation. Specific to this deployment; the general procedur
 | Install | `install.sh --user deploy`, then enrolled as `vclubroom-prod` (the enrolment command was passed machine to machine, the token never printed) |
 | Project | `name = "vclubroom"`, `driver = "script"`, `script = "/home/deploy/vclubroom/deploy/deploy.sh"`, `env = { HOME = … }`, `major_flag = "--major"`, `timeout = "20m"` |
 | Connection | over IPv6, allowed by the control plane's `/64` firewall set; agent memory 2.8 MB RSS |
+| Upgraded | 2026-11-28 17:07 UTC to a build of halite-cicd `f5b0638` (security review fixes: script directory checks, "text file busy" retry); `halite-agent check` run against the production config first, then `install.sh --user deploy`; reconnected within a second |
 | Fixes found | the agent unit's umask changed to 0022 (`48e7397`, security model §3.4); `deploy.sh` had mode 775 from the deploy user's umask and was set to 755 (install-agent.md) |
 
 ## Incident: production clone fast-forwarded (2026-11-28)
@@ -40,4 +41,4 @@ As reported by the developer:
 - The umask fix worked: `deploy/release-notes/changelog.json` was written 644.
 - How the earlier blockers were resolved: Virtual Clubroom's "Release images" workflow built v1.1.0; the images stay private on GitHub's registry, with a `docker login ghcr.io` for the `deploy` user on the server and the control plane's own `read:packages` credentials (`halite-cicd registry login`). The "404 Not Found" previously shown under Versions only meant no image had been published yet.
 
-**Not yet:** a rollback test (needs a second release, since previous is `null`; story E5-S4); copying backups off the server (backup-restore.md); decision D14 on Cloudflare Access.
+**Not yet:** a rollback test (needs a second release, since previous is `null`; story E5-S4); copying backups off the server (backup-restore.md).

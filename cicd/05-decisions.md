@@ -12,9 +12,8 @@ Halite CI/CD's own decisions. Suite-wide ones (D3a personal project, D5 licence,
 | D4 | The control plane runs on its **own OVH VPS-1** (2 vCores, 4 GB; €4.69/month with VAT), separate from the Forgejo VPS and its CI runners | removes threat T6 (CI runners next to control-plane secrets) entirely |
 | D7 | Name: **Halite**; crates/binaries `halite-cicd-proto`, `halite-agent`, `halite-cicd` (names free on crates.io on 2026-11-28) | owner's choice |
 | D8 | Agent ↔ control plane messages are **JSON** (serde, `deny_unknown_fields`) | readable in logs and captures; size and speed don't matter at a few tiny messages a minute; switching later is cheap (one crate, protocol version in `Hello`) |
+| D14 | **No Cloudflare Access** in front of the production dashboard; its own sign-in (password, authenticator code, lockouts) is enough (decided by the owner on 2026-11-28, relayed by halite-git) | Access would also have to exempt `/hooks/` for registry webhooks; the owner judged the dashboard's two-factor sign-in sufficient |
 
 ## Open — need the owner's answer
 
-| # | Question | Options |
-|---|---|---|
-| D14 | Cloudflare Access in front of the production dashboard? (raised 2026-11-28) | (a) none, as deployed: the dashboard's own sign-in (password, authenticator code, lockouts) is the only barrier and the sign-in page is internet-facing; (b) an Access application on the dashboard's hostname with a Bypass policy for `/hooks/*`, adding an identity check before the page loads while registry webhooks keep working |
+None at the moment.
