@@ -93,14 +93,14 @@ Every value is checked when a message is decoded; a message with an invalid valu
 
 **Outcomes** map the script driver's exit codes: `succeeded` (0), `failed` (1), `rejected` (2), `busy` (3), `broken` (4: failed and the previous version couldn't be restored; alert).
 
-**Idempotency** (agent side, story E2-S2): the agent keeps the last 100 job IDs it finished; a repeated `job_id` after a reconnect returns the stored result instead of running again.
+**Idempotency** (agent side, built in E2-S2): the agent keeps the last 100 jobs in its state file. A repeated `job_id` gets the recorded `job_result` instead of running again, also after the agent restarts. A `job_id` reused for a different project is rejected. A job that was running when the agent stopped is reported as `failed` at the next start, with "the agent stopped while this job was running; check the project's status before retrying".
 
 ### Testing
 Round-trip and rejection tests for every message, plus four cargo-fuzz targets (frame stream, server messages, agent messages, version parsing) on a pinned nightly toolchain (`nightly-2026-11-20`). Locally each target ran 10 minutes (≈ 27 million inputs in total) with no crash. CI runs each target for 30 s on every pull request and push, and 10 minutes in a weekly run (Mondays 04:00 UTC), sized to keep Actions minutes low on a private repository.
 
 ## 2.4 Agent (halite-agent)
 
-Connection, heartbeat and reconnect are built in story E2-S1 (halite-cicd branch `feat/E2-S1-agent-connection`, 878915e, not yet merged on 2026-11-28). Projects and drivers (below) come in E2-S2 and E2-S3a.
+Connection, heartbeat and reconnect are built in story E2-S1 (halite-cicd branch `feat/E2-S1-agent-connection`, 878915e); project config and local state in E2-S2 (`feat/E2-S2-agent-config-state`, ac0e4b8); neither merged yet on 2026-11-28. The drivers (below) come in E2-S3a.
 
 - **Runtime:** tokio current-thread runtime + tokio-rustls (rustls 0.23, ring provider): one thread.
 - **Command line:**
@@ -108,10 +108,13 @@ Connection, heartbeat and reconnect are built in story E2-S1 (halite-cicd branch
   |---|---|
   | `halite-agent --version` | prints the agent, halite-core and protocol versions |
   | `halite-agent run [--config PATH]` | runs until SIGTERM or Ctrl-C; config defaults to `/etc/halite-agent/config.toml` |
+  | `halite-agent check [--config PATH]` | validates the settings and the certificate files together without connecting; prints every problem (exit 1) or a one-line summary (exit 0) (E2-S2) |
 
   Exit codes: 0 after SIGTERM/Ctrl-C (the TLS session is closed cleanly with `close_notify`), 1 on configuration or certificate errors, 2 on bad arguments. Logs go to stderr; level from `HALITE_LOG` (`error`, `warn`, `info`, `debug`). Break-glass deploy commands are added in E2-S4.
-- **Config** `/etc/halite-agent/config.toml`, root-owned, read-only to the agent; unknown keys are rejected:
+- **Config** `/etc/halite-agent/config.toml`, root-owned, read-only to the agent (fields as built in E2-S1 and E2-S2):
   ```toml
+  state_dir = "/var/lib/halite-agent"   # optional; absolute path; this is the default
+
   [server]
   address = "halite.example.net:7443"   # host:port of the control plane's agent listener
   name = "halite.example.net"           # TLS server name expected on its certificate
@@ -119,11 +122,27 @@ Connection, heartbeat and reconnect are built in story E2-S1 (halite-cicd branch
   cert = "/etc/halite-agent/agent.pem"  # this agent's client certificate
   key = "/etc/halite-agent/agent.key"   # its private key (0600, owned by the agent user)
 
-  [[project]]                           # E2-S2; for the script driver see 06-script-driver-contract.md
+  [[project]]                           # repeatable
   name = "vclubroom"
   driver = "script"
   script = "/home/deploy/vclubroom/deploy/deploy.sh"
+  env = { HOME = "/home/deploy" }       # the only variables the script gets
+  major_flag = "--major"                # optional
+  by_flag = "--by"                      # optional; this is the default
+  timeout = "30m"                       # optional; this is the default
   ```
+  | Field | Rule |
+  |---|---|
+  | `state_dir` | absolute path; default `/var/lib/halite-agent` |
+  | `server.address` | `host:port` (a port is required) |
+  | `project.name` | `a-z`, `0-9`, `-`, 1–63 characters; unique |
+  | `project.driver` | `script` (the only driver so far) |
+  | `project.script` | absolute path to an existing regular file that is executable, not writable by group or others, in a directory not writable by others unless it has the sticky bit |
+  | `project.env` | keys of upper-case letters, digits and `_` |
+  | `project.major_flag`, `project.by_flag` | look like `--flag`; `by_flag` defaults to `--by` |
+  | `project.timeout` | a whole number with `s`, `m` or `h` (e.g. `90s`, `20m`, `1h`); default `30m`; limit for one deploy or rollback |
+
+  Unknown keys and unknown drivers are rejected. Validation reports every problem at once rather than stopping at the first; `run` refuses to start if there is any problem.
 - **TLS:** TLS 1.3 only; only the configured CA is trusted; the client certificate is always presented.
 - **Timings:**
   | What | Value |
@@ -134,8 +153,9 @@ Connection, heartbeat and reconnect are built in story E2-S1 (halite-cicd branch
   | silence treated as a dead connection | 60 s without any message from the control plane (which must `ping` at least every 20 s, design §2.3) |
   `refused`, or a protocol version the control plane can't speak, ends the session.
 - **Reconnect:** exponential backoff from 1 s to 60 s with "equal jitter" (each wait is between half and all of the current step); the backoff resets once a connection has stayed up for 60 s; after `refused` the agent waits the maximum (60 s) before trying again.
-- **Until the drivers exist** (E2-S3a), `deploy` and `rollback` are answered with `job_result` outcome `rejected`, and `status` with `status_error`, both with the message "this agent version can't do that yet".
-- **Measured** (release build, against an independent Python mutual-TLS server, median of 5 runs): `hello` sent 4.3 ms after start (budget < 50 ms); idle private memory 2.1 MB (budget ≤ 4 MB), unchanged after 2,000 pings; 1 thread; binary 2.0 MB (budget ≤ 5 MB). This is a regular glibc build; the static musl builds the requirements ask for come in E2-S6.
+- **Projects in `hello`:** the agent lists its configured projects. `deploy`, `rollback` or `status` for any other project gets outcome `rejected` (or `status_error`) with "project X isn't configured on this agent".
+- **Until the drivers exist** (E2-S3a), `deploy` and `rollback` for a configured project are answered with `job_result` outcome `rejected`, and `status` with `status_error`, both with the message "this agent version can't do that yet".
+- **Measured** (release build, against an independent Python mutual-TLS server, median of 5 runs): `hello` sent 4.3 ms after start in E2-S1 and 3.6 ms in E2-S2 (budget < 50 ms); idle private memory 2.1 MB in E2-S1 and 2.26 MB in E2-S2 (budget ≤ 4 MB), unchanged after 2,000 pings; 1 thread; binary 2.0 MB (budget ≤ 5 MB). This is a regular glibc build; the static musl builds the requirements ask for come in E2-S6.
 - **Compose driver config** (later, for projects without their own script) would add fields such as:
   ```toml
   [[project]]
@@ -159,8 +179,8 @@ Connection, heartbeat and reconnect are built in story E2-S1 (halite-cicd branch
   5. any failure → write the previous version back and repeat steps 3–4 (automatic revert), report `RolledBack`;
   6. success → update local state, post-deploy hook.
   Commands are spawned with argument arrays and a cleared environment; output lines stream as `JobLog`.
-- **Local state** `/var/lib/halite-agent/state.json`: per project live and previous version, recent job IDs. Written atomically (write + rename).
-- **Command line** (break glass, F17): `halite-agent deploy <project> <version>`, `halite-agent rollback <project>`, `halite-agent status`, `halite-agent enrol <server> <token>`. Same code path as remote commands.
+- **Local state** `<state_dir>/state.json` (built in E2-S2): the last 100 jobs and their results. Directory 0700, file 0600. Replaced atomically: write a temporary file, fsync it, rename it over the old one, fsync the directory. An unreadable state file is moved aside as `state.json.damaged-<unix time>` with a warning, and the agent starts with empty state. Live and previous versions come from the project's own script (`status --json`), not from this file.
+- **Break-glass commands** (planned; F17, stories E2-S4 and E2-S5): `halite-agent deploy <project> <version>`, `halite-agent rollback <project>`, `halite-agent status`, `halite-agent enrol <server> <token>`. Same code path as remote commands.
 - **Enrolment:** the agent generates its key pair locally (P-256), sends a CSR with the one-time token, receives its certificate; the private key never leaves the host. Certificates last 90 days and renew automatically at two-thirds of their life.
 - **Packaging:** static musl binary + systemd unit (hardening in the security model).
 

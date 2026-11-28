@@ -35,6 +35,8 @@ script = "/home/deploy/vclubroom/deploy/deploy.sh"
 env = { HOME = "/home/deploy" }        # everything else is cleared
 major_flag = "--major"                 # optional: projects with a major-version guard
 by_flag = "--by"                       # optional; default "--by"
-timeout = "20m"
+timeout = "20m"                       # optional; default "30m"
 ```
 A project whose script uses other words or codes maps them here instead of changing the script; defaults match this contract, so a conforming script needs only `name`, `driver` and `script`.
+
+The agent refuses a script that isn't an absolute path to an executable regular file, that group or others can modify, or that sits in a directory others can write to without the sticky bit. `env` keys are upper-case letters, digits and `_`; flags look like `--flag`; `timeout` is a whole number with `s`, `m` or `h`. Full field rules: design §2.4.
