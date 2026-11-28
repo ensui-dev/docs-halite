@@ -9,7 +9,8 @@ Status: started 2026-11-28 from what's built (E2, E3); a full threat table and r
 | `secret.key` | opens the signing keys | 0600 in the data directory; back up the whole data directory, encrypted |
 | Client secrets | let an app exchange codes for tokens | shown once, stored as SHA-256, compared in constant time |
 | Codes and tokens | grant access to apps | stored hashed; short-lived (codes 60 s, access and ID tokens 10 min); refresh tokens rotate, and any reuse revokes the whole family |
-| Accounts | sign-in to every app at once | password plus mandatory authenticator code, recovery codes, lockouts, as in Halite CI/CD |
+| Accounts | sign-in to every app at once | password plus mandatory authenticator code, recovery codes, lockouts, as in Halite CI/CD; passkeys or security keys as an alternative second factor (E4) |
+| Passkeys | a registered key signs in as that person (with their password) | only public keys stored; user verification required; counter must increase; challenges single-use, per session and purpose, 5 minutes |
 
 ## Protections in the OpenID Connect flow (E3)
 - Exact redirect-URI matching, and no redirects for unknown clients or mismatched URIs (no open redirects).
@@ -23,6 +24,7 @@ Status: started 2026-11-28 from what's built (E2, E3); a full threat table and r
 - **`/token` and `/userinfo` skip the Origin check**: they're called by apps' servers, not browsers, and are authenticated by client credentials or tokens instead.
 
 ## Issues and constraints
+- **Own WebAuthn and CBOR code (E4):** WebAuthn is verified by Halite ID's own code on ring instead of a library (webauthn-rs needs OpenSSL), including a hand-written CBOR reader for data that comes straight from the browser. It's bounded and tested (software authenticator, real Chromium), but **has no fuzz targets yet**, unlike Halite CI/CD's protocol parsers. Recommended: cargo-fuzz targets for the CBOR reader, authenticator data and client data parsing, and a careful look in the E6 security review. Attestation isn't evaluated (any authenticator is accepted), which is the usual choice for personal use.
 - *Fixed (2026-11-28, halite-id 6aaca09):* `email_verified` was always `true` although users can change their own email, which could let one user take over another's account in an app that links accounts by verified email. Now it comes from `users.email_verified` (migration 0009): `true` for addresses an admin entered (and for existing users), `false` once a user changes their own address to a different one; saving the same address keeps it. A verification link that sets it back to `true` is a future story.
 - **Constraint for E5:** Forgejo's OpenID Connect source must not link existing accounts automatically by email (its `ACCOUNT_LINKING` not set to `auto`); link by login or manually.
 - **Built ahead of the owner's confirmation:** refresh-token family revocation and 10-minute access tokens implement requirements R5 and R6, which are still proposals ([01-requirements.md](01-requirements.md)).

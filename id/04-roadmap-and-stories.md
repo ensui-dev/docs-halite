@@ -33,7 +33,9 @@ Users (login, display name, email: Forgejo needs an email claim), groups, passwo
 *Status (2026-11-28):* E3 complete on halite-id branch `feat/E3-oidc`: keys and discovery, clients, authorization, tokens and userinfo, and RP-initiated logout (56 tests). See [02-design.md](02-design.md) and [03-security-model.md](03-security-model.md).
 
 ## E4 Passkeys
-WebAuthn as a second factor (with the webauthn-rs crate), registered and managed on the account page. Passwordless sign-in: to be decided later.
+WebAuthn as a second factor, registered and managed on the account page. Passwordless sign-in: to be decided later.
+
+*Status (2026-11-28):* built on halite-id branch `feat/E4-passkeys` (verification, account page, sign-in; 65 tests, also checked in headless Chromium). **Difference:** verification is Halite ID's own code on ring, not webauthn-rs (which needs OpenSSL); fuzz targets for its parsers are still to be added. See [02-design.md](02-design.md) and [03-security-model.md](03-security-model.md).
 
 ## E5 Integrations
 - An OpenID Connect client in halite-common (in halite-auth).
