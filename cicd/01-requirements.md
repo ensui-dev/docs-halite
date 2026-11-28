@@ -42,7 +42,7 @@ There will be very few users (the owner, maybe one or two collaborators). No sel
 - F2. The dashboard shows each agent: online/offline, last heartbeat, agent version, projects it manages.
 - F3. An admin can revoke an agent; it is disconnected at once and can't reconnect.
 
-**Projects and versions**
+**Projects and versions** (F4 met in E4-S3; F5–F6 met in E4-S4; not yet merged on 2026-11-28)
 - F4. An admin defines a project: name, the image repositories it uses, and which agent runs it.
 - F5. The dashboard lists the project's available versions (semantic-version tags read from the container registry), newest first, with the live one marked.
 - F6. The version list refreshes on a registry/forge webhook (signed) and on demand; it is cached otherwise.

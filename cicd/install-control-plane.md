@@ -3,7 +3,7 @@
 How to set up `halite-cicd` on its own server (decision D4: a small VPS). Matches halite-cicd's README and `packaging/` on branch `feat/E3-S6-control-plane-packaging` (8de6f34, README order fixed in 1692fcd), not yet merged on 2026-11-28. The full operations runbook comes in story E5-S3.
 
 ## Before you start
-- A server with systemd, and root access.
+- A server with systemd and the `ca-certificates` package (needed to reach container registries), and root access.
 - A DNS name for the agent port (agents connect to it; it goes into the listener's certificate) and, for the dashboard, a Cloudflare Tunnel with Cloudflare Access in front (decision D3 and design §2.5).
 
 ## 1. Install
@@ -51,6 +51,9 @@ sudo -u halite-cicd halite-cicd user add <login> --role deployer --config /etc/h
 sudo -u halite-cicd halite-cicd audit --config /etc/halite-cicd/config.toml
 ```
 Next: [install the agent on each application server](install-agent.md).
+
+## Backups
+Back up the whole data directory, `/var/lib/halite-cicd`: the database, the agents' CA, and `secret.key`, without which stored registry credentials and webhook secrets can't be read. Scheduled backups come in story E5-S2.
 
 ## Upgrading
 Run `install-cicd.sh` from the newer release package again; it keeps the configuration and restarts the service.

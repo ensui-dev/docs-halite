@@ -69,6 +69,7 @@ Dependency outside this repo: Virtual Clubroom needs versioned images in a regis
 - **E4-S3 Servers and projects pages** — enrol/revoke agents (shows the enrolment command), define projects, live online badges over SSE.
   *Status (2026-11-28):* built on halite-cicd branch `feat/E4-S3-servers-projects` (a04eb2c, 3b26259), not yet merged. Servers page with live status over SSE, enrolment commands and revocation; projects page mapping a dashboard project to an agent's project, with image repositories; admin-only actions, audited. See design §2.5–2.6.
 - **E4-S4 Versions** — registry client, tag filtering, cache, signed webhook refresh, refresh button.
+  *Status (2026-11-28):* built on halite-cicd branch `feat/E4-S4-versions` (7132b3a), not yet merged. Versions = tags present in every image repository of the project; cached 5 minutes; signed webhook (GitHub or Forgejo/Gitea style) that only refreshes; registry credentials and webhook secrets sealed with `secret.key`. See design §2.5–2.6 and security model T10.
 - **E4-S5 Deploy and rollback** — confirm dialog, job creation, live log viewer over SSE, result toast, concurrency message.
 - **E4-S6 History and audit pages** — filters, job detail with full log.
   *Open item (from E3-S3):* a way for an admin to abandon a job stuck in `lost` (for example after its agent was wiped), since a `lost` job blocks new jobs for that project; to be designed in E4-S5 or E4-S6.
@@ -76,7 +77,7 @@ Dependency outside this repo: Virtual Clubroom needs versioned images in a regis
 
 ### E5 Hardening and first production use
 - **E5-S1 Security review** — walk the threat table, test each mitigation, fix findings.
-- **E5-S2 Backups** — scheduled `VACUUM INTO` + CA copy, restore procedure tested.
+- **E5-S2 Backups** — scheduled `VACUUM INTO` + CA copy, restore procedure tested. Must include `secret.key` (since E4-S4), or the sealed registry credentials and webhook secrets are lost.
 - **E5-S3 Runbook** — install, enrol, upgrade, break-glass deploy, CA rotation, restore, and firewall setup for the agent port (host nftables rules for IPv4 and IPv6 as the baseline; provider firewalls such as OVH's Edge Network Firewall as an optional layer, after checking their current limits).
 - **E5-S4 Virtual Clubroom in production** — agent on the production VPS, project defined, first real deploy and rollback.
 
