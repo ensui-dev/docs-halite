@@ -10,8 +10,8 @@ Documentation for the Halite suite: separate, self-hosted Rust apps for CI/CD, G
 | Folder | App | Code repository | Status |
 |---|---|---|---|
 | [cicd/](cicd/) | Halite CI/CD: deploys with rollback through agents; pipelines later | halite-cicd | epics E1–E4 and most of E5 built: E1-S1, E1-S2 and E2-S1 merged, the rest in pull requests #4–#25; control plane and agent in production; first real deploy of Virtual Clubroom on 2026-11-28 |
-| [common/](common/) | Shared crates used by every app | halite-common | first crates (halite-core, halite-ui) released as `v0.1.0` |
-| [id/](id/) | Halite ID: single sign-on for the Halite apps and Forgejo | halite-id (to come) | started 2026-11-28 (repository scaffold); scope, hosting and factors decided; roadmap drafted |
+| [common/](common/) | Shared crates used by every app | halite-common | halite-core (`v0.1.0`); halite-auth and the full halite-ui moved in (PR #2, to be `v0.2.0`) |
+| [id/](id/) | Halite ID: single sign-on for the Halite apps and Forgejo | halite-id (to come) | foundation (E1) built: shared crates moved, repository skeleton; scope, hosting and factors decided; roadmap drafted |
 | [app/](app/) | Halite app: mobile authenticator, dashboard and management (Android, iOS) | halite-app (to come) | not started; after Halite ID; milestones decided |
 | projects/ | Halite Projects: tickets, kanban, planning | — | not started (phase 3) |
 | watch/ | Halite Watch: monitoring, logs, statuses | — | not started (phase 4) |
