@@ -47,6 +47,7 @@ Dependency outside this repo: Virtual Clubroom needs versioned images in a regis
 
 ### E3 Control plane core
 - **E3-S1 Server skeleton** — axum app, config, SQLite + migrations (sqlx offline), embedded assets, `/healthz`, structured logging, security headers.
+  *Status (2026-11-28):* built on halite-cicd branch `feat/E3-S1-server-skeleton` (83b8bde), not yet merged. Queries are runtime-checked for now (sqlx offline mode is decided when real queries arrive). Release build: 3.8 MB binary, 4.0 MB private memory after 200 requests. See design §2.5.
 - **E3-S2 Internal CA and agent listener** — CA creation on first run (rcgen), mutual-TLS listener, agent hub, enrolment endpoint with one-time tokens, revocation.
 - **E3-S3 Jobs** — job table and state machine, one-active-job-per-project rule, `lost` handling on reconnect.
 - **E3-S4 Accounts** — admin bootstrap CLI, Argon2id passwords, mandatory TOTP enrolment, sessions (tower-sessions + SQLite), CSRF, roles, rate limiting. Built as the `halite-auth` crate in halite-common, because Halite ID (phase 2) will reuse the same account code and add OpenID Connect on top; when ID ships, halite-cicd switches to signing in through it and keeps one local admin account for break-glass access.

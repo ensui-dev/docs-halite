@@ -40,8 +40,9 @@ halite-cicd/                 (repository; shared crates come from halite-common)
     halite-cicd-proto/       messages, framing, version parsing (no I/O) — shared, fuzzed
     halite-agent/            agent binary
     halite-cicd/             control plane binary (uses halite-ui, halite-auth, halite-audit, halite-core from halite-common)
-  assets/                    css, htmx, hl-fill.js (embedded into halite-cicd at build time)
-  migrations/                SQLite migrations
+      assets/                stylesheet now; htmx and hl-fill.js later (embedded at build time)
+      migrations/            SQLite migrations (embedded, applied at start)
+  packaging/                 agent systemd unit, install.sh, example config (E2-S6)
   fuzz/                      cargo-fuzz targets for halite-cicd-proto
   bench/                     footprint harness (from prototypes/), run in CI
   prototypes/                the C/Rust/Go comparison code (write-up: benchmark/language-comparison.md in docs-halite)
@@ -199,7 +200,22 @@ Connection, heartbeat and reconnect are built in story E2-S1 (halite-cicd branch
 
 ## 2.5 Control plane (halite-cicd)
 
-- **Stack:** axum 0.8, tokio, tower-http (compression, timeouts, security headers), Maud 0.27 for HTML, sqlx 0.9 with SQLite (compile-time-checked queries, offline mode in CI), tower-sessions with a SQLite store, argon2 (Argon2id), totp-rs, rcgen for the internal CA, oci-client for the registry, tracing for logs.
+- **Stack:** axum 0.8, tokio, tower-http (compression, timeouts, security headers), Maud 0.27 for HTML, sqlx 0.9 with SQLite (runtime-checked queries in E3-S1; whether to switch to compile-time-checked queries with offline mode in CI is decided when real queries arrive in E3-S2/E3-S3), tower-sessions with a SQLite store, argon2 (Argon2id), totp-rs, rcgen for the internal CA, oci-client for the registry, tracing for logs.
+- **Built so far** (E3-S1, halite-cicd `feat/E3-S1-server-skeleton`, 83b8bde, not yet merged on 2026-11-28):
+  - **Command line:** `halite-cicd --version`, `halite-cicd check [--config PATH]`, `halite-cicd serve [--config PATH]` (config default `/etc/halite-cicd/config.toml`). Exit 1 on configuration or database errors, 2 on bad arguments; log level from `HALITE_LOG`; graceful stop on SIGTERM or Ctrl-C.
+  - **Config:**
+    ```toml
+    data_dir = "/var/lib/halite-cicd"      # optional; absolute; this is the default
+    [web]
+    listen = "127.0.0.1:8080"              # socket address
+    public_url = "https://halite.example.net"   # https, or http://localhost / http://127.0.0.1 for testing; no trailing slash
+    ```
+    The agent listener's `[agents]` section comes in E3-S2.
+  - **Database:** `<data_dir>/halite.db` (the directory is created 0700), WAL journal, `synchronous=NORMAL`, foreign keys on, 5 s busy timeout, at most 4 pooled connections. Migrations are embedded in the binary and applied at start; the first creates a `STRICT` table `settings(key, value)` and records `created_at`.
+  - **Routes:** `GET /` (home page), `GET /healthz` (the shared halite-core health report with a `database` check; 200 when ok or degraded, 503 when down), `GET /static/halite-<16 hex digits>.css` (the stylesheet; the name is an FNV-1a hash of its contents, cached for a year as immutable), and a 404 page for everything else. Pages and `/healthz` are sent with `Cache-Control: no-store`.
+  - **On every response:** the Content Security Policy and other headers in security model T8; HSTS (`max-age=31536000`) only when `public_url` is https. Request bodies are limited to 64 KB (413), requests time out after 30 s (408), panics become a 500, and every request is traced.
+  - **Stylesheet** with design tokens and dark mode (follows the system preference, or `data-theme` on `<html>`); it moves into halite-ui in E4-S1.
+  - **Measured** (release build): binary 3.8 MB; after 200 requests 6.4 MB RSS, 4.0 MB private memory, 2 threads (budget ≤ 30 MB idle).
 - **Two listeners:**
   - Web UI on 127.0.0.1 only, published through the Cloudflare Tunnel, behind Cloudflare Access.
   - Agent listener on a public port, TLS 1.3 with client certificates required, firewall-limited to the agents' addresses (see decision D3).
