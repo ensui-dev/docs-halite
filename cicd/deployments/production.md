@@ -41,4 +41,13 @@ As reported by the developer:
 - The umask fix worked: `deploy/release-notes/changelog.json` was written 644.
 - How the earlier blockers were resolved: Virtual Clubroom's "Release images" workflow built v1.1.0; the images stay private on GitHub's registry, with a `docker login ghcr.io` for the `deploy` user on the server and the control plane's own `read:packages` credentials (`halite-cicd registry login`). The "404 Not Found" previously shown under Versions only meant no image had been published yet.
 
-**Not yet:** a rollback test (needs a second release, since previous is `null`; story E5-S4); copying backups off the server (backup-restore.md).
+## First rollback through Halite (2026-11-28)
+As reported by the developer; both started by `ensui` from the dashboard:
+| Job | When (UTC) | What | Result |
+|---|---|---|---|
+| 2 | 20:09:44 | deploy v1.1.1 | succeeded |
+| 3 | 20:11:16 | roll back | succeeded |
+
+Afterwards `deploy.sh status --json` reports live `v1.1.0`, previous `v1.1.1`, healthy; the backends and the proxy run the `:v1.1.0` images. The script's history shows none → v1.1.0, v1.1.0 → v1.1.1, v1.1.1 → v1.1.0, all ok. `deploy.sh` is still 755 (v1.1.1's `chmod go-w` keeps it that way) and `changelog.json` is 644. The audit log has `job.start` and `job.finish` for both jobs.
+
+**Not yet:** copying backups off the server (backup-restore.md), an operations task for the owner.
