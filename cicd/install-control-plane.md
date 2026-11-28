@@ -53,7 +53,7 @@ sudo -u halite-cicd halite-cicd audit --config /etc/halite-cicd/config.toml
 Next: [install the agent on each application server](install-agent.md).
 
 ## Backups
-Back up the whole data directory, `/var/lib/halite-cicd`: the database, the agents' CA, and `secret.key`, without which stored registry credentials and webhook secrets can't be read. Scheduled backups come in story E5-S2.
+The installer enables a daily backup (03:00 plus up to an hour) into `/var/lib/halite-cicd/backups`, keeping 14. They're on the same disk, so **copy them off the server** (rsync or restic from another machine, preferably encrypted): each backup holds the agents' CA key and `secret.key`. How to restore: [backup-restore.md](backup-restore.md).
 
 ## Upgrading
 Run `install-cicd.sh` from the newer release package again; it keeps the configuration and restarts the service.

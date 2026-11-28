@@ -277,6 +277,7 @@ Connection, heartbeat and reconnect are built in story E2-S1 (halite-cicd branch
     | `project.webhook_secret` | a new webhook secret was created (E4-S4) |
     | `registry.login`, `registry.logout` | from the command line (E4-S4) |
     | `webhook.registry` | every webhook call: ok, or denied (bad or missing signature), actor `webhook` (E4-S4) |
+    | `backup.create`, `backup.restore` | from the command line or the daily timer (E5-S2) |
     | `job.abandon` | an admin gave up on a `lost` job (E4-S5) |
     | `job.start` | by the requesting user: ok ("deploy vX [major confirmed] of <project> on agent #<id>"), or denied with the reason |
     | `job.finish` | by `agent:<name>`: ok = succeeded, denied = rejected or busy, failed = failed or broken; detail = outcome |
@@ -298,7 +299,7 @@ Connection, heartbeat and reconnect are built in story E2-S1 (halite-cicd branch
   - **Webhook:** `POST /hooks/registry/<name>` with a per-project secret. Accepted signatures: `X-Hub-Signature-256: sha256=<hex>` (GitHub) or `X-Forgejo-Signature` / `X-Gitea-Signature: <hex>`, HMAC-SHA256, compared in constant time. Answers 202 and refreshes in the background; 401 if unsigned or badly signed; 404 for an unknown project. It never deploys. Every call is audited as `webhook.registry` (ok or denied, actor `webhook`). `/hooks/` is exempt from the Origin check (it isn't called from a browser).
 - **Secrets** (E4-S4): `<data_dir>/secret.key` (32 random bytes, 0600, created automatically) seals registry credentials (`registry_credentials` table) and project webhook secrets (`projects.webhook_secret`) with ChaCha20-Poly1305, each bound to its context. Without `secret.key` the database can't decrypt them, so **back up the whole data directory**, not just the database (the example config says so).
 - **Database:** SQLite in WAL mode. Tables: users, sessions, totp, projects, project_images, agents, agent_certs, jobs, job_logs, versions_cache, audit_log (insert-only; enforced by triggers that reject UPDATE/DELETE).
-- **Backups:** daily `VACUUM INTO` to a dated file + copy of the CA directory and `secret.key` (without it the sealed secrets can't be read); retention configurable. Until E5-S2, back up the whole data directory.
+- **Backups** (built in E5-S2, halite-cicd `feat/E5-S2-backups`, a942d25, not yet merged on 2026-11-28): `halite-cicd backup [--to DIR] [--keep N]` writes a timestamped folder with the database (`VACUUM INTO`), the CA files, `secret.key` and a checksum manifest, keeping the newest N (default 14); a daily systemd timer runs it. `halite-cicd restore <backup>` needs the control plane stopped, verifies everything before changing anything, and keeps the replaced files in `pre-restore-<time>/`. `serve` holds a lock on `<data_dir>/halite-cicd.lock`, so a restore or a second `serve` can't run against live data. Details and procedure: [backup-restore.md](backup-restore.md).
 
 ## 2.6 Frontend (axum + Maud + htmx)
 

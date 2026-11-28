@@ -14,5 +14,6 @@ Self-hosted deployments for Docker Compose projects on VPSes, with pipelines and
 6. [Script driver contract](06-script-driver-contract.md): what a project's deploy script must do to be driven by Halite
 - [Installing the control plane](install-control-plane.md)
 - [Installing the agent on a server](install-agent.md)
+- [Backups and restore](backup-restore.md)
 - [Integration: Virtual Clubroom's deploy script](integrations/vclubroom-deploy-script.md)
 - [Language benchmark: C vs Rust vs Go](benchmark/language-comparison.md): why it's written in Rust
