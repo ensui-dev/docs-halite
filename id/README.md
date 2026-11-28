@@ -5,6 +5,7 @@ Single sign-on for the Halite suite. **In progress** (phase 2): epic E1 (foundat
 ## Documents
 - [Requirements](01-requirements.md) (draft for review)
 - [Design](02-design.md) (written as it's built)
+- [Security model](03-security-model.md) (started; one open issue)
 - [Roadmap and stories](04-roadmap-and-stories.md) (draft)
 
 ## Decided so far ([../suite/decisions.md](../suite/decisions.md))

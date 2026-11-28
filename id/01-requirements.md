@@ -9,8 +9,8 @@ Status: **draft for the owner's review**, 2026-11-28. Each requirement says wher
 | R2 | Stable subject identifiers: a user's `sub` never changes and is never reused | developer's design |
 | R3 | Claims: `sub`, `preferred_username` (the login), `name`, `email`, `email_verified`, `groups`. Apps map groups to their own roles; Halite ID has no app-specific roles | developer's design |
 | R4 | ID tokens signed with ES256; signing keys rotate, and old public keys stay in the JWKS until no token signed with them can still be valid | developer's design |
-| R5 | Refresh tokens rotate on every use; reusing an old refresh token revokes the whole chain | **proposed** |
-| R6 | Disabling a user stops new sign-ins and token refreshes at once; apps holding an access token see it rejected at the userinfo endpoint, with short-lived access tokens (10 minutes) | **proposed** |
+| R5 | Refresh tokens rotate on every use; reusing an old refresh token revokes the whole chain | **proposed** (built in E3-S4 ahead of confirmation) |
+| R6 | Disabling a user stops new sign-ins and token refreshes at once; apps holding an access token see it rejected at the userinfo endpoint, with short-lived access tokens (10 minutes) | **proposed** (built in E3-S4 ahead of confirmation) |
 | R7 | Clients are registered by an admin from the command line; first-party clients skip the consent screen; redirect URIs must match exactly | developer's design |
 
 ## What Halite ID guarantees to people
