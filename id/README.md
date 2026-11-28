@@ -3,6 +3,7 @@
 Single sign-on for the Halite suite. **In progress** (phase 2): epic E1 (foundation) built on 2026-11-28; requirements and design will be written here as it's built.
 
 ## Documents
+- [Requirements](01-requirements.md) (draft for review)
 - [Design](02-design.md) (written as it's built)
 - [Roadmap and stories](04-roadmap-and-stories.md) (draft)
 
