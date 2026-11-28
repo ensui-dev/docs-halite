@@ -42,6 +42,7 @@ Dependency outside this repo: Virtual Clubroom needs versioned images in a regis
   *Status (2026-11-28):* built on halite-cicd branch `feat/E2-S4-break-glass-cli` (00db079), not yet merged. Adds a per-project lock file shared by remote jobs and the command line, so two deploys of one project can't overlap on a server. See design §2.4.
 - **E2-S5 Enrolment client** — key generation, CSR, token exchange, certificate storage and renewal.
 - **E2-S6 Packaging** — static musl builds (x86-64, arm64), hardened systemd unit, install script, release workflow.
+  *Status (2026-11-28):* built on halite-cicd branch `feat/E2-S6-packaging` (8c1f4dc), not yet merged. The unit's sandboxing is looser than first planned in three places (`ProtectSystem=full` instead of `strict`, no `ProtectHome`, `MemoryMax=512M` instead of 64M); reasons and effects in security model §3.4. Static musl x86-64: 2.5 MB binary, 2.55 MB idle, 2.7 ms to `hello`.
 - **E2-S7 Driver remapping** (later; not scheduled) — per-project `commands` and `exit_codes` in the agent config so scripts with different words or exit codes fit without a wrapper (see the script driver contract).
 
 ### E3 Control plane core

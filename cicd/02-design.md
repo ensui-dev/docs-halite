@@ -123,7 +123,7 @@ Connection, heartbeat and reconnect are built in story E2-S1 (halite-cicd branch
   name = "halite.example.net"           # TLS server name expected on its certificate
   ca = "/etc/halite-agent/ca.pem"       # the only CA trusted (pins the control plane)
   cert = "/etc/halite-agent/agent.pem"  # this agent's client certificate
-  key = "/etc/halite-agent/agent.key"   # its private key (0600, owned by the agent user)
+  key = "/etc/halite-agent/agent.key"   # its private key (root-owned, readable by the agent's group; set by install.sh)
 
   [[project]]                           # repeatable
   name = "vclubroom"
@@ -190,7 +190,12 @@ Connection, heartbeat and reconnect are built in story E2-S1 (halite-cicd branch
   - `status` prints one line per project (`vclubroom: live v1.0.0, previous v1.1.0, healthy (backend healthy, proxy running)`, or `NOT healthy`), or with `--json` one JSON object per line (`project, live, previous, healthy, services`). It exits 1 if any project's status failed.
   - `enrol` comes in E2-S5.
 - **Enrolment:** the agent generates its key pair locally (P-256), sends a CSR with the one-time token, receives its certificate; the private key never leaves the host. Certificates last 90 days and renew automatically at two-thirds of their life.
-- **Packaging:** static musl binary + systemd unit (hardening in the security model).
+- **Packaging** (built in E2-S6, halite-cicd `feat/E2-S6-packaging`, 8c1f4dc, not yet merged on 2026-11-28):
+  - **Release:** pushing a tag `vX.Y.Z` (it must match the workspace version) builds static musl binaries for x86-64 and arm64 (cargo-zigbuild with Zig 0.17.1) and publishes `halite-agent-vX.Y.Z-linux-<arch>.tar.gz` (binary, `install.sh`, systemd unit, `config.example.toml`, LICENSE) with `SHA256SUMS` on a GitHub release. Running the workflow by hand is a dry run.
+  - **`install.sh`** (run as root): `--user NAME` (the account that owns the projects' checkouts and scripts; default: creates the system user `halite-agent`), `--binary PATH`, `--no-start`. Replaces `/usr/local/bin/halite-agent` and `/etc/systemd/system/halite-agent.service` atomically, sets up `/etc/halite-agent` (security model §3.4), writes `config.toml` from the example only if none exists, and starts or restarts the service only if `halite-agent check` passes; skips systemd steps where systemd isn't running. Running it again is the upgrade.
+  - **Systemd unit and its hardening:** security model §3.4.
+  - **Graceful stop:** on SIGTERM the agent closes its connection, logs "waiting for N running job(s) to finish", and exits once they're done.
+  - **Measured** (static musl, x86-64): binary 2.5 MB, idle private memory 2.55 MB, during a deploy 2.6 MB, `hello` 2.7 ms after start. Release builds now meet the requirement for a static musl binary.
 
 ## 2.5 Control plane (halite-cicd)
 
@@ -219,5 +224,5 @@ Connection, heartbeat and reconnect are built in story E2-S1 (halite-cicd branch
 ## 2.7 Deployment of the system itself
 
 - halite-cicd runs on its own OVH VPS-1 (decision D4) as its own system user, data in `/var/lib/halite-cicd` (0700), as a systemd service with the hardening from the security model.
-- halite-agent runs on each application VPS as its own system user.
-- Releases of Halite itself: tagged binaries built in CI (x86-64 and arm64, musl). The agent can't update itself in v0.1.
+- halite-agent runs on each application VPS as a systemd service, as the account that owns the projects' checkouts (or a dedicated `halite-agent` user), installed and upgraded with `install.sh` from a release package.
+- Releases of Halite itself: tagged binaries built in CI (x86-64 and arm64, static musl; built for the agent in E2-S6). The agent can't update itself in v0.1.

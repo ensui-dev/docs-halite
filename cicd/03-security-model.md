@@ -29,7 +29,7 @@ This system can change what runs in production, so it is designed so that no sin
 |---|---|---|
 | T1 | Control plane fully compromised | Agents accept only the fixed command set, for projects and image repositories in their **local** config; versions validated on the agent; no shell, no arbitrary paths or arguments. Worst case: redeploying an existing version of an allowed image. Image signature verification (later) closes the "attacker pushed a malicious tag" gap. |
 | T2 | Stolen enrolment token | One-time, 15-minute lifetime, stored hashed, bound to the server entry it was made for; use is audited; admins see "enrolled from <address>". |
-| T3 | Stolen agent key | Certificates last 90 days; revocation disconnects at once and denies the serial; agent port limited to known agent addresses; key file 0600 owned by the agent user. |
+| T3 | Stolen agent key | Certificates last 90 days; revocation disconnects at once and denies the serial; agent port limited to known agent addresses; the key file is root-owned and readable only by the agent's group (installer, §3.4). |
 | T4 | Impersonating the control plane to an agent | Agent pins the internal CA; TLS 1.3 only; server name checked. |
 | T5 | Command injection on the agent | Typed messages (`deny_unknown_fields`), strict version grammar, processes spawned with argument arrays and a cleared environment, hooks are fixed paths from local config. Parsers fuzzed in CI. |
 | T6 | CI runner on the same VPS reads control-plane secrets | halite-cicd runs as its own user; `/var/lib/halite-cicd` 0700; runners as another user with rootless Docker and no access to the host's Docker socket; systemd `ProtectHome`, `PrivateTmp`. CA key file 0600. Resolved by decision D4: halite-cicd runs on its own VPS, so no CI runner shares its machine; the isolation measures still apply if that ever changes. |
@@ -46,7 +46,19 @@ This system can change what runs in production, so it is designed so that no sin
 
 ## 3.4 Host hardening
 
-**halite-agent systemd unit:** dedicated user `halite-agent` (member of the `docker` group, which is root-equivalent: accepted and documented, because deploying containers needs it), `NoNewPrivileges=yes`, `ProtectSystem=strict`, `ReadWritePaths=` only `/var/lib/halite-agent` and the listed compose directories' `.env.deploy`, `ProtectHome=read-only` (compose dirs whitelisted), `PrivateTmp=yes`, `CapabilityBoundingSet=` (empty), `RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX`, `SystemCallFilter=@system-service`, `MemoryMax=64M`.
+**halite-agent systemd unit** (as built in E2-S6, halite-cicd `packaging/halite-agent.service` on branch `feat/E2-S6-packaging`, 8c1f4dc, not yet merged on 2026-11-28):
+- Runs as the account that owns the projects' checkouts and scripts (`User=` set by `install.sh --user`), or a dedicated system user `halite-agent` by default. The installer adds that user to the `docker` group if it exists, which is root-equivalent: accepted and documented, because deploy scripts run Docker.
+- `/etc/halite-agent` is root-owned, mode 0750, group = the agent user's group; files in it lose group write and all access for others (re-applied on every install or upgrade, including when the user changes). The agent can read its config and key but not change them.
+- `ExecStartPre=halite-agent check` (no start with a bad config); `Restart=always` after 5 s; `StateDirectory=halite-agent` (0700); `UMask=0077`.
+- Sandboxing: `NoNewPrivileges`, `ProtectSystem=full`, `PrivateTmp`, `PrivateDevices`, `ProtectKernelTunables`, `ProtectKernelModules`, `ProtectKernelLogs`, `ProtectControlGroups`, `ProtectClock`, `ProtectHostname`, `RestrictSUIDSGID`, `RestrictRealtime`, `RestrictNamespaces`, `LockPersonality`, `RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6`, `SystemCallArchitectures=native`, `SystemCallFilter=@system-service`, `CapabilityBoundingSet=` (empty), `MemoryMax=512M`.
+- Stopping: `KillMode=mixed` and `TimeoutStopSec=35min`, so a stop lets running deploys finish (the agent waits for them; raise the timeout if a project's own timeout is longer than 30 minutes).
+
+**Differences from the original plan, and what they mean:**
+| Planned | Built | Why | Effect |
+|---|---|---|---|
+| `ProtectSystem=strict` with `ReadWritePaths=` limited to the state directory and the compose directories | `ProtectSystem=full` (`/usr`, `/boot`, `/efi` and `/etc` read-only; everything else writable as far as Unix permissions allow) | deploy scripts write their checkouts and state under `/home` and elsewhere, which differ per project | the agent and its scripts can write wherever the agent user can. Sites can tighten it with `systemctl edit halite-agent` (`ProtectSystem=strict` plus `ReadWritePaths=` for their projects) |
+| `ProtectHome=read-only` | not set | same reason: checkouts usually live under `/home` | home directories are as accessible as Unix permissions allow |
+| `MemoryMax=64M` | `MemoryMax=512M` | the limit covers the whole service, including the scripts and the Docker CLI they run, not just the agent (which itself stays near 2.5 MB) | a runaway script is still capped |
 
 **halite-cicd systemd unit:** dedicated user `halite-cicd`, the same sandboxing, `ReadWritePaths=/var/lib/halite-cicd`, no Docker access at all.
 
