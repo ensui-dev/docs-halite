@@ -20,7 +20,7 @@
 ## E2 Accounts
 **First story: the shared audit log** (built: halite-common branch `feat/ID-E2-S1-audit`, 2a5501d, 2026-11-28). A new halite-common crate `halite-audit` (not a copy for Halite ID): `record()` with the folding of repeated refusals, the `Event`, `Outcome` and `Entry` types, `search()` with its `Filter`, `cli_actor()`, and the table schema with its append-only triggers as a SQL constant. Each app keeps its own migration file (sqlx embeds migrations per app), with a test checking that it matches the shared schema. halite-cicd switches to it with no change in behaviour.
 
-*Status (2026-11-28):* E2-S2 (users, groups, admin command line) and E2-S3 (sign-in, setup links, sessions, sign-out) built on halite-id branch `feat/E2-accounts` (6c5797d, 91ba28d). Next: E2-S4 recovery codes, E2-S5 account and admin pages. See [02-design.md](02-design.md).
+*Status (2026-11-28):* E2 complete on halite-id branch `feat/E2-accounts`: E2-S2 users, groups and the admin command line (6c5797d); E2-S3 sign-in, setup links, sessions (91ba28d); E2-S4 recovery codes (8dc4f0b); E2-S5 account, user and group pages (ebd7648); 30 tests. halite-cicd hasn't switched to halite-audit yet. See [02-design.md](02-design.md).
 
 Users (login, display name, email: Forgejo needs an email claim), groups, password (Argon2id) and authenticator codes, recovery codes (10 one-time codes, stored hashed), sessions, lockouts (per login and client address, as in Halite CI/CD since its security review), the account pages (moved from Halite CI/CD), admin pages for users and groups, and the append-only audit log.
 
