@@ -21,4 +21,21 @@ The owner's live installation. Specific to this deployment; the general procedur
 - the installer warned falsely about missing CA certificates on Debian (fixed in halite-cicd `b3e8ef9`);
 - the first real setup form was refused ("this request didn't come from the dashboard"): `Referrer-Policy: no-referrer` made browsers send `Origin: null`, which the exact Origin check refused; tests had set Origin directly. Fixed and deployed in `a612aae` (Referrer-Policy `same-origin`; `null`/missing Origin accepted only with `Sec-Fetch-Site: same-origin`), verified through the tunnel. The first admin setup link was replaced with `user reset` after being exposed.
 
-**Not yet:** agents enrolled and Virtual Clubroom deployed through Halite (story E5-S4); copying backups off the server (backup-restore.md).
+## Agent: Virtual Clubroom's server (2026-11-28)
+| | |
+|---|---|
+| Server | the Hetzner server running Virtual Clubroom |
+| Install | `install.sh --user deploy`, then enrolled as `vclubroom-prod` (the enrolment command was passed machine to machine, the token never printed) |
+| Project | `name = "vclubroom"`, `driver = "script"`, `script = "/home/deploy/vclubroom/deploy/deploy.sh"`, `env = { HOME = … }`, `major_flag = "--major"`, `timeout = "20m"` |
+| Connection | over IPv6, allowed by the control plane's `/64` firewall set; agent memory 2.8 MB RSS |
+| Fixes found | the agent unit's umask changed to 0022 (`647ee7d`, security model §3.4); `deploy.sh` had mode 775 from the deploy user's umask and was set to 755 (install-agent.md) |
+
+## Incident: production clone fast-forwarded (2026-11-28)
+While setting up the agent, `deploy.sh status --json` was run on the Hetzner server without first reading that server's copy of the script. It was still the version from before the script contract, which treats any argument as a git ref: it fetched and fast-forwarded the production clone from `44e7471` to `6b17643`. Nothing was rebuilt or restarted. Lesson for the runbook (E5-S3): read the server's copy of a script before running it, since it may not be the version in the repository.
+
+## Blockers for the first deploy through Halite
+- Virtual Clubroom's images (`ghcr.io/42-unix-club/vclubroom-backend` and `-proxy`) are private on GitHub's registry (anonymous access gets 403), so the control plane needs registry credentials (`halite-cicd registry login`) to list versions.
+- The Hetzner server has no `docker login` for `ghcr.io`, so the script can't pull them.
+- v1.0.0 probably has no images; a release built by Virtual Clubroom's "Release images" workflow is needed.
+
+**Not yet:** a deploy of Virtual Clubroom through Halite (story E5-S4); copying backups off the server (backup-restore.md).
