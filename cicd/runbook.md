@@ -1,6 +1,6 @@
 # Runbook (Halite CI/CD)
 
-Short checklists for operating Halite CI/CD. Story E5-S3. **Draft, 2026-11-28: not yet tried step by step**; the developer is checking every step against a scratch control plane and agent.
+Short checklists for operating Halite CI/CD. Story E5-S3. Every procedure was tried end to end on a scratch control plane and agent by the developer on 2026-11-28.
 
 Installation and backups have their own guides, not repeated here:
 - [Installing the control plane](install-control-plane.md)
@@ -24,17 +24,18 @@ so `HC agent list` means `sudo -u halite-cicd halite-cicd agent list --config /e
 
 ## Upgrade an agent
 - [ ] Download the new `halite-agent-vX.Y.Z-linux-<arch>.tar.gz` and check it against `SHA256SUMS`.
-- [ ] Unpack it on the server and run `sudo sh install.sh --user <user>` with **the same user as before** (for Virtual Clubroom's server: `--user deploy`). Without `--user` the installer uses the `halite-agent` account, which would switch the agent to a different user than the one that owns the deploy scripts.
+- [ ] Unpack it on the server and run `sudo sh install.sh`. It keeps the user the installed agent already runs as (it prints "keeping the installed unit's user deploy (pass --user to change it)"); pass `--user` only to change it. **Agents installed before halite-cicd `f5b0638`:** their old installer falls back to the `halite-agent` account without `--user`, so use the new release's `install.sh` (or pass `--user deploy` explicitly).
 - [ ] The restart waits for a running deploy to finish (up to 35 minutes).
 - [ ] Check: `systemctl is-active halite-agent` says `active`; `journalctl -u halite-agent -n 20` shows it connected; the dashboard's Servers page shows it online with the new version.
 
 ## Deploy when the control plane is down (break glass)
-- [ ] On the application server, as the account the agent runs as (e.g. `sudo -u deploy …`):
-  - `halite-agent deploy <project> vX.Y.Z` (add `--major` when the major version differs from the live one and its review is done)
-  - `halite-agent rollback <project>`
-  - `halite-agent status`
+- [ ] On the application server, as the account the agent runs as (its state directory is private to that account), e.g. `sudo -u deploy`:
+  - `halite-agent deploy <project> vX.Y.Z [--major] [--by LOGIN]` (`--major` when the major version differs from the live one and its review is done)
+  - `halite-agent rollback <project> [--by LOGIN]`
+  - `halite-agent status [<project>] [--json]`
+- [ ] It works while the agent is running. The script's output is shown, then a summary such as `demo succeeded; live: v1.2.3`; the exit code is the outcome (0 succeeded).
 - [ ] It uses the same per-project lock as jobs from the dashboard, so it can't overlap one; if one is running it exits with code 3 (busy).
-- [ ] These deploys aren't recorded on the control plane; note what you did (e.g. in the project's ticket) and check the dashboard once the control plane is back.
+- [ ] These deploys aren't reported to the control plane: they don't appear in its history or audit log. Note what you did (e.g. in the project's ticket) and check the dashboard once it's back (its live version updates after the next job run from the dashboard).
 
 ## Enrol a new server
 The firewall entry has to come first, or the agent can't connect.
@@ -45,7 +46,7 @@ The firewall entry has to come first, or the agent can't connect.
 - [ ] Check: the server shows online on the Servers page, with its projects.
 
 ## Revoke a server
-- [ ] Dashboard → Servers → "Revoke", or `HC agent revoke <name>`. The agent is disconnected within 10 seconds and can't reconnect unless it's enrolled again.
+- [ ] Dashboard → Servers → "Revoke", or `HC agent revoke <name>` (shows "<name>: revoked"). The agent is refused within about 10 seconds ("control plane refused this agent: this certificate isn't accepted …") and can't reconnect unless it's enrolled again; it keeps retrying with a growing wait (up to about a minute) until stopped.
 - [ ] Remove its addresses from `agents_v4` / `agents_v6` and run `sudo nft -f /etc/nftables.conf`.
 - [ ] If the server is being retired, stop and disable the agent there (`sudo systemctl disable --now halite-agent`).
 
@@ -57,11 +58,14 @@ The firewall entry has to come first, or the agent can't connect.
 - [ ] Follow [backup-restore.md](backup-restore.md): stop, restore, start.
 
 ## Rotate the agents' certificate authority
-**Not supported yet.** The only way today is a new data directory, which means re-enrolling every agent:
-- [ ] Take a backup ([backup-restore.md](backup-restore.md)), then stop the control plane and move `/var/lib/halite-cicd` aside.
-- [ ] Start it again: it creates a new CA (and a new, empty database).
-- [ ] Recreate users and projects, and enrol every server again (above).
-This loses the history and audit log on the live system (they remain in the backup). A proper rotation is a known gap; see the roadmap.
+A manual procedure (tested); there's no single command for it yet. Users, projects, history and the audit log are kept; every agent has to enrol again.
+- [ ] Take a backup ([backup-restore.md](backup-restore.md)).
+- [ ] `sudo systemctl stop halite-cicd`
+- [ ] `sudo mv /var/lib/halite-cicd/ca /var/lib/halite-cicd/ca.old` (only the `ca` folder; keep everything else)
+- [ ] `sudo systemctl start halite-cicd`. It creates a new CA and logs its new fingerprint. Agents now fail with "invalid peer certificate: UnknownIssuer" and keep retrying.
+- [ ] For each agent: `HC agent token <name>` prints a new enrolment command (with the new `--ca-sha256`); run it as root on that server, then `sudo systemctl restart halite-agent` (a running agent keeps the old CA in memory until restarted).
+- [ ] Check: `HC agent list` shows every agent enrolled and seen.
+- [ ] Securely delete `ca.old` (it holds the old CA's private key), or keep it only in encrypted backups.
 
 ## Firewall
 Open the agent port only to your agents' addresses, for IPv4 and IPv6 (decision D3). The layout the production server uses, in `/etc/nftables.conf`:
