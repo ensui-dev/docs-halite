@@ -52,6 +52,7 @@ Dependency outside this repo: Virtual Clubroom needs versioned images in a regis
 - **E3-S2 Internal CA and agent listener** — CA creation on first run (rcgen), mutual-TLS listener, agent hub, enrolment endpoint with one-time tokens, revocation.
   *Status (2026-11-28):* built on halite-cicd branch `feat/E3-S2-agent-listener-enrolment` (3a80128), not yet merged. Two changes from the original plan: revocation works by accepting only each agent's current certificate fingerprint instead of a serial deny list, and renewal takes a new key instead of the same one. Agents are managed from the command line (`halite-cicd agent add | token | list | revoke`) until the dashboard pages in E4-S3. See design §2.5 and security model T2–T4.
 - **E3-S3 Jobs** — job table and state machine, one-active-job-per-project rule, `lost` handling on reconnect.
+  *Status (2026-11-28):* built on halite-cicd branch `feat/E3-S3-jobs` (2c98e78), not yet merged. Final states: `sent → running → succeeded | failed | rejected | busy | broken`, with `lost` for dropped connections (the earlier plan's `queued` and `rolled_back` states are gone). One unfinished job per agent and project. See design §2.5.
 - **E3-S4 Accounts** — admin bootstrap CLI, Argon2id passwords, mandatory TOTP enrolment, sessions (tower-sessions + SQLite), CSRF, roles, rate limiting. Built as the `halite-auth` crate in halite-common, because Halite ID (phase 2) will reuse the same account code and add OpenID Connect on top; when ID ships, halite-cicd switches to signing in through it and keeps one local admin account for break-glass access.
 - **E3-S5 Audit log** — insert-only table with triggers, recording from all of the above.
 
@@ -63,6 +64,7 @@ Dependency outside this repo: Virtual Clubroom needs versioned images in a regis
 - **E4-S4 Versions** — registry client, tag filtering, cache, signed webhook refresh, refresh button.
 - **E4-S5 Deploy and rollback** — confirm dialog, job creation, live log viewer over SSE, result toast, concurrency message.
 - **E4-S6 History and audit pages** — filters, job detail with full log.
+  *Open item (from E3-S3):* a way for an admin to abandon a job stuck in `lost` (for example after its agent was wiped), since a `lost` job blocks new jobs for that project; to be designed in E4-S5 or E4-S6.
 - **E4-S7 Account pages** — password change, TOTP reset, session list and sign-out of other sessions, user management for admins.
 
 ### E5 Hardening and first production use
