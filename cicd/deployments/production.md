@@ -17,6 +17,8 @@ The owner's live installation. Specific to this deployment; the general procedur
 
 **No Cloudflare Access in front of the dashboard (difference from the design):** Access would also block the registry webhooks at `/hooks/`, and the dashboard has its own sign-in (password plus authenticator code, lockouts, the same message for every failure; security model T9). The sign-in page is therefore reachable from the internet. Open decision D14 ([../05-decisions.md](../05-decisions.md)): keep it this way, or add an Access application on the dashboard's hostname with a Bypass policy for the path `/hooks/*`, which keeps registry webhooks working.
 
-**Found during setup:** the installer warned falsely about missing CA certificates on Debian (fixed in halite-cicd `b3e8ef9`).
+**Found during setup:**
+- the installer warned falsely about missing CA certificates on Debian (fixed in halite-cicd `b3e8ef9`);
+- the first real setup form was refused ("this request didn't come from the dashboard"): `Referrer-Policy: no-referrer` made browsers send `Origin: null`, which the exact Origin check refused; tests had set Origin directly. Fixed and deployed in `a612aae` (Referrer-Policy `same-origin`; `null`/missing Origin accepted only with `Sec-Fetch-Site: same-origin`), verified through the tunnel. The first admin setup link was replaced with `user reset` after being exposed.
 
 **Not yet:** agents enrolled and Virtual Clubroom deployed through Halite (story E5-S4); copying backups off the server (backup-restore.md).
