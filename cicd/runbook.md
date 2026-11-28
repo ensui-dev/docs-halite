@@ -24,7 +24,7 @@ so `HC agent list` means `sudo -u halite-cicd halite-cicd agent list --config /e
 
 ## Upgrade an agent
 - [ ] Download the new `halite-agent-vX.Y.Z-linux-<arch>.tar.gz` and check it against `SHA256SUMS`.
-- [ ] Unpack it on the server and run `sudo sh install.sh`. It keeps the user the installed agent already runs as (it prints "keeping the installed unit's user deploy (pass --user to change it)"); pass `--user` only to change it. **Agents installed before halite-cicd `f5b0638`:** their old installer falls back to the `halite-agent` account without `--user`, so use the new release's `install.sh` (or pass `--user deploy` explicitly).
+- [ ] Unpack it on the server and run `sudo sh install.sh`. It keeps the user the installed agent already runs as (it prints "keeping the installed unit's user deploy (pass --user to change it)"); pass `--user` only to change it. **Agents installed before halite-cicd PR #26:** their old installer falls back to the `halite-agent` account without `--user`, so use the new release's `install.sh` (or pass `--user deploy` explicitly).
 - [ ] The restart waits for a running deploy to finish (up to 35 minutes).
 - [ ] Check: `systemctl is-active halite-agent` says `active`; `journalctl -u halite-agent -n 20` shows it connected; the dashboard's Servers page shows it online with the new version.
 

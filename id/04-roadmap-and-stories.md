@@ -15,7 +15,7 @@
 - **Repository `halite-id`:** Rust 1.100.1, edition 2024, and the same lints, cargo-deny rules and CI as halite-cicd.
   *Status (2026-11-28, story E1-S2):* built locally (`main` a135d8b; not on GitHub yet). Config in `/etc/halite-id/config.toml` by default: `data_dir` (default `/var/lib/halite-id`); `[web]` `listen`, `public_url` (also the OpenID Connect issuer; https, or `http://localhost`; no trailing slash) and `client_ip_header`; unknown keys refused. SQLite in `<data_dir>/halite.db` with the same file modes as halite-cicd. Server with halite-ui's hardening, a placeholder home page and `/healthz`; command line `--version`, `check`, `serve`; CI with fmt, clippy, tests and cargo-deny.
 - **Move the shared code into halite-common:** halite-auth (passwords, TOTP, tokens, lockout), the audit log module, and the UI kit (components, assets, streaming) from halite-cicd become halite-common crates, as suite decision D10's note foresaw. Tag a halite-common release; halite-cicd switches to it with no change in behaviour.
-  *Status (2026-11-28, story E1-S1):* halite-auth and the full halite-ui moved (halite-common PR #2: 6b86f20, fe08e33, b54d1ab; to be tagged `v0.2.0`); halite-cicd switched (`feat/ID-E1-shared-crates`, 65efe5b), pinned to revision `b54d1ab` until the tag. The audit log module hasn't moved yet.
+  *Status (2026-11-28, story E1-S1):* halite-auth and the full halite-ui moved (halite-common PR #2: 6b86f20, fe08e33, b54d1ab; to be tagged `v0.2.0`); halite-cicd switched (`feat/ID-E1-shared-crates`, PR #28), pinned to revision `b54d1ab` until the tag. The audit log module hasn't moved yet.
 
 ## E2 Accounts
 **First story: the shared audit log** (built: halite-common branch `feat/ID-E2-S1-audit`, 2a5501d, 2026-11-28). A new halite-common crate `halite-audit` (not a copy for Halite ID): `record()` with the folding of repeated refusals, the `Event`, `Outcome` and `Entry` types, `search()` with its `Filter`, `cli_actor()`, and the table schema with its append-only triggers as a SQL constant. Each app keeps its own migration file (sqlx embeds migrations per app), with a test checking that it matches the shared schema. halite-cicd switches to it with no change in behaviour.
@@ -30,7 +30,7 @@ Users (login, display name, email: Forgejo needs an email claim), groups, passwo
 - **Clients** are registered from the command line; first-party clients skip the consent screen.
 - All Halite web conventions apply (CSP, CSRF tokens, Origin check).
 
-*Status (2026-11-28):* E3-S1 to E3-S4 built on halite-id branch `feat/E3-oidc` (keys and discovery, clients, authorization, tokens and userinfo; 52 tests); E3-S5 (logout) next. See [02-design.md](02-design.md) and [03-security-model.md](03-security-model.md).
+*Status (2026-11-28):* E3 complete on halite-id branch `feat/E3-oidc`: keys and discovery, clients, authorization, tokens and userinfo, and RP-initiated logout (56 tests). See [02-design.md](02-design.md) and [03-security-model.md](03-security-model.md).
 
 ## E4 Passkeys
 WebAuthn as a second factor (with the webauthn-rs crate), registered and managed on the account page. Passwordless sign-in: to be decided later.
