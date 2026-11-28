@@ -68,7 +68,7 @@ There will be very few users (the owner, maybe one or two collaborators). No sel
 
 ## 1.4 Later (not v0.1)
 
-API tokens so CI can deploy on release · notifications (email, webhook) · approvals before production · container image signature verification · container stats and logs viewer · several environments per project (staging, production) · multiple agents per project (several machines) · Forgejo OAuth sign-in · hash-chained audit log export.
+API tokens so CI can deploy on release · a JSON API for the Halite app's dashboard (its milestone M2, suite decision D19) · notifications (email, webhook) · approvals before production · container image signature verification · container stats and logs viewer · several environments per project (staging, production) · multiple agents per project (several machines) · Forgejo OAuth sign-in · hash-chained audit log export.
 
 ## 1.5 Non-functional requirements
 

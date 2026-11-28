@@ -1,6 +1,6 @@
 # 0. The Halite suite
 
-Status: vision, agreed 2026-11-28; Halite Watch added the same day, placed after Projects (decisions D9–D12 in [decisions.md](decisions.md): suite of separate apps, one repo per app + halite-common, sign-in through Halite ID, this order). Each app gets its own requirements/design/security documents when it starts.
+Status: vision, agreed 2026-11-28; Halite Watch added the same day, placed after Projects; Halite ID's scope and the Halite app decided the same day (D15–D23) (decisions D9–D12 in [decisions.md](decisions.md): suite of separate apps, one repo per app + halite-common, sign-in through Halite ID, this order). Each app gets its own requirements/design/security documents when it starts.
 
 ## 0.1 Goal
 
@@ -18,9 +18,10 @@ A suite of separate, self-hosted apps, all in Rust on the same stack (axum + Mau
 | **Halite Projects** | Forgejo issues, GitHub Projects | tickets, kanban boards, planning (epics, stories, milestones), linked work across repos |
 | **Halite Docs** | wikis, external docs sites | documentation and knowledge base, linked to code, tickets and releases |
 | **Halite Watch** | uptime monitors, Prometheus/Grafana, log stacks, status pages | monitoring across the suite and the projects it deploys: health checks and uptime, metrics, log collection and search, status dashboards, alerts |
-| **Halite ID** (foundation) | each app's own accounts | single sign-on for the suite (OpenID Connect provider), users, groups, two-factor authentication, sessions |
+| **Halite ID** (foundation) | each app's own accounts | single sign-on for the Halite apps and Forgejo (OpenID Connect provider), users, groups, two-factor authentication (authenticator codes, passkeys and security keys, recovery codes), sessions (decisions D15–D18) |
+| **Halite app** (mobile) | separate authenticator apps, logging in to each dashboard | Android and iOS app in Rust: an authenticator, plus a dashboard and management tool for the whole suite, with push notifications (decisions D19–D22) |
 
-Every app is its own binary, database and deployment, and is useful on its own.
+Every app is its own binary, database and deployment, and is useful on its own. The Halite app is the exception in form, a mobile app rather than a server, and talks to the others through their APIs.
 
 ## 0.3 Shared foundation (Rust crates used by every app)
 
@@ -36,7 +37,8 @@ All documentation for the suite and every app lives in one more repository, **do
 
 ## 0.4 How the apps integrate
 
-- **One sign-in** through Halite ID; each app checks permissions itself.
+- **One sign-in** through Halite ID; each app checks permissions itself. Forgejo signs in through it too (its built-in OpenID Connect support). Halite CI/CD keeps one local admin sign-in for when ID is down (D17).
+- **The Halite app** signs in through Halite ID and uses each app's JSON API (starting with Halite CI/CD's, needed for M2); push notifications go through APNs and FCM and never carry secrets (D20).
 - **Events** (signed): Forge emits push, tag and pull-request events → CI/CD runs pipelines and deploys; CI/CD emits pipeline and deploy results → Forge shows checks, Projects moves tickets ("deployed in v1.2.0"); Projects and Docs link to commits, PRs and releases.
 - **Monitoring** through Halite Watch: it checks every app's health endpoint, collects metrics and logs, and shows statuses suite-wide; deploys from CI/CD appear as markers on its timelines, and its alerts can open tickets in Projects. On application servers, the existing `halite-agent` can also report host and container metrics and ship logs, so servers don't need a second agent (to be decided when Watch is designed).
 - **Public APIs** for everything the dashboards can do.
@@ -49,6 +51,7 @@ All documentation for the suite and every app lives in one more repository, **do
 | now | **Run Forgejo** and rescue the old repos | they've been on idle disks for 6+ months; nothing below should delay that |
 | 1 | **Halite CI/CD: deploys** ([../cicd/](../cicd/)), extracting halite-ui/auth/audit/core as they're built | smallest useful piece; immediate value for Virtual Clubroom |
 | 2 | **Halite ID** | needed before a second app, so sign-in isn't built twice |
+| 2b | **Halite app**: UI prototypes (Slint and Dioxus) → M1 authenticator → M2 dashboard through Halite ID → M3 push | decided 2026-11-28 (D23): after Halite ID; its position relative to Projects and Watch is to be confirmed |
 | 3 | **Halite Projects** | the biggest current dissatisfaction; needs no Git hosting (links to Forgejo/GitHub at first) |
 | 4 | **Halite Watch** | monitors the suite and Virtual Clubroom early, before the bigger Forge work (position confirmed 2026-11-28) |
 | 5 | **Halite CI/CD: pipelines and runners** | builds on phase 1; triggered by Forgejo/GitHub webhooks until Forge exists |
