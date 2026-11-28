@@ -31,7 +31,7 @@ Built in Halite CI/CD story E2-S3a (halite-cicd branch `feat/E2-S3a-script-drive
 | any other exit code | `failed` | "unexpected exit code N: <last line>" |
 | killed by a signal | `failed` | last line |
 | time limit reached | `broken` | "timed out after N s; the script was stopped and production may be in an unknown state; check the project's status" |
-| couldn't be started | `rejected` | "cannot start the script: <reason>" |
+| couldn't be started | `rejected` | "cannot start the script: <reason>". If the system reports the file as busy (`ETXTBSY`: still open for writing, e.g. right after git rewrote it), the agent retries up to 5 times over about 300 ms first (cc23d99) |
 
 The "last line" is the script's last stderr line, or its last stdout line if it wrote nothing to stderr. After every deploy or rollback the agent runs `status --json` and reports the live and previous versions with the result.
 

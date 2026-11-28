@@ -46,6 +46,8 @@ timeout = "20m"                      # default 30m
 ```
 The script must be executable and modifiable only by its owner. All config fields and their rules: design §2.4.
 
+**Watch the script's mode after a git checkout.** With a umask of 002 (common for deploy users), git writes the script as 775, and `halite-agent check` refuses it because the group can modify it. Set it to 755 (`chmod 755 deploy/deploy.sh`); git doesn't track that bit, so it stays.
+
 ## Upgrading
 Run `install.sh` from the newer release package again. It keeps the configuration and restarts the service, which waits for a running deploy to finish first. Certificates renew automatically; nothing to do there.
 
