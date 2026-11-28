@@ -84,6 +84,7 @@ Dependency outside this repo: Virtual Clubroom needs versioned images in a regis
   *Status (2026-11-28):* built on halite-cicd branch `feat/E5-S2-backups` (a942d25), not yet merged. `backup` and `restore` commands, daily systemd timer, lock against restoring live data. Restore procedure: [backup-restore.md](backup-restore.md). Copying backups off the server is left to the operator (rsync or restic from another machine).
 - **E5-S3 Runbook** — links to the existing guides rather than repeating them (install-control-plane.md, install-agent.md, backup-restore.md); covers install, enrol, upgrade, break-glass deploy, CA rotation, restore, and firewall setup for the agent port (host nftables rules for IPv4 and IPv6 as the baseline; provider firewalls such as OVH's Edge Network Firewall as an optional layer, after checking their current limits).
 - **E5-S4 Virtual Clubroom in production** — agent on the production VPS, project defined, first real deploy and rollback.
+  *Status (2026-11-28):* the control plane is in production ([deployments/production.md](deployments/production.md)); agents and Virtual Clubroom not yet.
 
 ## 4.3 First three stories in order
 1. E1-S1 Workspace and CI.

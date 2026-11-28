@@ -15,5 +15,6 @@ Self-hosted deployments for Docker Compose projects on VPSes, with pipelines and
 - [Installing the control plane](install-control-plane.md)
 - [Installing the agent on a server](install-agent.md)
 - [Backups and restore](backup-restore.md)
+- [Production deployment](deployments/production.md): the owner's live installation
 - [Integration: Virtual Clubroom's deploy script](integrations/vclubroom-deploy-script.md)
 - [Language benchmark: C vs Rust vs Go](benchmark/language-comparison.md): why it's written in Rust

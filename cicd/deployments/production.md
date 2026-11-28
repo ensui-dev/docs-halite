@@ -1,0 +1,22 @@
+# Production deployment (Halite CI/CD control plane)
+
+The owner's live installation. Specific to this deployment; the general procedure is in [../install-control-plane.md](../install-control-plane.md). In production since 2026-11-28, set up by the developer with the owner's go-ahead.
+
+| | |
+|---|---|
+| Server | OVH VPS-1 (decision D4), Debian 13, x86-64 |
+| Build | static binaries built locally from halite-cicd `bee7c65` (the branches aren't on GitHub yet); to be replaced by CI release builds |
+| Dashboard | `https://halite-cicd.ensui.dev`, through a Cloudflare Tunnel: `cloudflared` runs as a service; the route is a "Published application" to `http://127.0.0.1:8080`; Cloudflare created the CNAME to `<id>.cfargotunnel.com` |
+| Cloudflare Access | **not used** (see below) |
+| Agent port | `halite-agents.ensui.dev:7443`; A and AAAA records set to DNS only (Cloudflare's proxy can't carry the mutual-TLS connection); `[agents] listen = "[::]:7443"` (IPv4 and IPv6) |
+| Firewall | nftables, `/etc/nftables.conf`, its own `table inet halite`: sets `agents_v4` and `agents_v6` (interval sets, so an agent server's whole /64 can be listed); TCP 7443 accepted from those sets, counted and dropped otherwise; everything else (SSH included) untouched; `systemctl enable --now nftables` |
+| Install | `config.toml` placed in `/etc/halite-cicd` first, then `install-cicd.sh --admin <login>`; the installer's output (containing the one-time setup link) kept in a root-only log (0600) |
+| Footprint | about 7 MB RSS right after start |
+
+**Checked at setup:** from outside, port 7443 is filtered; from an agent's server, TCP connects and TLS 1.3 presents `CN=halite-agents.ensui.dev` issued by the Halite agents CA.
+
+**No Cloudflare Access in front of the dashboard (difference from the design):** Access would also block the registry webhooks at `/hooks/`, and the dashboard has its own sign-in (password plus authenticator code, lockouts, the same message for every failure; security model T9). The sign-in page is therefore reachable from the internet. Possible later: an Access application covering everything except `/hooks/`.
+
+**Found during setup:** the installer warned falsely about missing CA certificates on Debian (fixed in halite-cicd `b3e8ef9`).
+
+**Not yet:** agents enrolled and Virtual Clubroom deployed through Halite (story E5-S4); copying backups off the server (backup-restore.md).

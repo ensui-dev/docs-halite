@@ -5,7 +5,7 @@ Status: draft for review, 2026-11-28. Crate versions are the latest stable on th
 ## 2.1 Overview
 
 ```
-            browser (behind Cloudflare Access)
+            browser (optionally behind Cloudflare Access)
                    │ HTTPS, through the Cloudflare Tunnel
 ┌──────────────────▼───────────────────────────┐
 │ halite-cicd (control plane) — one Rust binary  │
@@ -230,7 +230,7 @@ Connection, heartbeat and reconnect are built in story E2-S1 (halite-cicd branch
   - **Stylesheet** with design tokens and dark mode (follows the system preference, or `data-theme` on `<html>`); it moves into halite-ui in E4-S1.
   - **Measured** (release build): binary 3.8 MB; after 200 requests 6.4 MB RSS, 4.0 MB private memory, 2 threads (budget ≤ 30 MB idle).
 - **Two listeners:**
-  - Web UI on 127.0.0.1 only, published through the Cloudflare Tunnel, behind Cloudflare Access.
+  - Web UI on 127.0.0.1 only, published through the Cloudflare Tunnel. Cloudflare Access in front is optional: it must leave `/hooks/` open for registry webhooks, and the production deployment runs without it, relying on the dashboard's own sign-in ([deployments/production.md](deployments/production.md)).
   - Agent listener on a public port, TLS 1.3 with client certificates required, firewall-limited to the agents' addresses (see decision D3).
 - **Agent listener, CA and registry** (built in E3-S2, halite-cicd `feat/E3-S2-agent-listener-enrolment`, 3a80128, not yet merged on 2026-11-28):
   - **Config:**
