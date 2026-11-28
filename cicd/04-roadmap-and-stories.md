@@ -71,7 +71,7 @@ Dependency outside this repo: Virtual Clubroom needs versioned images in a regis
 - **E4-S4 Versions** — registry client, tag filtering, cache, signed webhook refresh, refresh button.
   *Status (2026-11-28):* built on halite-cicd branch `feat/E4-S4-versions` (7132b3a), not yet merged. Versions = tags present in every image repository of the project; cached 5 minutes; signed webhook (GitHub or Forgejo/Gitea style) that only refreshes; registry credentials and webhook secrets sealed with `secret.key`. See design §2.5–2.6 and security model T10.
 - **E4-S5 Deploy and rollback** — confirm dialog, job creation, live log viewer over SSE, result toast, concurrency message.
-  *Status (2026-11-28):* built on halite-cicd branch `feat/E4-S5-deploy-ui` (a4f13fd), not yet merged. Deploy/rollback buttons with major-version confirmation, job page with live output over SSE, admin abandon for `lost` jobs. Known issue: the major box only appears for majors above the live one (design §2.6).
+  *Status (2026-11-28):* built on halite-cicd branch `feat/E4-S5-deploy-ui` (a4f13fd, 15b1b77), not yet merged. Deploy/rollback buttons with the major-version confirmation in both directions ("its review is done"), job page with live output over SSE, admin abandon for `lost` jobs.
 - **E4-S6 History and audit pages** — filters, job detail with full log.
   *Resolved in E4-S5:* admins can abandon a job stuck in `lost` from its job page.
 - **E4-S7 Account pages** — password change, TOTP reset, session list and sign-out of other sessions, user management for admins.
