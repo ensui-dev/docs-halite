@@ -1,6 +1,6 @@
 # Integration: Virtual Clubroom's deploy script
 
-The contract the agent's `script` driver (story E2-S3a) is built against. Source: vclubroom-dev, 2026-11-28; script `deploy/deploy.sh` on Virtual Clubroom's branch `feat/E22-S02-release-images` (commits 58ea004 and d174d65), tested piped as the agent will run it.
+Virtual Clubroom's script as the first implementation of Halite's [script driver contract](../06-script-driver-contract.md). The agent's script driver (story E2-S3a) was checked against a copy of it on a throwaway compose project on 2026-11-28: status, rejected (no `.env`), busy (lock held), failed (no git remote) and a resent job ID all behaved as below; a full real deploy is part of E5-S4. The agent ignores the `last` field of `status --json`, and cleans service states into labels (`reverted ok` → `reverted-ok`). Source: vclubroom-dev, 2026-11-28; script `deploy/deploy.sh` on Virtual Clubroom's branch `feat/E22-S02-release-images` (commits 58ea004 and d174d65), tested piped as the agent will run it.
 
 ## Commands
 | Call | Does |

@@ -2,29 +2,54 @@
 
 Halite's generic contract for projects that deploy with their own script. Halite owns this contract; projects implement it. Virtual Clubroom's `deploy/deploy.sh` is the first implementation ([integrations/vclubroom-deploy-script.md](integrations/vclubroom-deploy-script.md)), and nothing in Halite's code is specific to it.
 
-## Calls (defaults; each can be remapped per project in the agent config)
-| Halite action | Default call |
+Built in Halite CI/CD story E2-S3a (halite-cicd branch `feat/E2-S3a-script-driver`, 6afbee3, not yet merged on 2026-11-28).
+
+## Calls
+| Halite action | Exact call |
 |---|---|
-| deploy | `<script> <version> --by <login>` (+ the major-confirmation flag when confirmed) |
-| rollback | `<script> rollback --by <login>` |
+| deploy | `<script> <version> <by_flag> <login>`, plus `<major_flag>` at the end only when the user confirmed "the review of this major version is done" **and** the project configures a `major_flag` |
+| rollback | `<script> rollback <by_flag> <login>` |
 | status | `<script> status --json` |
 
-The command is always the first argument. Versions are `vX.Y.Z` with 1–4 digits per part and no leading zeros (design §2.3); `--by` gets a login of `a-z`, `0-9`, `-`, 1–39 characters.
+`by_flag` defaults to `--by`; `major_flag` has no default. These two flags are the only parts a project can rename; the commands (`<version>`, `rollback`, `status --json`) and the exit codes below are fixed. The command is always the first argument (a test guarantees it). Versions are `vX.Y.Z` with 1–4 digits per part and no leading zeros (design §2.3); logins are `a-z`, `0-9`, `-`, 1–39 characters.
+
+## How the script is run
+- No shell: the script is executed directly with the argument list above.
+- Environment: cleared, except the project's `env` table, plus `PATH=/usr/local/bin:/usr/bin:/bin` unless `env` sets `PATH`.
+- Standard input is `/dev/null`; the script runs in its own process group.
+- Time limit: the project's `timeout` (default 30 minutes) for deploy and rollback; 1 minute for `status --json`. When a limit is reached the whole process group gets SIGTERM, then SIGKILL 10 seconds later.
+- One job per project at a time on an agent; a second request is answered `busy` ("another deploy of X is running on this agent") without starting the script.
 
 ## Exit codes → outcome
-`0` succeeded · `1` failed, a working version is live · `2` rejected, nothing changed · `3` busy (another deploy running) · `4` broken: failed and not restored (alert). Any other code → `failed` with "unexpected exit code" plus the code.
+| How the script ended | Outcome | Job message |
+|---|---|---|
+| exit 0 | `succeeded` | — |
+| exit 1 (failed, a working version is live) | `failed` | last line (see below) |
+| exit 2 (rejected, nothing changed) | `rejected` | last line |
+| exit 3 (another deploy running) | `busy` | last line |
+| exit 4 (failed and not restored) | `broken`: alert | last line |
+| any other exit code | `failed` | "unexpected exit code N: <last line>" |
+| killed by a signal | `failed` | last line |
+| time limit reached | `broken` | "timed out after N s; the script was stopped and production may be in an unknown state; check the project's status" |
+| couldn't be started | `rejected` | "cannot start the script: <reason>" |
+
+The "last line" is the script's last stderr line, or its last stdout line if it wrote nothing to stderr. After every deploy or rollback the agent runs `status --json` and reports the live and previous versions with the result.
 
 ## Output
-Progress as plain UTF-8 lines on stdout, no colour, printed as it happens; the final error line on stderr. Halite streams both.
+- Write progress as plain UTF-8 lines, printed as each step happens; put the final error line on stderr.
+- Each line becomes one `job_log` message (stream `stdout` or `stderr`, numbered from 0 per job). Lines longer than 4,096 bytes are cut and end with `…`; invalid UTF-8 is replaced; a trailing carriage return is dropped.
+- While the agent is disconnected, up to 1,024 messages are queued; log lines beyond that are dropped. Results are never dropped: they're recorded and delivered after the next reconnect.
 
 ## status --json
-One JSON object on stdout:
+One JSON object on stdout (at most 64 KB):
 ```json
 {"live": "v1.2.3" | null, "previous": "v1.2.2" | null, "healthy": true,
- "services": {"<name>": "<state>", ...},
- "last": {"time": "<ISO 8601>", "user": "<login>", "from": "<version>" | null, "to": "<version>", "result": "<text>"} | null}
+ "services": {"<name>": "<state>", ...}}
 ```
-Unknown extra fields are ignored; version strings that aren't `vX.Y.Z` (e.g. `main@abc123`) are shown as-is but never offered as deploy targets.
+- `live`, `previous` and `healthy` are required; `services` is optional; any other field (e.g. Virtual Clubroom's `last`) is ignored.
+- Versions must be `vX.Y.Z` or a label of `[A-Za-z0-9._@+-]`, 1–64 characters (e.g. `main@abc1234`); labels are shown but never offered as deploy targets.
+- Service names and states are cleaned into labels: other characters become `-` (`reverted ok` → `reverted-ok`); an empty value becomes `unknown`.
+- If the output isn't a valid object, or the call fails or times out, the dashboard gets a `status_error` instead.
 
 ## Per-project agent config for this driver
 ```toml
@@ -37,6 +62,6 @@ major_flag = "--major"                 # optional: projects with a major-version
 by_flag = "--by"                       # optional; default "--by"
 timeout = "20m"                       # optional; default "30m"
 ```
-A project whose script uses other words or codes maps them here instead of changing the script; defaults match this contract, so a conforming script needs only `name`, `driver` and `script`.
+A script that follows this contract needs only `name`, `driver` and `script` (plus `env` for anything it needs, such as `HOME`). Only the two flag names can be adapted here; a script with other commands or exit codes needs a small wrapper script that translates them.
 
 The agent refuses a script that isn't an absolute path to an executable regular file, that group or others can modify, or that sits in a directory others can write to without the sticky bit. `env` keys are upper-case letters, digits and `_`; flags look like `--flag`; `timeout` is a whole number with `s`, `m` or `h`. Full field rules: design §2.4.

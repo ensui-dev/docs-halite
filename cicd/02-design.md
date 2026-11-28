@@ -100,7 +100,7 @@ Round-trip and rejection tests for every message, plus four cargo-fuzz targets (
 
 ## 2.4 Agent (halite-agent)
 
-Connection, heartbeat and reconnect are built in story E2-S1 (halite-cicd branch `feat/E2-S1-agent-connection`, 878915e); project config and local state in E2-S2 (`feat/E2-S2-agent-config-state`, ac0e4b8); neither merged yet on 2026-11-28. The drivers (below) come in E2-S3a.
+Connection, heartbeat and reconnect are built in story E2-S1 (halite-cicd branch `feat/E2-S1-agent-connection`, 878915e); project config and local state in E2-S2 (`feat/E2-S2-agent-config-state`, ac0e4b8); the script driver in E2-S3a (`feat/E2-S3a-script-driver`, 6afbee3); none merged yet on 2026-11-28.
 
 - **Runtime:** tokio current-thread runtime + tokio-rustls (rustls 0.23, ring provider): one thread.
 - **Command line:**
@@ -154,8 +154,7 @@ Connection, heartbeat and reconnect are built in story E2-S1 (halite-cicd branch
   `refused`, or a protocol version the control plane can't speak, ends the session.
 - **Reconnect:** exponential backoff from 1 s to 60 s with "equal jitter" (each wait is between half and all of the current step); the backoff resets once a connection has stayed up for 60 s; after `refused` the agent waits the maximum (60 s) before trying again.
 - **Projects in `hello`:** the agent lists its configured projects. `deploy`, `rollback` or `status` for any other project gets outcome `rejected` (or `status_error`) with "project X isn't configured on this agent".
-- **Until the drivers exist** (E2-S3a), `deploy` and `rollback` for a configured project are answered with `job_result` outcome `rejected`, and `status` with `status_error`, both with the message "this agent version can't do that yet".
-- **Measured** (release build, against an independent Python mutual-TLS server, median of 5 runs): `hello` sent 4.3 ms after start in E2-S1 and 3.6 ms in E2-S2 (budget < 50 ms); idle private memory 2.1 MB in E2-S1 and 2.26 MB in E2-S2 (budget ≤ 4 MB), unchanged after 2,000 pings; 1 thread; binary 2.0 MB (budget ≤ 5 MB). This is a regular glibc build; the static musl builds the requirements ask for come in E2-S6.
+- **Measured** (release build, against an independent Python mutual-TLS server, median of 5 runs): `hello` sent 4.3 ms after start in E2-S1 and 3.6 ms in E2-S2 (budget < 50 ms); idle private memory 2.1 MB in E2-S1, 2.26 MB in E2-S2 and 2.4 MB in E2-S3a (budget ≤ 4 MB), unchanged after 2,000 pings; 1 thread; binary 2.0 MB in E2-S1 and 2.3 MB in E2-S3a (budget ≤ 5 MB); `hello` 2.8 ms after start in E2-S3a. This is a regular glibc build; the static musl builds the requirements ask for come in E2-S6.
 - **Compose driver config** (later, for projects without their own script) would add fields such as:
   ```toml
   [[project]]
@@ -169,7 +168,8 @@ Connection, heartbeat and reconnect are built in story E2-S1 (halite-cicd branch
   pre_deploy = "/srv/example/scripts/backup.sh"
   ```
 - **Drivers.** Each project in the agent's config names a driver:
-  - **`script`** (v0.1, first): the project ships its own deploy script and the agent calls it with a fixed argument list (`<script> <version> [--major] --by <login>`, `rollback --by <login>`, `status --json`), streams its output lines as `JobLog`, and maps exit codes to outcomes (0 succeeded, 1 failed, 2 rejected, 3 busy, 4 broken: failed and not restored, alert). The script owns pulling, rolling restarts, health checks, automatic revert and its own state; the agent reads state through `status --json`. Each project's config also lists the environment variables the script gets (e.g. `HOME`), since everything else is cleared. The contract is Halite's own, generic and remappable per project: [06-script-driver-contract.md](06-script-driver-contract.md); Virtual Clubroom's script is its first implementation ([integrations/vclubroom-deploy-script.md](integrations/vclubroom-deploy-script.md)).
+  - **`script`** (built in E2-S3a; halite-cicd `feat/E2-S3a-script-driver`, 6afbee3): the project ships its own deploy script; the agent runs it directly (no shell) with a fixed argument list, a cleared environment plus the project's `env`, and a time limit; streams its output as `job_log`; maps how it ended to an outcome; then reads `status --json` to report the live and previous versions. The script owns pulling, rolling restarts, health checks, automatic revert and its own state; the agent keeps no copy of the versions. Full rules: [06-script-driver-contract.md](06-script-driver-contract.md); Virtual Clubroom's script is its first implementation ([integrations/vclubroom-deploy-script.md](integrations/vclubroom-deploy-script.md)).
+  - **Jobs** run in the background and survive disconnects. Each result is recorded before it's sent, delivered by whichever connection is up, and marked delivered; undelivered results (including jobs interrupted by a stop) are sent right after the next `welcome`. A job that can't be recorded isn't run (`rejected`); a job ID resent while it runs doesn't start it again. `status` requests also run in the background and answer with `status_report` or `status_error`.
   - **`compose`** (later, for projects without their own script): the built-in sequence below.
 - **Compose driver** (the deploy sequence from F8, for the `compose` driver):
   1. pre-deploy hook (fails → abort, nothing changed);
