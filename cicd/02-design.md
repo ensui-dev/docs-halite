@@ -5,7 +5,7 @@ Status: draft for review, 2026-11-28. Crate versions are the latest stable on th
 ## 2.1 Overview
 
 ```
-            browser (behind Cloudflare Access)
+            browser (optionally behind Cloudflare Access)
                    │ HTTPS, through the Cloudflare Tunnel
 ┌──────────────────▼───────────────────────────┐
 │ halite-cicd (control plane) — one Rust binary  │
@@ -40,8 +40,9 @@ halite-cicd/                 (repository; shared crates come from halite-common)
     halite-cicd-proto/       messages, framing, version parsing (no I/O) — shared, fuzzed
     halite-agent/            agent binary
     halite-cicd/             control plane binary (uses halite-ui, halite-auth, halite-audit, halite-core from halite-common)
-  assets/                    css, htmx, hl-fill.js (embedded into halite-cicd at build time)
-  migrations/                SQLite migrations
+      assets/                stylesheet now; htmx and hl-fill.js later (embedded at build time)
+      migrations/            SQLite migrations (embedded, applied at start)
+  packaging/                 agent systemd unit, install.sh, example config (E2-S6)
   fuzz/                      cargo-fuzz targets for halite-cicd-proto
   bench/                     footprint harness (from prototypes/), run in CI
   prototypes/                the C/Rust/Go comparison code (write-up: benchmark/language-comparison.md in docs-halite)
@@ -55,6 +56,7 @@ Built in story E1-S2 (halite-cicd branch `feat/E1-S2-protocol`, 2fd0225, updated
 - **Framing:** 4-byte big-endian length (1..=65,536) + payload. Zero-length or larger frames close the connection. The decoder buffers at most two maximum-size frames (header included) and stays failed after its first error.
 - **Encoding:** JSON via serde, messages tagged by a `type` field in snake_case, `deny_unknown_fields` on every message (decision D8). `ping` and `pong` are written as empty structs (`{"type":"ping"}`) because serde doesn't apply `deny_unknown_fields` to unit variants; a test caught it.
 - **Handshake:** the agent sends `hello` with its protocol version; the control plane answers `welcome` if it can speak that version, `refused` with a readable reason otherwise. The current protocol version is 1.
+- **Liveness:** the agent sends `heartbeat` every 15 s; the control plane must send `ping` at least every 20 s, and the agent treats 60 s without any message as a dead connection and reconnects (rule added in E2-S1).
 
 ### Validated types
 Every value is checked when a message is decoded; a message with an invalid value is rejected as a whole. Error messages quote at most 64 characters of the offending input.
@@ -68,6 +70,8 @@ Every value is checked when a message is decoded; a message with an invalid valu
 | `Label` | `[A-Za-z0-9._@+-]`, 1–64 characters (service names and states, agent version, non-release versions) |
 | Log line | one line (no line breaks), at most 4,096 bytes; longer output is truncated before sending |
 | Job ID | unsigned 64-bit integer |
+| Enrolment token | `hl1_` followed by 64 lowercase hex digits (256 random bits); never shown in logs or debug output; a rejected token is never echoed back (E3-S2) |
+| PEM | printable ASCII and line breaks, at most 16 KB, containing `-----BEGIN ` (certificates and certificate requests; E3-S2) |
 
 ### Control plane → agent
 | Message | Fields | Meaning |
@@ -78,6 +82,8 @@ Every value is checked when a message is decoded; a message with an invalid valu
 | `rollback` | `job_id, project, by` | put the previous version back |
 | `status` | `project` | report live/previous versions and service health |
 | `ping` | — | liveness check; the agent answers `pong` |
+| `enrolled` | `name, certificate, ca` | reply to `enrol`: the agent's name, its new certificate and the CA certificate; the connection then closes (E3-S2) |
+| `renewed` | `certificate` | reply to `renew`; the session continues under the new certificate (E3-S2) |
 
 ### Agent → control plane
 | Message | Fields | Meaning |
@@ -89,32 +95,92 @@ Every value is checked when a message is decoded; a message with an invalid valu
 | `job_result` | `job_id, outcome, live, previous, duration_ms, message` | end of a job; `message` is the script's final error line, if any |
 | `status_report` | `project, live, previous, healthy, services` | reply to `status`; `services` maps service name to state |
 | `status_error` | `project, message` | `status` couldn't be answered (e.g. the script failed) |
+| `enrol` | `token, csr, agent_version` | first and only message on a connection without a client certificate: the one-time token and a certificate request (E3-S2) |
+| `renew` | `csr` | inside an authenticated session: ask for a new certificate, for a new key (E3-S2) |
 
 **Outcomes** map the script driver's exit codes: `succeeded` (0), `failed` (1), `rejected` (2), `busy` (3), `broken` (4: failed and the previous version couldn't be restored; alert).
 
-**Idempotency** (agent side, story E2-S2): the agent keeps the last 100 job IDs it finished; a repeated `job_id` after a reconnect returns the stored result instead of running again.
+**Idempotency** (agent side, built in E2-S2): the agent keeps the last 100 jobs in its state file. A repeated `job_id` gets the recorded `job_result` instead of running again, also after the agent restarts. A `job_id` reused for a different project is rejected. A job that was running when the agent stopped is reported as `failed` at the next start, with "the agent stopped while this job was running; check the project's status before retrying".
 
 ### Testing
 Round-trip and rejection tests for every message, plus four cargo-fuzz targets (frame stream, server messages, agent messages, version parsing) on a pinned nightly toolchain (`nightly-2026-11-20`). Locally each target ran 10 minutes (≈ 27 million inputs in total) with no crash. CI runs each target for 30 s on every pull request and push, and 10 minutes in a weekly run (Mondays 04:00 UTC), sized to keep Actions minutes low on a private repository.
 
 ## 2.4 Agent (halite-agent)
 
-- **Runtime:** tokio current-thread runtime + tokio-rustls (rustls 0.23, ring provider). Single thread keeps memory near the prototype's.
-- **Config** `/etc/halite-agent/config.toml`, root-owned, read-only to the agent:
+Connection, heartbeat and reconnect are built in story E2-S1 (halite-cicd branch `feat/E2-S1-agent-connection`, 878915e); project config and local state in E2-S2 (`feat/E2-S2-agent-config-state`, ac0e4b8); the script driver in E2-S3a (`feat/E2-S3a-script-driver`, 6afbee3); none merged yet on 2026-11-28.
+
+- **Runtime:** tokio current-thread runtime + tokio-rustls (rustls 0.23, ring provider): one thread.
+- **Command line:**
+  | Command | Does |
+  |---|---|
+  | `halite-agent --version` | prints the agent, halite-core and protocol versions |
+  | `halite-agent run [--config PATH]` | runs until SIGTERM or Ctrl-C; config defaults to `/etc/halite-agent/config.toml` |
+  | `halite-agent check [--config PATH]` | validates the settings and the certificate files together without connecting; prints every problem (exit 1) or a one-line summary (exit 0) (E2-S2) |
+  | `halite-agent deploy <project> <vX.Y.Z> [--major] [--by LOGIN] [--config PATH]` | break-glass deploy on the server itself (E2-S4) |
+  | `halite-agent rollback <project> [--by LOGIN] [--config PATH]` | break-glass rollback (E2-S4) |
+  | `halite-agent status [<project>] [--json] [--config PATH]` | status of one or all configured projects (E2-S4) |
+
+  Options may come in any order. `run` exits 0 after SIGTERM/Ctrl-C (the TLS session is closed cleanly with `close_notify`), 1 on configuration or certificate errors, 2 on bad arguments. Logs go to stderr; level from `HALITE_LOG` (`error`, `warn`, `info`, `debug`). The usage text lists all six commands.
+- **Config** `/etc/halite-agent/config.toml`, root-owned, read-only to the agent (fields as built in E2-S1 and E2-S2):
   ```toml
-  server = "halite.example.net:7443"
-  ca = "/etc/halite-agent/ca.pem"            # pins the control plane's CA
-  [[project]]
+  state_dir = "/var/lib/halite-agent"   # optional; absolute path; this is the default
+
+  [server]
+  address = "halite.example.net:7443"   # host:port of the control plane's agent listener
+  name = "halite.example.net"           # TLS server name expected on its certificate
+  ca = "/etc/halite-agent/ca.pem"       # the only CA trusted (pins the control plane); root-owned
+  cert = "/var/lib/halite-agent/agent.pem"  # this agent's client certificate (written by halite-agent enrol)
+  key = "/var/lib/halite-agent/agent.key"   # its private key: 0600, owned by the agent user, so it can renew
+
+  [[project]]                           # repeatable
   name = "vclubroom"
-  compose_dir = "/home/deploy/vclubroom"
+  driver = "script"
+  script = "/home/deploy/vclubroom/deploy/deploy.sh"
+  env = { HOME = "/home/deploy" }       # the only variables the script gets
+  major_flag = "--major"                # optional
+  by_flag = "--by"                      # optional; this is the default
+  timeout = "30m"                       # optional; this is the default
+  ```
+  | Field | Rule |
+  |---|---|
+  | `state_dir` | absolute path; default `/var/lib/halite-agent` |
+  | `server.address` | `host:port` (a port is required) |
+  | `project.name` | `a-z`, `0-9`, `-`, 1–63 characters; unique |
+  | `project.driver` | `script` (the only driver so far) |
+  | `project.script` | absolute path to an existing regular file that is executable, not writable by group or others, in a directory not writable by others unless it has the sticky bit |
+  | `project.env` | keys of upper-case letters, digits and `_` |
+  | `project.major_flag`, `project.by_flag` | look like `--flag`; `by_flag` defaults to `--by` |
+  | `project.timeout` | a whole number with `s`, `m` or `h` (e.g. `90s`, `20m`, `1h`); default `30m`; limit for one deploy or rollback |
+
+  Unknown keys and unknown drivers are rejected. Validation reports every problem at once rather than stopping at the first; `run` refuses to start if there is any problem.
+- **TLS:** TLS 1.3 only; only the configured CA is trusted; the client certificate is always presented.
+- **Timings:**
+  | What | Value |
+  |---|---|
+  | TCP connect + TLS handshake | ≤ 10 s |
+  | `welcome` after `hello` | expected within 10 s |
+  | `heartbeat` (`uptime_s`, `load_milli`) | every 15 s |
+  | silence treated as a dead connection | 60 s without any message from the control plane (which must `ping` at least every 20 s, design §2.3) |
+  `refused`, or a protocol version the control plane can't speak, ends the session.
+- **Reconnect:** exponential backoff from 1 s to 60 s with "equal jitter" (each wait is between half and all of the current step); the backoff resets once a connection has stayed up for 60 s; after `refused` the agent waits the maximum (60 s) before trying again.
+- **Projects in `hello`:** the agent lists its configured projects. `deploy`, `rollback` or `status` for any other project gets outcome `rejected` (or `status_error`) with "project X isn't configured on this agent".
+- **Measured** (release build, against an independent Python mutual-TLS server, median of 5 runs): `hello` sent 4.3 ms after start in E2-S1 and 3.6 ms in E2-S2 (budget < 50 ms); idle private memory 2.1 MB in E2-S1, 2.26 MB in E2-S2 and 2.4 MB in E2-S3a (budget ≤ 4 MB), unchanged after 2,000 pings; 1 thread; binary 2.0 MB in E2-S1 and 2.3 MB in E2-S3a (budget ≤ 5 MB); `hello` 2.8 ms after start in E2-S3a. This is a regular glibc build; the static musl builds the requirements ask for come in E2-S6.
+- **Compose driver config** (later, for projects without their own script) would add fields such as:
+  ```toml
+  [[project]]
+  name = "example"
+  driver = "compose"
+  compose_dir = "/srv/example"
   compose_files = ["compose.yaml", "compose.prod.yaml"]
-  images = ["ghcr.io/42-unix-club/vclubroom-backend", "ghcr.io/42-unix-club/vclubroom-proxy"]
-  rolling = ["backend", "proxy"]          # restarted one at a time, in this order
-  health = { backend = "http://127.0.0.1:8080/actuator/health" }
-  pre_deploy = "/home/deploy/vclubroom/scripts/backup.sh"
+  images = ["registry.example.net/example-backend"]
+  rolling = ["backend"]                 # restarted one at a time, in this order
+  health = { backend = "http://127.0.0.1:8080/health" }
+  pre_deploy = "/srv/example/scripts/backup.sh"
   ```
 - **Drivers.** Each project in the agent's config names a driver:
-  - **`script`** (v0.1, first): the project ships its own deploy script and the agent calls it with a fixed argument list (`<script> <version> [--major] --by <login>`, `rollback --by <login>`, `status --json`), streams its output lines as `JobLog`, and maps exit codes to outcomes (0 succeeded, 1 failed, 2 rejected, 3 busy, 4 broken: failed and not restored, alert). The script owns pulling, rolling restarts, health checks, automatic revert and its own state; the agent reads state through `status --json`. Each project's config also lists the environment variables the script gets (e.g. `HOME`), since everything else is cleared. The contract is Halite's own, generic and remappable per project: [06-script-driver-contract.md](06-script-driver-contract.md); Virtual Clubroom's script is its first implementation ([integrations/vclubroom-deploy-script.md](integrations/vclubroom-deploy-script.md)).
+  - **`script`** (built in E2-S3a; halite-cicd `feat/E2-S3a-script-driver`, 6afbee3): the project ships its own deploy script; the agent runs it directly (no shell) with a fixed argument list, a cleared environment plus the project's `env`, and a time limit; streams its output as `job_log`; maps how it ended to an outcome; then reads `status --json` to report the live and previous versions. The script owns pulling, rolling restarts, health checks, automatic revert and its own state; the agent keeps no copy of the versions. Full rules: [06-script-driver-contract.md](06-script-driver-contract.md); Virtual Clubroom's script is its first implementation ([integrations/vclubroom-deploy-script.md](integrations/vclubroom-deploy-script.md)).
+  - **Jobs** run in the background and survive disconnects. Each result is recorded before it's sent, delivered by whichever connection is up, and marked delivered; undelivered results (including jobs interrupted by a stop) are sent right after the next `welcome`. A job that can't be recorded isn't run (`rejected`); a job ID resent while it runs doesn't start it again.
+  - **Project lock** (E2-S4): every deploy or rollback, remote or from the command line, holds an exclusive `flock` on `<state_dir>/<project>.lock` (file 0600; the state directory is created 0700 if missing) for its whole run. The kernel releases it if the holder dies. A second deploy of the same project from anywhere on the server gets `busy`: "a deploy of X is already running on this server" (exit 3 on the command line). The in-memory one-job-per-project check stays as well. `status` requests also run in the background and answer with `status_report` or `status_error`.
   - **`compose`** (later, for projects without their own script): the built-in sequence below.
 - **Compose driver** (the deploy sequence from F8, for the `compose` driver):
   1. pre-deploy hook (fails → abort, nothing changed);
@@ -124,37 +190,156 @@ Round-trip and rejection tests for every message, plus four cargo-fuzz targets (
   5. any failure → write the previous version back and repeat steps 3–4 (automatic revert), report `RolledBack`;
   6. success → update local state, post-deploy hook.
   Commands are spawned with argument arrays and a cleared environment; output lines stream as `JobLog`.
-- **Local state** `/var/lib/halite-agent/state.json`: per project live and previous version, recent job IDs. Written atomically (write + rename).
-- **Command line** (break glass, F17): `halite-agent deploy <project> <version>`, `halite-agent rollback <project>`, `halite-agent status`, `halite-agent enrol <server> <token>`. Same code path as remote commands.
-- **Enrolment:** the agent generates its key pair locally (P-256), sends a CSR with the one-time token, receives its certificate; the private key never leaves the host. Certificates last 90 days and renew automatically at two-thirds of their life.
-- **Packaging:** static musl binary + systemd unit (hardening in the security model).
+- **Local state** `<state_dir>/state.json` (built in E2-S2): the last 100 jobs and their results. Directory 0700, file 0600. Replaced atomically: write a temporary file, fsync it, rename it over the old one, fsync the directory. An unreadable state file is moved aside as `state.json.damaged-<unix time>` with a warning, and the agent starts with empty state. Live and previous versions come from the project's own script (`status --json`), not from this file.
+- **Break-glass commands** (requirement F17; built in E2-S4, halite-cicd `feat/E2-S4-break-glass-cli`, 00db079, not yet merged on 2026-11-28): for deploying on the server itself when the control plane is unavailable.
+  - `deploy` and `rollback` use the same script driver as remote jobs. The script's stdout and stderr stream to the terminal's stdout and stderr, followed by a summary line such as `halite-agent: vclubroom succeeded; live: v1.0.0` or `halite-agent: vclubroom broken (<message>); live: …`. The exit code is the outcome: 0 succeeded, 1 failed, 2 rejected, 3 busy, 4 broken. An unknown project or an invalid version, login or option prints the reason and exits 2. These commands have no job ID and record nothing in the agent's job state.
+  - `--by` defaults to `SUDO_USER`, then `USER`, made into a valid login (lower-cased, other characters become `-`, trimmed, at most 39 characters: `Mario.F` → `mario-f`); if neither works, `local`.
+  - `status` prints one line per project (`vclubroom: live v1.0.0, previous v1.1.0, healthy (backend healthy, proxy running)`, or `NOT healthy`), or with `--json` one JSON object per line (`project, live, previous, healthy, services`). It exits 1 if any project's status failed.
+  - `enrol` comes in E2-S5.
+- **Enrolment** (built: agent side in E2-S5, halite-cicd `feat/E2-S5-enrolment`, 7ed976f; control-plane side in E3-S2; not yet merged on 2026-11-28):
+  - The admin runs `halite-cicd agent add <name>` on the control plane, which prints the command to run on the server as root within 15 minutes: `halite-agent enrol --server HOST:PORT --token hl1_… --ca-sha256 HEX [--config PATH]`. The printed command works as-is.
+  - The agent generates an ECDSA P-256 key pair and a certificate request locally, and connects without a client certificate. It trusts the server only if the server's chain contains the CA whose SHA-256 fingerprint is the one given, and the server certificate verifies against that CA for HOST (so there's no trust on first use). On `enrolled` it checks that the returned CA has the same fingerprint.
+  - It then writes, each file atomically: the CA to `<config dir>/ca.pem` (0640, root and the config directory's group); the key and certificate to `<state_dir>/agent.key` and `agent.pem` (0600, owned like the state directory, i.e. by the agent user); and the `[server]` `address`, `name`, `ca`, `cert` and `key` settings into the config file, in place, keeping other settings and comments (config 0640, root and its group).
+  - Nothing is written if anything fails, and a wrong fingerprint doesn't use up the token. Success prints "✓ enrolled as <name>" with the paths and next steps (exit 0); failure prints "✖ enrolment failed, nothing was changed: …" (exit 1).
+  - **Why the key lives in the state directory:** the unprivileged agent must be able to replace its own key and certificate when it renews, and systemd keeps `/etc` read-only for it. The CA stays root-owned in `/etc/halite-agent`, so a compromised agent can't change whom it trusts.
+- **Renewal** (E2-S5): the TLS settings are rebuilt from the files for every connection. After each `welcome`, and every 6 hours, the agent checks whether two-thirds of its certificate's lifetime has passed; if so it generates a new P-256 key, sends `renew`, and saves the new key and certificate atomically when `renewed` arrives. It first checks that it can write to the key's directory, and skips the renewal with a warning if not, because the control plane switches to the new certificate as soon as it issues it, and a renewal that can't be saved would lock the agent out. If saving fails anyway, the agent keeps using the new identity from memory and logs an error saying it must be re-enrolled after a restart.
+- **Packaging** (built in E2-S6, halite-cicd `feat/E2-S6-packaging`, 8c1f4dc, not yet merged on 2026-11-28):
+  - **Release:** pushing a tag `vX.Y.Z` (it must match the workspace version) builds static musl binaries for x86-64 and arm64 (cargo-zigbuild with Zig 0.17.1) and publishes `halite-agent-vX.Y.Z-linux-<arch>.tar.gz` (binary, `install.sh`, systemd unit, `config.example.toml`, LICENSE) with `SHA256SUMS` on a GitHub release. Running the workflow by hand is a dry run.
+  - **`install.sh`** (run as root): `--user NAME` (the account that owns the projects' checkouts and scripts; default: creates the system user `halite-agent`), `--binary PATH`, `--no-start`. Replaces `/usr/local/bin/halite-agent` and `/etc/systemd/system/halite-agent.service` atomically, sets up `/etc/halite-agent` (security model §3.4) and creates `/var/lib/halite-agent` (0700, the agent user) ready for enrolment, writes `config.toml` from the example only if none exists, and starts or restarts the service only if `halite-agent check` passes; skips systemd steps where systemd isn't running. Running it again is the upgrade.
+  - **Systemd unit and its hardening:** security model §3.4.
+  - **Step-by-step install:** [install-agent.md](install-agent.md).
+  - **Graceful stop:** on SIGTERM the agent closes its connection, logs "waiting for N running job(s) to finish", and exits once they're done.
+  - **Measured** (static musl, x86-64): binary 2.5 MB, idle private memory 2.55 MB, during a deploy 2.6 MB, `hello` 2.7 ms after start. Release builds now meet the requirement for a static musl binary. After E2-S5 (enrolment and renewal): idle 2.8 MB, binary 2.7 MB.
 
 ## 2.5 Control plane (halite-cicd)
 
-- **Stack:** axum 0.8, tokio, tower-http (compression, timeouts, security headers), Maud 0.27 for HTML, sqlx 0.9 with SQLite (compile-time-checked queries, offline mode in CI), tower-sessions with a SQLite store, argon2 (Argon2id), totp-rs, rcgen for the internal CA, oci-client for the registry, tracing for logs.
+- **Stack:** axum 0.8, tokio, tower-http (compression, timeouts, security headers), Maud 0.27 for HTML, sqlx 0.9 with SQLite (runtime-checked queries in E3-S1; whether to switch to compile-time-checked queries with offline mode in CI is decided when real queries arrive in E3-S2/E3-S3), tower-sessions with a SQLite store, argon2 (Argon2id), totp-rs, rcgen for the internal CA, oci-client for the registry, tracing for logs.
+- **Built so far** (E3-S1, halite-cicd `feat/E3-S1-server-skeleton`, 83b8bde, not yet merged on 2026-11-28):
+  - **Command line:** `halite-cicd --version`, `halite-cicd check [--config PATH]`, `halite-cicd serve [--config PATH]` (config default `/etc/halite-cicd/config.toml`). Exit 1 on configuration or database errors, 2 on bad arguments; log level from `HALITE_LOG`; graceful stop on SIGTERM or Ctrl-C.
+  - **Config:**
+    ```toml
+    data_dir = "/var/lib/halite-cicd"      # optional; absolute; this is the default
+    [web]
+    listen = "127.0.0.1:8080"              # socket address
+    public_url = "https://halite.example.net"   # https, or http://localhost / http://127.0.0.1 for testing; no trailing slash
+    ```
+    The agent listener's `[agents]` section comes in E3-S2.
+  - **Database:** `<data_dir>/halite.db` (the directory is created 0700), WAL journal, `synchronous=NORMAL`, foreign keys on, 5 s busy timeout, at most 4 pooled connections. Migrations are embedded in the binary and applied at start; the first creates a `STRICT` table `settings(key, value)` and records `created_at`.
+  - **Routes:** `GET /` (home page), `GET /healthz` (the shared halite-core health report with a `database` check; 200 when ok or degraded, 503 when down), `GET /static/halite-<16 hex digits>.css` (the stylesheet; the name is an FNV-1a hash of its contents, cached for a year as immutable), and a 404 page for everything else. Pages and `/healthz` are sent with `Cache-Control: no-store`.
+  - **On every response:** the Content Security Policy and other headers in security model T8; HSTS (`max-age=31536000`) only when `public_url` is https. Request bodies are limited to 64 KB (413), requests time out after 30 s (408), panics become a 500, and every request is traced.
+  - **Stylesheet** with design tokens and dark mode (follows the system preference, or `data-theme` on `<html>`); it moves into halite-ui in E4-S1.
+  - **Measured** (release build): binary 3.8 MB; after 200 requests 6.4 MB RSS, 4.0 MB private memory, 2 threads (budget ≤ 30 MB idle).
 - **Two listeners:**
-  - Web UI on 127.0.0.1 only, published through the Cloudflare Tunnel, behind Cloudflare Access.
+  - Web UI on 127.0.0.1 only, published through the Cloudflare Tunnel. Cloudflare Access in front is optional: it must leave `/hooks/` open for registry webhooks, and the production deployment runs without it, relying on the dashboard's own sign-in ([deployments/production.md](deployments/production.md)).
   - Agent listener on a public port, TLS 1.3 with client certificates required, firewall-limited to the agents' addresses (see decision D3).
+- **Agent listener, CA and registry** (built in E3-S2, halite-cicd `feat/E3-S2-agent-listener-enrolment`, 3a80128, not yet merged on 2026-11-28):
+  - **Config:**
+    ```toml
+    [agents]
+    listen = "0.0.0.0:7443"                 # socket address the listener binds
+    address = "halite.example.net:7443"     # host:port agents connect to; the host is the listener certificate's name (DNS name or IPv4)
+    ```
+  - **Internal CA** in `<data_dir>/ca` (0700; `ca.key`, `ca.pem`, `server.key`, `server.pem` all 0600, written atomically). The CA (ECDSA P-256, 10 years, may sign only end certificates) is created on first use. The listener's certificate names the `[agents] address` host, is for server authentication, lasts 1 year, and is re-issued within 30 days of expiry or when the name changes. Agent certificates use only the public key from the agent's request (whose signature is verified; ECDSA P-256 or Ed25519 only), are named `halite-agent <name>`, are for client authentication only, last 90 days and have a random 128-bit serial.
+  - **Registry** (migration 0002): `agents` (name, when created and enrolled, current certificate's fingerprint, serial and expiry, when revoked, last seen time, address, agent version and projects) and `enrolment_tokens` (SHA-256 hash of the token only, the agent it's for, expiry, when and from where it was used). Tokens last 15 minutes, work once, and a new token replaces any unused one. Enrolment happens in one transaction, and every token failure gives the same answer: "invalid or expired enrolment token".
+  - **Identity:** an agent is recognised by the SHA-256 fingerprint of its *current* certificate, as long as it isn't revoked. Enrolling again or renewing retires older certificates immediately, so there's no revocation list to publish.
+  - **Command line:** `halite-cicd agent add <name>` (registers the agent and prints its enrolment command), `agent token <name>` (a fresh token; refused for a revoked agent), `agent list` (each agent: waiting for enrolment, enrolled with last seen time, or revoked; version; projects), `agent revoke <name>`. The dashboard pages for this come in E4-S3.
+  - **Listener:** TLS 1.3. A client certificate is optional at the TLS level so new agents can enrol, but a connection without one may only send `enrol` (answered with `enrolled`, then closed); a certificate from another CA fails the handshake. At most 256 connections; 10 s for the handshake and 10 s for the first message. With a certificate, its fingerprint must be current and unrevoked, and `hello` must carry a compatible protocol version to get `welcome`.
+  - **Hub:** pings every 20 s and drops an agent after 60 s of silence; writes the last seen time at most once a minute; re-checks the registry every 10 s and ends a session whose agent was revoked or re-enrolled (`refused`, then closed); a newer connection from the same agent replaces the older one ("replaced by a newer connection from the same agent"). `renew` inside a session answers `renewed`, and the session continues under the new fingerprint. Job messages are only logged until jobs arrive in E3-S3.
+  - **Measured:** with both listeners running, 7.9 MB RSS and 5.6 MB private memory.
+- **Accounts and sign-in** (built in E3-S4, halite-cicd `feat/E3-S4-accounts`, c9e1dbd and a37bb38, not yet merged on 2026-11-28):
+  - **halite-auth** (security primitives, no storage or web code): passwords hashed with Argon2id (19 MiB, 2 passes, 1 lane, 128-bit salt, PHC string); password rules: 12–128 characters, no leading or trailing spaces; an unknown login still costs one hash (`verify_nothing`) so timing doesn't reveal which logins exist. TOTP per RFC 6238 (HMAC-SHA1, 6 digits, 30 s, one step either side, never a step at or before the last one used, all candidates compared in constant time) and the `otpauth://` link. Tokens: a prefix plus 256 random bits in hex, stored only as SHA-256, compared in constant time. Lockout: 5 free failures per key, then 1 minute doubling up to 1 hour, cleared by a success, at most 10,000 keys tracked. The crate currently lives in halite-cicd's workspace (`crates/halite-auth`) and moves to halite-common when Halite ID starts (suite decision D10 note).
+  - **Users** (migration 0004: `users`, `user_setups`, `sessions`): `halite-cicd user add <login> --role admin|deployer|viewer` prints a one-time setup link `<public_url>/setup/hs1_…` valid for 1 hour; `user reset <login>` clears the password and TOTP, ends the user's sessions, re-enables the account and prints a new link; `user disable <login>` ends the sessions; `user list` shows each user as active, setup pending or disabled. Logins follow the login rule (design §2.3) and are matched case-insensitively at sign-in. Roles are stored; pages that depend on them come with the dashboard (E4).
+  - **Setup page:** choose a password (typed twice), get the TOTP secret (shown in groups of 4, plus the `otpauth://` link), confirm with a code; the link works once. Since E4-S7 the page also shows the key as a QR code (inline SVG, allowed by the CSP).
+  - **Sign-in in two steps:** `POST /login` with login and password creates a short "password" session (5 minutes) that can only submit a code; `POST /login/code` with a valid code replaces it with a "full" session under a new token. Every failure answers "Wrong login, password or code." (401). Codes are single-use: the last used step is updated atomically.
+  - **Sessions:** expire after 12 hours idle or 7 days at most, and are pruned every 10 minutes; disabling or resetting a user ends theirs. The cookie holds a random token; only its SHA-256 is stored, with a 256-bit CSRF token per session, the client address and the browser's user agent (recorded for the future "your sessions" list in E4-S7, deliberately not checked).
+  - **Guards:** every POST, PUT, PATCH or DELETE must carry an `Origin` equal to the dashboard's origin (scheme, host and port of `public_url`), otherwise 403. Exception (since a612aae): a missing or `null` Origin, which browsers send on some same-origin form posts, is accepted only if the browser marks the request `Sec-Fetch-Site: same-origin`, a header web pages can't set; a foreign Origin is refused regardless. Signed-in forms carry `_csrf` (sign-out checks it). Too many failures per login or per client address answer 429 "Too many attempts; try again in N minute(s)." without checking the password.
+  - **Config:** `[web] client_ip_header` (optional, e.g. `"CF-Connecting-IP"` behind Cloudflare); when unset the connection's address is used for lockouts and sessions.
+  - **Password hashing** runs on tokio's blocking thread pool, at most 2 at a time (a semaphore in the web state, acquired by the sign-in and setup handlers around the steps that hash; the code step doesn't hash). So hashing never takes more than 2 × 19 MiB; further sign-ins wait.
+- **Audit log** (built in E3-S5, halite-cicd `feat/E3-S5-audit`, c2b3e2e and e79458f, not yet merged on 2026-11-28):
+  - **Table** `audit_log` (migration 0005): id (`AUTOINCREMENT`), time (Unix seconds), actor (≤ 100 characters), action (a dotted code), target (≤ 200), outcome `ok`, `denied` or `failed`, client address (≤ 64), detail (≤ 500). Triggers abort every UPDATE and DELETE ("the audit log is append-only"). Writing an entry never blocks the action being audited; a failed write is logged as an error. No retention or pruning for now; export and a hash chain are planned later.
+  - **Actors:** a user's login; for `signin.password`, the entered login only if it matches an existing account, otherwise `unknown-login` with nothing of the typed text kept, not even a hash (a password typed into the login field must never reach the permanent log; a test checks this; e79458f); `signin.code` always has the real account from the session; `cli:<SUDO_USER or USER>` for control-plane commands; `agent:<name>`; `anonymous` (e.g. an enrolment with a bad token).
+  - **Events:**
+    | Action | Recorded |
+    |---|---|
+    | `signin.password` | ok; denied; denied "locked out"; failed (error) |
+    | `signin.code` | ok; denied; denied "locked out" |
+    | `signout` | ok; denied "CSRF token mismatch" |
+    | `account.setup` | ok |
+    | `user.add` (detail = role), `user.reset`, `user.disable` | from the command line, or from the dashboard by an admin (E4-S7) |
+    | `user.role` | an admin changed a user's role (detail "role X"; E4-S7) |
+    | `account.password`, `account.totp` | a user changed their password or authenticator: ok or denied (E4-S7) |
+    | `account.signout_session`, `account.signout_others` | a user ended one or all of their other sessions (E4-S7) |
+    | `agent.add`, `agent.token`, `agent.revoke` | from the command line, or from the dashboard by the admin (E4-S3) |
+    | `agent.enrol` | ok as `agent:<name>` (detail = agent version); denied as `anonymous` with the reason |
+    | `agent.renew` | ok |
+    | `agent.connect` | denied, detail "certificate <fingerprint> not accepted" |
+    | `project.add`, `project.remove` | from the dashboard, by the admin (E4-S3) |
+    | `project.webhook_secret` | a new webhook secret was created (E4-S4) |
+    | `registry.login`, `registry.logout` | from the command line (E4-S4) |
+    | `webhook.registry` | every webhook call: ok, or denied (bad or missing signature), actor `webhook` (E4-S4) |
+    | `backup.create`, `backup.restore` | from the command line or the daily timer (E5-S2) |
+    | `job.abandon` | an admin gave up on a `lost` job (E4-S5) |
+    | `job.start` | by the requesting user: ok ("deploy vX [major confirmed] of <project> on agent #<id>"), or denied with the reason |
+    | `job.finish` | by `agent:<name>`: ok = succeeded, denied = rejected or busy, failed = failed or broken; detail = outcome |
+    Settings changes (requirement F14) will be recorded once the control plane has settings that can change.
+  - **Command line:** `halite-cicd audit [--limit N] [--config PATH]` (default 50, at most 10,000) prints `#<id> <ago>: <actor> <action> <target> <outcome> from <address> (<detail>)`, oldest first within the window. The dashboard has the same log at `/audit` (E4-S6, design §2.6).
+- **Projects** (built in E4-S3; migration 0006): `projects` (name, unique; agent; the project's name in that agent's config; image repositories as JSON; created time; the agent and agent-project pair is unique). A project maps a dashboard name to one project on one agent, so the same application can be several projects on several servers (e.g. staging and production). At most 10 image repositories, lower-case `registry/path`. Only a project that an unrevoked agent reports in its `hello` can be added.
 - **Agent hub:** one task per connected agent; commands go through a per-agent channel; job output fans out to dashboard viewers through a broadcast channel (backs the live log view).
-- **Jobs:** a job row is created before the command is sent; state machine `queued → sent → running → succeeded | failed | rolled_back | lost` (`lost` = agent disconnected mid-job; resolved when it reconnects and reports). One active job per project, enforced by a unique partial index.
-- **Registry:** tags listed via the OCI distribution API, filtered to `vX.Y.Z`, cached per project; refreshed by signed webhook (HMAC-SHA256) or the refresh button. Registry credentials stored encrypted at rest.
+- **Jobs** (built in E3-S3, halite-cicd `feat/E3-S3-jobs`, 2c98e78, not yet merged on 2026-11-28):
+  - **States:** `sent` (the command was handed to the agent's connection) → `running` (the first output line arrived) → `succeeded | failed | rejected | busy | broken` (the agent's outcome). If the connection drops while a job is `sent` or `running`, it becomes `lost`; when the agent reconnects and reports, `lost` is resolved to the outcome (or back to `running` if more output arrives first). There is no queued state: starting a job for an agent that isn't connected is refused (requirement F12). If the connection drops between recording the job and handing over the command, the job is recorded as `rejected` with "the agent disconnected before the job could be sent".
+  - **Rules:** a job can start only if the agent is connected and listed the project in its `hello`. At most one unfinished job (`sent`, `running` or `lost`) per agent and project, enforced by a unique partial index; a `lost` job keeps blocking the project because it may still be running. Job IDs come from SQLite `AUTOINCREMENT` and are never reused, since agents answer repeated IDs from their own record.
+  - **Storage** (migration 0003): `jobs` (id, agent, project, action `deploy` or `rollback`, version, major confirmation, requested by, state, message, live and previous versions, created, started = first output, finished, duration reported by the agent) and `job_logs` (job, sequence number, stream `stdout` or `stderr`, line, received time), at most 20,000 lines per job; a repeated sequence number is ignored.
+  - **Integrity:** output and results are accepted only for an unfinished job of the same agent that sent them, so a result forged for another agent's job, or a repeat, changes nothing.
+  - **From the dashboard** (E4-S5): deploys, rollbacks, live output and abandoning `lost` jobs, design §2.6. Status requests from the dashboard: not yet.
+- **Versions and registries** (built in E4-S4, halite-cicd `feat/E4-S4-versions`, 7132b3a, not yet merged on 2026-11-28):
+  - **Deployable versions** are the `vX.Y.Z` tags present in *every* image repository of the project, newest first.
+  - **Registry client:** the OCI distribution API (`/v2/<name>/tags/list`), with the Bearer token challenge (anonymous, or Basic with stored credentials) and `Link` pagination (at most 20 pages). Each request is limited to 15 s and 2 MiB. HTTPS only; plain `http://` only for loopback addresses. `docker.io` means `registry-1.docker.io` (with `library/` for official images). Uses the system's CA certificates, so the `ca-certificates` package is required; `install-cicd.sh` warns if it's missing.
+  - **Cache** (migration 0007, `version_cache`): a list is fresh for 5 minutes; refreshed at most every 10 s. A failed read keeps the last good list and shows the error.
+  - **Credentials:** `halite-cicd registry login <host> --username <user>` (the secret is read from standard input, never from the command line), `registry logout <host>`, `registry list`; audited `registry.login` / `registry.logout`. Stored sealed (see Secrets).
+  - **Webhook:** `POST /hooks/registry/<name>` with a per-project secret. Accepted signatures: `X-Hub-Signature-256: sha256=<hex>` (GitHub) or `X-Forgejo-Signature` / `X-Gitea-Signature: <hex>`, HMAC-SHA256, compared in constant time. Answers 202 and refreshes in the background; 401 if unsigned or badly signed; 404 for an unknown project. It never deploys. Every call is audited as `webhook.registry` (ok or denied, actor `webhook`). `/hooks/` is exempt from the Origin check (it isn't called from a browser).
+- **Secrets** (E4-S4): `<data_dir>/secret.key` (32 random bytes, 0600, created automatically) seals registry credentials (`registry_credentials` table) and project webhook secrets (`projects.webhook_secret`) with ChaCha20-Poly1305, each bound to its context. Without `secret.key` the database can't decrypt them, so **back up the whole data directory**, not just the database (the example config says so).
 - **Database:** SQLite in WAL mode. Tables: users, sessions, totp, projects, project_images, agents, agent_certs, jobs, job_logs, versions_cache, audit_log (insert-only; enforced by triggers that reject UPDATE/DELETE).
-- **Backups:** daily `VACUUM INTO` to a dated file + copy of the CA directory; retention configurable.
+- **Backups** (built in E5-S2, halite-cicd `feat/E5-S2-backups`, a942d25, not yet merged on 2026-11-28): `halite-cicd backup [--to DIR] [--keep N]` writes a timestamped folder with the database (`VACUUM INTO`), the CA files, `secret.key` and a checksum manifest, keeping the newest N (default 14); a daily systemd timer runs it. `halite-cicd restore <backup>` needs the control plane stopped, verifies everything before changing anything, and keeps the replaced files in `pre-restore-<time>/`. `serve` holds a lock on `<data_dir>/halite-cicd.lock`, so a restore or a second `serve` can't run against live data. Details and procedure: [backup-restore.md](backup-restore.md).
 
 ## 2.6 Frontend (axum + Maud + htmx)
 
-- **Components** are Rust functions returning `Markup` with typed props (`fn deploy_row(d: &Deployment) -> Markup`), in `halite-cicd/src/ui/`. A small in-house set: layout, nav, button, badge, table, dialog, form fields, toast, skeleton, log viewer.
-- **Navigation without reloads:** `hx-boost="true"` on the body. An `HxRequest` extractor tells handlers whether to return the whole page or only `#content`; `HX-Push-Url`/title handled centrally. The `preload` extension fetches on hover.
-- **Streamed holes (PPR-style):** a `suspense(id, skeleton, future)` helper.
-  - Full page load: the response streams the pre-rendered shell first (rendered once at startup and kept as bytes), then each hole's HTML as its future completes, in any order, wrapped in `<hl-fill for="id">`. A ≈ 20-line custom element (`assets/hl-fill.js`) moves it into place. No inline scripts.
-  - htmx navigation: the hole renders as its skeleton with `hx-get="/fragments/<id>" hx-trigger="load"`.
-  Used for registry versions and anything else that calls out over the network.
-- **Live updates:** Server-Sent Events (htmx `sse` extension) push rendered HTML for job logs, job status and agent online/offline badges.
-- **Assets:** htmx 2.0.11 + `sse` and `preload` extensions vendored into `assets/`, hand-written CSS with design tokens and dark mode, all embedded in the binary with long-cache hashed URLs. No Alpine.js unless a real need appears (it would need its CSP build).
-- **htmx hardening:** `htmx-config` meta: `allowEval=false`, `allowScriptTags=false`, `selfRequestsOnly=true`, `historyCacheSize=0` (no sensitive pages in localStorage).
+- **Components** (built in E4-S1, halite-cicd `feat/E4-S1-layout-components`, 5b3153c, not yet merged on 2026-11-28) are Rust functions returning `Markup` with typed props, in halite-cicd's `ui` module for now; they move to halite-common's halite-ui when a second app needs them (the same interim approach as halite-auth; suite decision D10 note). Built so far: `public_page` (no scripts; sign-in and setup), `app_page` (header navigation marking the current page with `aria-current`, the signed-in user and role, a sign-out form, a skip link, a `#toasts` live region), `badge` (good, warn, bad, neutral), `card`, `table`, `empty` (empty-state message), `ago` (relative time with the exact time on hover). Still to come as needed: dialogs, form fields, toasts' content, skeletons, the log viewer.
+- **Navigation without reloads:** `hx-boost="true"` on the body, with the `preload` extension (pages fetched on hover). The server returns full pages and htmx swaps the body, so the page never reloads; the planned separate "`#content` only" responses turned out unnecessary (difference from the plan). The `HxRequest` extractor (reads `HX-Request`, `HX-Boosted`, `HX-Target`) is in place for E4-S2's fragments. htmx requests send the session's CSRF token in an `X-CSRF-Token` header (`hx-headers` on the body); sign-out accepts it from the header or the form.
+- **Streamed holes (PPR-style)** (built in E4-S2, halite-cicd `feat/E4-S2-streamed-holes`, 238a09c, not yet merged on 2026-11-28): pages are written once; slow parts ("holes") are declared with `ui::hole(id, skeleton, lazy)` and `ui::skeleton(lines)` (pulsing bars that respect reduced-motion settings).
+  - **Full page load:** `stream::page` sends the page at once, up to the marker `<!--hl-holes-->` that `app_page` places just before `</body>`. The holes run concurrently, each limited to 15 s (then it shows an error message), and each is sent as soon as it's ready, in any order, as `<template id="hl-fill-X">…</template><hl-fill for="X"></hl-fill>`; then the rest of the page. Headers: `Cache-Control: no-store` and `X-Accel-Buffering: no`. The page is rendered per request rather than pre-rendered once at startup as first planned; at a measured first byte of 0.44 ms the difference doesn't matter. Whether the Cloudflare Tunnel buffers streamed HTML is still to be checked at first production use.
+  - **`hl-fill`** (`assets/hl-fill.js`): a custom element loaded in `<head>` without `defer`, so it's defined before holes stream in. When the parser reaches one, it moves the preceding template's content into the element with that ID, removes `aria-busy`, lets htmx process the new content if htmx is loaded, and removes the template and itself. No inline scripts.
+  - **In-page navigation:** htmx waits for whole responses, so boosted requests render each hole as `<div id="X" class="hole" aria-busy="true" hx-get="/fragments/X" hx-trigger="load" hx-swap="innerHTML">skeleton</div>` and the response is immediate. `GET /fragments/{id}` requires a full signed-in session (401 otherwise), answers 404 for an unknown ID, and is sent with `Cache-Control: no-store`.
+  - **First use:** the overview's "Servers" table (name; online, offline, not enrolled or revoked; last seen; agent version).
+  - **Measured:** with a 300 ms hole, first byte after 0.44 ms (target < 20 ms), complete after about 302 ms; headless Chromium under the dashboard's exact CSP filled two streamed holes in arrival order and removed the templates, with no CSP or script errors.
+- **Live updates:** Server-Sent Events (htmx `sse` extension) push rendered HTML for job logs, job status and agent online/offline badges. Built so far (E4-S3): `GET /events` for signed-in users (401 otherwise) sends the event `agents`, the re-rendered servers table, on every agent connect or disconnect and every admin change (the hub's broadcast channel); keep-alive every 15 s; once the session has ended it sends `signed-out` instead of data.
+- **Pages** (built in E4-S3, halite-cicd `feat/E4-S3-servers-projects`, a04eb2c and 3b26259, not yet merged on 2026-11-28). Navigation: Overview, Projects, Servers (History and Audit added in E4-S6).
+  - **Servers** (`/servers`, every signed-in user): name, status (online, offline, not enrolled, revoked), last seen, agent version, reported projects; the table updates live over SSE. Admins also get "Add a server" (`POST /servers`), which shows the one-time enrolment command (`halite-agent enrol --server <agents.address> --token hl1_… --ca-sha256 <fingerprint>`, valid 15 minutes, shown once), and per server "New enrolment command" (`POST /servers/{name}/token`) and "Revoke" (`POST /servers/{name}/revoke`, with a confirmation).
+  - **Project page** (`/projects/<name>`, linked from the list; E4-S4): details and the deployable versions as a streamed hole, with the live one marked; "Read the registry again" for deployers and admins. Admins also see the webhook URL (`<public_url>/hooks/registry/<name>`) and "Create a new secret" (shown once; the old one stops working at once).
+  - **Deploy and rollback** (built in E4-S5, halite-cicd `feat/E4-S5-deploy-ui`, a4f13fd and 15b1b77, not yet merged on 2026-11-28), on the project page, for deployers and admins:
+    - a Deploy button on each listed version that isn't live; for a version whose major differs from the live one, in either direction, a required box "Another major version than the live one: its review is done" (the user's rule: a new major reaches production only after its review), sent as `major=true`;
+    - "Roll back" (with a confirmation) under the live version, when it's known;
+    - both are hidden while the agent is offline or the project has an unfinished job, and the page says why and links to that job.
+    - `POST /projects/<name>/deploy` (`_csrf`, `version`, `major=1`) checks the CSRF token, the role, that the version is a valid `vX.Y.Z` in the cached deployable list, and the major confirmation (400 or 403 page otherwise); then starts the job (audited `job.start`) and redirects (303) to `/jobs/<id>`. Busy, offline, not sent or unknown project: a 409 page. `POST /projects/<name>/rollback` does the same without the version checks.
+  - **Job page** (`/jobs/<id>`, every signed-in user): state badge (an abandoned job shows "abandoned"), what was asked, project, who, when, message; once finished, also the live version afterwards, the one before, and the duration; the output lines, with stderr styled differently.
+    - While the job is unfinished, `div#job` connects to `/jobs/<id>/events?after=<last seq>` (SSE, 401 without a session). Events: `line` (new output lines as escaped HTML, at most 500 per event, appended), `state` (the summary, replaced when the state changes), `done` (the finished view replaces the live one and the stream closes), and `signed-out` once the session has ended (re-checked every 30 s while idle). The hub only signals that something changed; listeners re-read the database, so a slow listener loses nothing.
+    - **Abandon** (admins, with a confirmation, `lost` jobs only, 409 otherwise): `POST /jobs/<id>/abandon` sets the job to `broken` with `abandoned_by` and, unless it already has one, the message "abandoned: the agent never reported a result" (migration 0008). This frees the project; a late result from the agent is ignored, and the agent's own lock still refuses overlapping runs on the server. Audited `job.abandon`.
+  - **History** (`/history`, every signed-in user; built in E4-S6, halite-cicd `feat/E4-S6-history-audit`, 12d4aca, not yet merged on 2026-11-28): all jobs, newest first, 50 per page, with "Older" keeping the filters; filters for project, state and who; columns job (link), what, project, state, who, when, duration. For a project that was removed, the project column shows the agent's project name "on <agent>".
+  - **Audit** (`/audit`, admins only; others get a 403 page and don't see it in the navigation; E4-S6): newest first, 50 per page; filters for actor (exact; actor names link to their filter), action prefix (e.g. `signin.`; `%` and `_` are taken literally) and outcome; shows id, when, actor, action, target, outcome, address and detail.
+  - **Log download** (`/jobs/<id>/log.txt`, every signed-in user, 401 otherwise; E4-S6): the job's stored output as plain text, stderr lines prefixed `[err] `, sent as the attachment `job-<id>.log`; linked from finished job pages. Project pages also show a "Recent jobs" card (the last 10) linking to the project's history.
+  - **Your account** (`/account`, every signed-in user; the login in the header links here; built in E4-S7, halite-cicd `feat/E4-S7-account-pages`, b23f551, not yet merged on 2026-11-28):
+    - **Change password:** the current password, the new one twice (same rules as at setup) and a current code. Signs out your other sessions. Audited `account.password` (ok or denied).
+    - **Pair a new authenticator** (`/account/totp`): a new key shown as a QR code (inline SVG), in groups of 4, and as an `otpauth://` link; needs the password, a code from the current key and a code from the new one. The old key stops working and other sessions are signed out. A wrong code from the new key keeps the same key for another try. Audited `account.totp`.
+    - **Sessions:** each full session with when it was signed in, last activity, address, browser, and which one is this one. "Sign out" for one session (`POST /account/sessions/{id}/end`, only your own, and not the current one) and "Sign out everywhere else" (`POST /account/sessions/end-others`). Audited `account.signout_session` / `account.signout_others`.
+    - Codes used to re-authenticate are marked as used, so they can't be replayed.
+  - **Users** (`/users`, admins only; in the navigation for admins only; E4-S7): add a user (login and role), which shows the one-time setup link `<public_url>/setup/hs1_…` (valid 1 hour); per user, change role, Reset (clears the password and authenticator, signs out, re-enables, new link) and Disable (signs out), each with a confirmation. Audited `user.add`, `user.role` (detail "role X"), `user.reset`, `user.disable`. Guards against locking everyone out: admins can't act on themselves here (409, pointing to Your account), and the last enabled admin can't be demoted or disabled. The `halite-cicd user` commands stay as the break-glass path.
+  - **Navigation** entries carry a minimum role: Overview, Projects, Servers and History for everyone; Audit and Users for admins.
+  - **Projects** (`/projects`, every signed-in user): project; server with its online badge (and "as <agent project>" when the names differ); live version (from the last job that reported one); last deploy (state badge, who, when). Admins also get "Add a project" (pick an unclaimed server/project pair, give it a name and its image repositories, one per line) and "Remove" (with a confirmation; the job history is kept).
+  - **Rules for every admin action:** a CSRF token (form field or `X-CSRF-Token`) and the admin role, otherwise a 403 page; each action is recorded in the audit log as the signed-in user.
+- **Assets:** vendored and embedded in the binary, served from the dashboard's own origin with hashed URLs and immutable caching: htmx 2.0.11, htmx-ext-preload 2.1.2 and htmx-ext-sse 2.2.4 (all 0BSD), each checked against its npm integrity hash; recorded in `crates/halite-cicd/assets/vendor/VENDOR.md`, with a test pinning their SHA-256s. Hand-written CSS with design tokens and dark mode (it also supplies `.htmx-indicator`). No Alpine.js unless a real need appears (it would need its CSP build).
+- **htmx hardening:** `htmx-config` meta: `allowEval: false`, `allowScriptTags: false`, `selfRequestsOnly: true`, `historyCacheSize: 0` (no sensitive pages in localStorage), `includeIndicatorStyles: false` (htmx's indicator styles are inline, which the CSP forbids), `defaultSwapStyle: innerHTML`, `scrollIntoViewOnBoost: false`.
 
 ## 2.7 Deployment of the system itself
 
-- halite-cicd runs on its own OVH VPS-1 (decision D4) as its own system user, data in `/var/lib/halite-cicd` (0700), as a systemd service with the hardening from the security model.
-- halite-agent runs on each application VPS as its own system user.
-- Releases of Halite itself: tagged binaries built in CI (x86-64 and arm64, musl). The agent can't update itself in v0.1.
+- halite-cicd runs on its own OVH VPS-1 (decision D4) as its own system user, data in `/var/lib/halite-cicd` (0700), as a systemd service with the hardening from the security model. Packaged in E3-S6 (halite-cicd `feat/E3-S6-control-plane-packaging`, 8de6f34, not yet merged on 2026-11-28): installer `install-cicd.sh [--admin LOGIN] [--binary PATH] [--no-start]` (system user `halite-cicd`; `/var/lib/halite-cicd` 0700; `/etc/halite-cicd` 0750 root:halite-cicd with `config.toml` 0640 written from the example only if absent; configuration checked as the service user; optional first admin with its setup link; firewall reminder), and a systemd unit (security model §3.4) that sets `MALLOC_MMAP_THRESHOLD_=1048576`, because otherwise glibc keeps the memory freed after Argon2 password hashes (measured: 28 MB RSS after two sign-ins, versus about 8.5 MB with the setting). Admin commands (`agent`, `user`, `audit`) refuse to run unless the effective user owns the data directory ("run admin commands as that user, e.g. `sudo -u halite-cicd halite-cicd ...`"). Step-by-step: [install-control-plane.md](install-control-plane.md).
+- halite-agent runs on each application VPS as a systemd service, as the account that owns the projects' checkouts (or a dedicated `halite-agent` user), installed and upgraded with `install.sh` from a release package.
+- Releases of Halite itself: one workflow builds both binaries as static musl for x86-64 and arm64 (cargo-zigbuild) and publishes `halite-cicd-vX.Y.Z-linux-<arch>.tar.gz` (binary, `install-cicd.sh`, unit, example config, LICENSE) and `halite-agent-vX.Y.Z-linux-<arch>.tar.gz` with one `SHA256SUMS`, titled "Halite CI/CD vX.Y.Z" (E3-S6). Sizes: agent 2.8 MB (x86-64) / 2.4 MB (arm64), control plane 5.4 / 4.8 MB (6.1 MB on x86-64 after E4-S4, 6.4 MB after E4-S7, which adds the `qrcode` crate). The agent can't update itself in v0.1.
