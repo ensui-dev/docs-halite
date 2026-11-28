@@ -62,6 +62,7 @@ Dependency outside this repo: Virtual Clubroom needs versioned images in a regis
 
 ### E4 Dashboard
 - **E4-S1 Layout and components** — Maud layout and component set, CSS tokens and dark mode, `hx-boost` navigation with the `HxRequest` extractor, htmx config hardening, CSP.
+  *Status (2026-11-28):* built on halite-cicd branch `feat/E4-S1-layout-components` (5b3153c), not yet merged. htmx 2.0.11 with preload and SSE extensions vendored and pinned; components in halite-cicd's `ui` module for now; boosted navigation returns full pages (no `#content`-only responses needed). See design §2.6.
 - **E4-S2 Streamed holes** — `suspense()` helper, pre-rendered shell, `hl-fill` custom element, lazy fragments during navigation.
   *Acceptance:* a page with a 300 ms hole sends its first byte in < 20 ms and fills the hole without inline scripts; the same page via navigation shows the skeleton then the content.
 - **E4-S3 Servers and projects pages** — enrol/revoke agents (shows the enrolment command), define projects, live online badges over SSE.
