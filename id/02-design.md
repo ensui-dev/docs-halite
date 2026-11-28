@@ -19,7 +19,8 @@ SQLite in `<data_dir>/halite.db`, with the same settings and file modes as halit
 - `0001_settings`: the settings table;
 - `0002_accounts`: `users`, `user_setups`, `sessions`, `groups`, `group_members`;
 - `0003_audit`: the audit log, which must equal halite-audit's shared schema (a test enforces it);
-- `0004_recovery_codes`: one-time recovery codes, stored as SHA-256 hashes.
+- `0004_recovery_codes`: one-time recovery codes, stored as SHA-256 hashes;
+- `0005_signing_keys`, `0006_clients`, `0007_authorization` (authorization codes and remembered consents), `0008_tokens` (access and refresh tokens): the OpenID Connect provider (E3).
 
 ## Accounts (E2-S2, E2-S3)
 Built on halite-id branch `feat/E2-accounts` (6c5797d, 91ba28d, 8dc4f0b, ebd7648; 30 tests), not yet on GitHub on 2026-11-28 (the repository hasn't been created there yet).
@@ -37,7 +38,7 @@ Ported from Halite CI/CD:
 - the same-origin rule on POSTs and CSRF tokens on signed-in forms;
 - every change and sign-in recorded through halite-audit.
 
-The cookie is `__Host-halite-id` over HTTPS and `halite_id` over plain HTTP (local testing), so it never collides with Halite CI/CD's.
+The cookie is `__Host-halite-id` over HTTPS and `halite_id` over plain HTTP (local testing), so it never collides with Halite CI/CD's. Since E3-S3 it's `SameSite=Lax` rather than `Strict` (difference from Halite CI/CD): a `Strict` cookie isn't sent when an app sends someone to Halite ID, which would break single sign-on. The Origin check and CSRF tokens are unchanged, and sign-in carries a safe `next` path through both steps so people return to the app's request.
 
 The home page greets the signed-in user; signed-out visitors are sent to `/login`. Navigation: Home, plus Users and Groups for admins, and the account link.
 
@@ -54,6 +55,41 @@ The home page greets the signed-in user; signed-out visitors are sent to `/login
 - **Users** (`/users`, admins): add a user (login, name, email, role member or admin), which shows the setup link; change role, reset, disable; admins can't act on themselves here, and the last enabled admin is protected.
 - **Groups** (`/groups`, admins): the list with member counts and an add form (name and "What it's for"); each group's page (`/groups/<name>`) with "Add a member" (choosing among enabled users who aren't members), "Remove from group" and "Remove this group" (with a confirmation). Audited `group.add`, `group.join`, `group.leave`, `group.remove`.
 
+## OpenID Connect provider (E3)
+Built on halite-id branch `feat/E3-oidc` (0132ea5, 2152fe5, 0edd960, 728a680, a628507; 52 tests, including an ID token verified against the published JWKS), not yet on GitHub on 2026-11-28. The logout endpoint (E3-S5) is next.
+
+### Keys and discovery (E3-S1)
+- ES256 signing keys (ring); the key ID is the RFC 7638 thumbprint. Private keys are sealed with `<data_dir>/secret.key` (ChaCha20-Poly1305), as in Halite CI/CD. The first key is created on first use.
+- `halite-id keys rotate` makes a new active key; retired keys stay in the JWKS for 48 hours (longer than any token they signed can live), then disappear.
+- `/.well-known/openid-configuration` (issuer = `public_url`) and `/jwks`.
+
+### Clients (E3-S2)
+- **Confidential** clients (e.g. Forgejo) get a secret `hcs_…`, shown once, stored as SHA-256, compared in constant time. **Public** clients (e.g. the Halite app) have no secret and must use PKCE.
+- Redirect URIs must match exactly: `https`; `http` only for loopback; or a private-use scheme containing a dot (e.g. `dev.ensui.halite:/callback`); no fragments.
+- First-party clients skip the consent screen.
+- Command line: `halite-id client add <id> --name N --redirect URI … [--public] [--first-party]`, `client secret <id>` (new secret), `client remove <id>`, `client list`.
+
+### Authorization (E3-S3): `GET /authorize`
+- An unknown client or a redirect URI that doesn't match gets an error page, never a redirect; other errors go back to the app with `state`.
+- `response_type=code` only; the `openid` scope is required; PKCE with S256 only (verifier 43–128 characters), required for public clients. `prompt=none` returns `login_required` or `consent_required` instead of showing a page.
+- Consent is per client and set of scopes, and remembered; the consent form (`POST /authorize`, Allow / Don't allow) carries a CSRF token.
+- The authorization code `hco_…` lasts 60 seconds, is stored hashed, and is bound to the client, redirect URI, scopes, nonce, PKCE challenge and sign-in time. It's returned with `state` and `iss` (RFC 9207).
+- Audited `oidc.authorize` and `oidc.consent`.
+
+### Tokens (E3-S4): `POST /token`, `/userinfo`
+- **Client authentication:** HTTP Basic (URL-encoded) or `client_secret_post`; public clients send only `client_id`.
+- **Authorization code grant:** the code must be unused and unexpired, for the same client and redirect URI, with a matching S256 verifier. Reusing a code revokes every token issued from it (its family).
+- **Refresh token grant:** refresh tokens rotate on every use; reusing a used one revokes the family; disabled users are refused.
+- **Tokens:**
+  | Token | Form | Lifetime |
+  |---|---|---|
+  | ID token | ES256 JWT: `iss`, `aud`, `sub` (the user's numeric ID as a string; users are never deleted), `iat`, `exp`, `auth_time`, `nonce`, and per scope: `profile` → `preferred_username`, `name`; `email` → `email`, `email_verified` (always `true`, see the security model); `groups` → `groups` | 10 minutes |
+  | access token | `hat_…`, opaque | 10 minutes |
+  | refresh token | `hrt_…`, opaque | 30 days |
+- `Cache-Control: no-store` on every response; errors as in RFC 6749; audited `oidc.token`.
+- `GET`/`POST /userinfo` with a Bearer access token; otherwise 401 `invalid_token`.
+- `/token` and `/userinfo` are exempt from the Origin check (apps call them server to server).
+
 ## Command line
 Run as the owner of the data directory; every change is recorded in the audit log.
 
@@ -67,4 +103,4 @@ Run as the owner of the data directory; every change is recorded in the audit lo
 | `halite-id --version`, `check`, `serve` | as in Halite CI/CD |
 
 ## Next
-The OpenID Connect provider (E3).
+The logout endpoint (E3-S5), then passkeys (E4) and integrations (E5).
