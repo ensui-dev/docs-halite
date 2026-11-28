@@ -38,8 +38,10 @@ WebAuthn as a second factor (with the webauthn-rs crate), registered and managed
 ## E5 Integrations
 - An OpenID Connect client in halite-common (in halite-auth).
 - Halite CI/CD: "Sign in with Halite ID", keeping **one** local admin sign-in (decision D17), and Halite ID groups mapped to CI/CD roles in its config.
-- Forgejo configured as an OpenID Connect client (an authentication source).
+- Forgejo configured as an OpenID Connect client (an authentication source), **without** automatic account linking by email (`ACCOUNT_LINKING` not `auto`; link by login or manually; security model).
 - Production on the OVH VPS (decision D16): its own systemd unit and user, the `halite-id.ensui.dev` tunnel route, the backup timer.
+
+**Later (not scheduled):** email verification by link, setting `email_verified` back to `true` after a user changes their address.
 
 ## E6 Hardening
 A security review against a threat table of its own, backups, a runbook.
