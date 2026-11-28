@@ -2,7 +2,7 @@
 
 Halite's generic contract for projects that deploy with their own script. Halite owns this contract; projects implement it. Virtual Clubroom's `deploy/deploy.sh` is the first implementation ([integrations/vclubroom-deploy-script.md](integrations/vclubroom-deploy-script.md)), and nothing in Halite's code is specific to it.
 
-Built in Halite CI/CD story E2-S3a (halite-cicd branch `feat/E2-S3a-script-driver`, 6afbee3, not yet merged on 2026-11-28).
+Built in Halite CI/CD story E2-S3a (halite-cicd branch `feat/E2-S3a-script-driver`, 4045772, not yet merged on 2026-11-28).
 
 ## Calls
 | Halite action | Exact call |
@@ -31,7 +31,7 @@ Built in Halite CI/CD story E2-S3a (halite-cicd branch `feat/E2-S3a-script-drive
 | any other exit code | `failed` | "unexpected exit code N: <last line>" |
 | killed by a signal | `failed` | last line |
 | time limit reached | `broken` | "timed out after N s; the script was stopped and production may be in an unknown state; check the project's status" |
-| couldn't be started | `rejected` | "cannot start the script: <reason>". If the system reports the file as busy (`ETXTBSY`: still open for writing, e.g. right after git rewrote it), the agent retries up to 5 times over about 300 ms first (cc23d99) |
+| couldn't be started | `rejected` | "cannot start the script: <reason>". If the system reports the file as busy (`ETXTBSY`: still open for writing, e.g. right after git rewrote it), the agent retries up to 5 times over about 300 ms first (7a020c8) |
 
 The "last line" is the script's last stderr line, or its last stdout line if it wrote nothing to stderr. After every deploy or rollback the agent runs `status --json` and reports the live and previous versions with the result.
 
@@ -66,4 +66,4 @@ A script that follows this contract needs only `name`, `driver` and `script` (pl
 
 **Planned, not built** (story E2-S7, later): per-project `commands` (the words for rollback and status) and `exit_codes` (e.g. `5 = "busy"`) in the agent config, so a script with different words or codes fits without a wrapper.
 
-The agent refuses a script that isn't an absolute path to an executable regular file, that group or others can modify, or that sits in a directory others can write to without the sticky bit. `env` keys are upper-case letters, digits and `_`; flags look like `--flag`; `timeout` is a whole number with `s`, `m` or `h`. Full field rules: design §2.4.
+The agent refuses a script that isn't an absolute path to an executable regular file, that group or others can modify, or that sits under any directory (at every level up to `/`) that isn't owned by root or the script's owner, or that everyone can write to without the sticky bit (group-writable is allowed; every level checked since E5-S1). `env` keys are upper-case letters, digits and `_`; flags look like `--flag`; `timeout` is a whole number with `s`, `m` or `h`. Full field rules: design §2.4.

@@ -1,6 +1,6 @@
 # Backups and restore (control plane)
 
-Built in story E5-S2 (halite-cicd branch `feat/E5-S2-backups`, a942d25 and bee7c65, not yet merged on 2026-11-28). Agents keep no state that needs backing up: their key and certificate can be re-issued by enrolling again, and job results live on the control plane.
+Built in story E5-S2 (halite-cicd branch `feat/E5-S2-backups`, 21e79ac and 22ae1a6, not yet merged on 2026-11-28). Agents keep no state that needs backing up: their key and certificate can be re-issued by enrolling again, and job results live on the control plane.
 
 ## What a backup contains
 `halite-cicd backup` writes a folder named after the time (`<YYYYMMDDTHHMMSSZ>`, with `-002`, `-003`, … for several in the same second) containing:
