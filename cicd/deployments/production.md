@@ -28,6 +28,7 @@ The owner's live installation. Specific to this deployment; the general procedur
 | Install | `install.sh --user deploy`, then enrolled as `vclubroom-prod` (the enrolment command was passed machine to machine, the token never printed) |
 | Project | `name = "vclubroom"`, `driver = "script"`, `script = "/home/deploy/vclubroom/deploy/deploy.sh"`, `env = { HOME = … }`, `major_flag = "--major"`, `timeout = "20m"` |
 | Connection | over IPv6, allowed by the control plane's `/64` firewall set; agent memory 2.8 MB RSS |
+| Upgraded | 2026-11-28 17:07 UTC to a build of halite-cicd `f5b0638` (security review fixes: script directory checks, "text file busy" retry); `halite-agent check` run against the production config first, then `install.sh --user deploy`; reconnected within a second |
 | Fixes found | the agent unit's umask changed to 0022 (`48e7397`, security model §3.4); `deploy.sh` had mode 775 from the deploy user's umask and was set to 755 (install-agent.md) |
 
 ## Incident: production clone fast-forwarded (2026-11-28)
