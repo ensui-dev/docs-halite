@@ -70,6 +70,8 @@ Every value is checked when a message is decoded; a message with an invalid valu
 | `Label` | `[A-Za-z0-9._@+-]`, 1–64 characters (service names and states, agent version, non-release versions) |
 | Log line | one line (no line breaks), at most 4,096 bytes; longer output is truncated before sending |
 | Job ID | unsigned 64-bit integer |
+| Enrolment token | `hl1_` followed by 64 lowercase hex digits (256 random bits); never shown in logs or debug output; a rejected token is never echoed back (E3-S2) |
+| PEM | printable ASCII and line breaks, at most 16 KB, containing `-----BEGIN ` (certificates and certificate requests; E3-S2) |
 
 ### Control plane → agent
 | Message | Fields | Meaning |
@@ -80,6 +82,8 @@ Every value is checked when a message is decoded; a message with an invalid valu
 | `rollback` | `job_id, project, by` | put the previous version back |
 | `status` | `project` | report live/previous versions and service health |
 | `ping` | — | liveness check; the agent answers `pong` |
+| `enrolled` | `name, certificate, ca` | reply to `enrol`: the agent's name, its new certificate and the CA certificate; the connection then closes (E3-S2) |
+| `renewed` | `certificate` | reply to `renew`; the session continues under the new certificate (E3-S2) |
 
 ### Agent → control plane
 | Message | Fields | Meaning |
@@ -91,6 +95,8 @@ Every value is checked when a message is decoded; a message with an invalid valu
 | `job_result` | `job_id, outcome, live, previous, duration_ms, message` | end of a job; `message` is the script's final error line, if any |
 | `status_report` | `project, live, previous, healthy, services` | reply to `status`; `services` maps service name to state |
 | `status_error` | `project, message` | `status` couldn't be answered (e.g. the script failed) |
+| `enrol` | `token, csr, agent_version` | first and only message on a connection without a client certificate: the one-time token and a certificate request (E3-S2) |
+| `renew` | `csr` | inside an authenticated session: ask for a new certificate, for a new key (E3-S2) |
 
 **Outcomes** map the script driver's exit codes: `succeeded` (0), `failed` (1), `rejected` (2), `busy` (3), `broken` (4: failed and the previous version couldn't be restored; alert).
 
@@ -190,7 +196,7 @@ Connection, heartbeat and reconnect are built in story E2-S1 (halite-cicd branch
   - `--by` defaults to `SUDO_USER`, then `USER`, made into a valid login (lower-cased, other characters become `-`, trimmed, at most 39 characters: `Mario.F` → `mario-f`); if neither works, `local`.
   - `status` prints one line per project (`vclubroom: live v1.0.0, previous v1.1.0, healthy (backend healthy, proxy running)`, or `NOT healthy`), or with `--json` one JSON object per line (`project, live, previous, healthy, services`). It exits 1 if any project's status failed.
   - `enrol` comes in E2-S5.
-- **Enrolment:** the agent generates its key pair locally (P-256), sends a CSR with the one-time token, receives its certificate; the private key never leaves the host. Certificates last 90 days and renew automatically at two-thirds of their life.
+- **Enrolment** (agent side planned in E2-S5; the control-plane side is built in E3-S2): the admin runs `halite-cicd agent add <name>` on the control plane, which prints the command to run on the server as root within 15 minutes: `halite-agent enrol --server <address> --token hl1_… --ca-sha256 <CA fingerprint>`. The agent generates its key pair locally (ECDSA P-256 or Ed25519), connects without a client certificate, checks that the control plane's CA has exactly that SHA-256 fingerprint (so there's no trust-on-first-use), sends `enrol` with the token and a certificate request, and saves the certificate and `ca.pem` from `enrolled`; the private key never leaves the host. Certificates last 90 days; the agent renews them inside its session with `renew` and a **new** key pair (planned: at two-thirds of their life).
 - **Packaging** (built in E2-S6, halite-cicd `feat/E2-S6-packaging`, 8c1f4dc, not yet merged on 2026-11-28):
   - **Release:** pushing a tag `vX.Y.Z` (it must match the workspace version) builds static musl binaries for x86-64 and arm64 (cargo-zigbuild with Zig 0.17.1) and publishes `halite-agent-vX.Y.Z-linux-<arch>.tar.gz` (binary, `install.sh`, systemd unit, `config.example.toml`, LICENSE) with `SHA256SUMS` on a GitHub release. Running the workflow by hand is a dry run.
   - **`install.sh`** (run as root): `--user NAME` (the account that owns the projects' checkouts and scripts; default: creates the system user `halite-agent`), `--binary PATH`, `--no-start`. Replaces `/usr/local/bin/halite-agent` and `/etc/systemd/system/halite-agent.service` atomically, sets up `/etc/halite-agent` (security model §3.4), writes `config.toml` from the example only if none exists, and starts or restarts the service only if `halite-agent check` passes; skips systemd steps where systemd isn't running. Running it again is the upgrade.
@@ -219,6 +225,20 @@ Connection, heartbeat and reconnect are built in story E2-S1 (halite-cicd branch
 - **Two listeners:**
   - Web UI on 127.0.0.1 only, published through the Cloudflare Tunnel, behind Cloudflare Access.
   - Agent listener on a public port, TLS 1.3 with client certificates required, firewall-limited to the agents' addresses (see decision D3).
+- **Agent listener, CA and registry** (built in E3-S2, halite-cicd `feat/E3-S2-agent-listener-enrolment`, 3a80128, not yet merged on 2026-11-28):
+  - **Config:**
+    ```toml
+    [agents]
+    listen = "0.0.0.0:7443"                 # socket address the listener binds
+    address = "halite.example.net:7443"     # host:port agents connect to; the host is the listener certificate's name (DNS name or IPv4)
+    ```
+  - **Internal CA** in `<data_dir>/ca` (0700; `ca.key`, `ca.pem`, `server.key`, `server.pem` all 0600, written atomically). The CA (ECDSA P-256, 10 years, may sign only end certificates) is created on first use. The listener's certificate names the `[agents] address` host, is for server authentication, lasts 1 year, and is re-issued within 30 days of expiry or when the name changes. Agent certificates use only the public key from the agent's request (whose signature is verified; ECDSA P-256 or Ed25519 only), are named `halite-agent <name>`, are for client authentication only, last 90 days and have a random 128-bit serial.
+  - **Registry** (migration 0002): `agents` (name, when created and enrolled, current certificate's fingerprint, serial and expiry, when revoked, last seen time, address, agent version and projects) and `enrolment_tokens` (SHA-256 hash of the token only, the agent it's for, expiry, when and from where it was used). Tokens last 15 minutes, work once, and a new token replaces any unused one. Enrolment happens in one transaction, and every token failure gives the same answer: "invalid or expired enrolment token".
+  - **Identity:** an agent is recognised by the SHA-256 fingerprint of its *current* certificate, as long as it isn't revoked. Enrolling again or renewing retires older certificates immediately, so there's no revocation list to publish.
+  - **Command line:** `halite-cicd agent add <name>` (registers the agent and prints its enrolment command), `agent token <name>` (a fresh token; refused for a revoked agent), `agent list` (each agent: waiting for enrolment, enrolled with last seen time, or revoked; version; projects), `agent revoke <name>`. The dashboard pages for this come in E4-S3.
+  - **Listener:** TLS 1.3. A client certificate is optional at the TLS level so new agents can enrol, but a connection without one may only send `enrol` (answered with `enrolled`, then closed); a certificate from another CA fails the handshake. At most 256 connections; 10 s for the handshake and 10 s for the first message. With a certificate, its fingerprint must be current and unrevoked, and `hello` must carry a compatible protocol version to get `welcome`.
+  - **Hub:** pings every 20 s and drops an agent after 60 s of silence; writes the last seen time at most once a minute; re-checks the registry every 10 s and ends a session whose agent was revoked or re-enrolled (`refused`, then closed); a newer connection from the same agent replaces the older one ("replaced by a newer connection from the same agent"). `renew` inside a session answers `renewed`, and the session continues under the new fingerprint. Job messages are only logged until jobs arrive in E3-S3.
+  - **Measured:** with both listeners running, 7.9 MB RSS and 5.6 MB private memory.
 - **Agent hub:** one task per connected agent; commands go through a per-agent channel; job output fans out to dashboard viewers through a broadcast channel (backs the live log view).
 - **Jobs:** a job row is created before the command is sent; state machine `queued → sent → running → succeeded | failed | rolled_back | lost` (`lost` = agent disconnected mid-job; resolved when it reconnects and reports). One active job per project, enforced by a unique partial index.
 - **Registry:** tags listed via the OCI distribution API, filtered to `vX.Y.Z`, cached per project; refreshed by signed webhook (HMAC-SHA256) or the refresh button. Registry credentials stored encrypted at rest.
