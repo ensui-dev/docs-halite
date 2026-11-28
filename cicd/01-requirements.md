@@ -37,7 +37,7 @@ There will be very few users (the owner, maybe one or two collaborators). No sel
 
 ## 1.3 Functional requirements (first release, "v0.1")
 
-**Servers and agents**
+**Servers and agents** (F1–F4 met as of E4-S3, not yet merged on 2026-11-28; see design §2.5–2.6)
 - F1. An admin adds a server and gets a one-time enrolment command to run on it. The agent enrols, then appears online.
 - F2. The dashboard shows each agent: online/offline, last heartbeat, agent version, projects it manages.
 - F3. An admin can revoke an agent; it is disconnected at once and can't reconnect.

@@ -67,6 +67,7 @@ Dependency outside this repo: Virtual Clubroom needs versioned images in a regis
   *Acceptance:* a page with a 300 ms hole sends its first byte in < 20 ms and fills the hole without inline scripts; the same page via navigation shows the skeleton then the content.
   *Status (2026-11-28):* built on halite-cicd branch `feat/E4-S2-streamed-holes` (238a09c), not yet merged. Acceptance met: first byte 0.44 ms with a 300 ms hole; filled under the real CSP in headless Chromium without inline scripts; navigation shows skeletons that load from `/fragments/<id>`. Open: check that the Cloudflare Tunnel doesn't buffer streamed pages at first production use. See design §2.6.
 - **E4-S3 Servers and projects pages** — enrol/revoke agents (shows the enrolment command), define projects, live online badges over SSE.
+  *Status (2026-11-28):* built on halite-cicd branch `feat/E4-S3-servers-projects` (a04eb2c, 3b26259), not yet merged. Servers page with live status over SSE, enrolment commands and revocation; projects page mapping a dashboard project to an agent's project, with image repositories; admin-only actions, audited. See design §2.5–2.6.
 - **E4-S4 Versions** — registry client, tag filtering, cache, signed webhook refresh, refresh button.
 - **E4-S5 Deploy and rollback** — confirm dialog, job creation, live log viewer over SSE, result toast, concurrency message.
 - **E4-S6 History and audit pages** — filters, job detail with full log.
