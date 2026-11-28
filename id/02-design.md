@@ -20,7 +20,8 @@ SQLite in `<data_dir>/halite.db`, with the same settings and file modes as halit
 - `0002_accounts`: `users`, `user_setups`, `sessions`, `groups`, `group_members`;
 - `0003_audit`: the audit log, which must equal halite-audit's shared schema (a test enforces it);
 - `0004_recovery_codes`: one-time recovery codes, stored as SHA-256 hashes;
-- `0005_signing_keys`, `0006_clients`, `0007_authorization` (authorization codes and remembered consents), `0008_tokens` (access and refresh tokens): the OpenID Connect provider (E3).
+- `0005_signing_keys`, `0006_clients`, `0007_authorization` (authorization codes and remembered consents), `0008_tokens` (access and refresh tokens): the OpenID Connect provider (E3);
+- `0009_email_verified`: whether each user's email address is vouched for.
 
 ## Accounts (E2-S2, E2-S3)
 Built on halite-id branch `feat/E2-accounts` (6c5797d, 91ba28d, 8dc4f0b, ebd7648; 30 tests), not yet on GitHub on 2026-11-28 (the repository hasn't been created there yet).
@@ -83,7 +84,7 @@ Built on halite-id branch `feat/E3-oidc` (0132ea5, 2152fe5, 0edd960, 728a680, a6
 - **Tokens:**
   | Token | Form | Lifetime |
   |---|---|---|
-  | ID token | ES256 JWT: `iss`, `aud`, `sub` (the user's numeric ID as a string; users are never deleted), `iat`, `exp`, `auth_time`, `nonce`, and per scope: `profile` → `preferred_username`, `name`; `email` → `email`, `email_verified` (always `true`, see the security model); `groups` → `groups` | 10 minutes |
+  | ID token | ES256 JWT: `iss`, `aud`, `sub` (the user's numeric ID as a string; users are never deleted), `iat`, `exp`, `auth_time`, `nonce`, and per scope: `profile` → `preferred_username`, `name`; `email` → `email`, `email_verified` (`true` only for addresses an admin entered; `false` after a user changes their own, since 6aaca09; see the security model); `groups` → `groups` | 10 minutes |
   | access token | `hat_…`, opaque | 10 minutes |
   | refresh token | `hrt_…`, opaque | 30 days |
 - `Cache-Control: no-store` on every response; errors as in RFC 6749; audited `oidc.token`.
