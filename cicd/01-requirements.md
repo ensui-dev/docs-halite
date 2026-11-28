@@ -59,7 +59,7 @@ There will be very few users (the owner, maybe one or two collaborators). No sel
 - F13. Deploy history per project: version, who, when, duration, outcome, log.
 - F14. An append-only audit log of every security-relevant action (sign-ins, failed sign-ins, deploys, rollbacks, enrolments, revocations, user and role changes, settings changes), with time, user, source address and outcome.
 
-**Accounts**
+**Accounts** (F15 met in E3-S4, F16 in E4-S7; not yet merged on 2026-11-28)
 - F15. Local accounts with password + mandatory TOTP two-factor authentication. Admin bootstrap from the command line on first run.
 - F16. Sessions expire after inactivity (default 12 h) and can be revoked; users can see and end their own sessions.
 
