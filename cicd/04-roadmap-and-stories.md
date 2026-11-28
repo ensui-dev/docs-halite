@@ -73,6 +73,7 @@ Dependency outside this repo: Virtual Clubroom needs versioned images in a regis
 - **E4-S5 Deploy and rollback** — confirm dialog, job creation, live log viewer over SSE, result toast, concurrency message.
   *Status (2026-11-28):* built on halite-cicd branch `feat/E4-S5-deploy-ui` (a4f13fd, 15b1b77), not yet merged. Deploy/rollback buttons with the major-version confirmation in both directions ("its review is done"), job page with live output over SSE, admin abandon for `lost` jobs.
 - **E4-S6 History and audit pages** — filters, job detail with full log.
+  *Status (2026-11-28):* built on halite-cicd branch `feat/E4-S6-history-audit` (12d4aca), not yet merged. History page with filters and paging, admin-only audit page with filters, plain-text log download, recent jobs on project pages. See design §2.6.
   *Resolved in E4-S5:* admins can abandon a job stuck in `lost` from its job page.
 - **E4-S7 Account pages** — password change, TOTP reset, session list and sign-out of other sessions, user management for admins.
 

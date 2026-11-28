@@ -55,7 +55,7 @@ There will be very few users (the owner, maybe one or two collaborators). No sel
 - F11. Only one deploy per project runs at a time; a second request is refused with a clear message.
 - F12. If the agent is offline, the deploy is refused (not queued).
 
-**Record**
+**Record** (F13–F14 met in E3-S5 and E4-S6; not yet merged on 2026-11-28)
 - F13. Deploy history per project: version, who, when, duration, outcome, log.
 - F14. An append-only audit log of every security-relevant action (sign-ins, failed sign-ins, deploys, rollbacks, enrolments, revocations, user and role changes, settings changes), with time, user, source address and outcome.
 
