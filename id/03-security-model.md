@@ -16,6 +16,7 @@ Status: started 2026-11-28 from what's built (E2, E3); a full threat table and r
 - PKCE with S256, required for public clients; codes bound to client, redirect URI, scopes, nonce and challenge; `iss` in the response (RFC 9207) against mix-up attacks.
 - Code and refresh-token reuse revokes everything issued from that sign-in.
 - Disabled users can't refresh; their access tokens stop working within 10 minutes.
+- Sign-out: without a valid ID-token hint Halite ID asks before signing out (no silent sign-out by other sites); redirects after sign-out only to an app's registered site; token encodings are canonical, so a token has one spelling only.
 
 ## Differences from Halite CI/CD, and why
 - **Session cookie `SameSite=Lax`** instead of `Strict`: single sign-on needs the cookie to be sent when an app sends someone to Halite ID. Cross-site form posts are still refused by the Origin check and CSRF tokens.

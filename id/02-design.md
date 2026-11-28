@@ -57,7 +57,7 @@ The home page greets the signed-in user; signed-out visitors are sent to `/login
 - **Groups** (`/groups`, admins): the list with member counts and an add form (name and "What it's for"); each group's page (`/groups/<name>`) with "Add a member" (choosing among enabled users who aren't members), "Remove from group" and "Remove this group" (with a confirmation). Audited `group.add`, `group.join`, `group.leave`, `group.remove`.
 
 ## OpenID Connect provider (E3)
-Built on halite-id branch `feat/E3-oidc` (0132ea5, 2152fe5, 0edd960, 728a680, a628507; 52 tests, including an ID token verified against the published JWKS), not yet on GitHub on 2026-11-28. The logout endpoint (E3-S5) is next.
+Built on halite-id branch `feat/E3-oidc` (0132ea5, 2152fe5, 0edd960, 728a680, a628507, 3fe0613; 56 tests, including an ID token verified against the published JWKS), not yet on GitHub on 2026-11-28.
 
 ### Keys and discovery (E3-S1)
 - ES256 signing keys (ring); the key ID is the RFC 7638 thumbprint. Private keys are sealed with `<data_dir>/secret.key` (ChaCha20-Poly1305), as in Halite CI/CD. The first key is created on first use.
@@ -91,6 +91,12 @@ Built on halite-id branch `feat/E3-oidc` (0132ea5, 2152fe5, 0edd960, 728a680, a6
 - `GET`/`POST /userinfo` with a Bearer access token; otherwise 401 `invalid_token`.
 - `/token` and `/userinfo` are exempt from the Origin check (apps call them server to server).
 
+### Sign-out (E3-S5): `GET /logout` (OpenID Connect RP-Initiated Logout 1.0)
+- **With a valid `id_token_hint`** (one of Halite ID's own ID tokens: ES256 signature checked against a key still in the JWKS, its issuer, and the app as audience): the person is signed out of Halite ID at once (audited `signout` with detail "by <client>"), then sent to `post_logout_redirect_uri` (with `state`) only if it's on the same scheme and host as one of the app's registered redirect URIs, otherwise to `/login`. A hint whose audience isn't the given `client_id`: 400.
+- **Without a valid hint:** a confirmation page ("Sign out of Halite ID?") that submits to the existing `POST /logout` with a CSRF token, so another site can't sign people out silently. Visitors already signed out are sent to a registered site, or shown "You're signed out of Halite ID".
+- Apps' own sessions are untouched: there's no back-channel logout yet.
+- **Base64url decoding is canonical:** leftover bits must be zero and a lone final symbol is rejected, so a token has exactly one valid spelling (tests found that changing the last signature character didn't change the decoded bytes).
+
 ## Command line
 Run as the owner of the data directory; every change is recorded in the audit log.
 
@@ -104,4 +110,4 @@ Run as the owner of the data directory; every change is recorded in the audit lo
 | `halite-id --version`, `check`, `serve` | as in Halite CI/CD |
 
 ## Next
-The logout endpoint (E3-S5), then passkeys (E4) and integrations (E5).
+Passkeys (E4), then integrations (E5).

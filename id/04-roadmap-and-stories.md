@@ -30,7 +30,7 @@ Users (login, display name, email: Forgejo needs an email claim), groups, passwo
 - **Clients** are registered from the command line; first-party clients skip the consent screen.
 - All Halite web conventions apply (CSP, CSRF tokens, Origin check).
 
-*Status (2026-11-28):* E3-S1 to E3-S4 built on halite-id branch `feat/E3-oidc` (keys and discovery, clients, authorization, tokens and userinfo; 52 tests); E3-S5 (logout) next. See [02-design.md](02-design.md) and [03-security-model.md](03-security-model.md).
+*Status (2026-11-28):* E3 complete on halite-id branch `feat/E3-oidc`: keys and discovery, clients, authorization, tokens and userinfo, and RP-initiated logout (56 tests). See [02-design.md](02-design.md) and [03-security-model.md](03-security-model.md).
 
 ## E4 Passkeys
 WebAuthn as a second factor (with the webauthn-rs crate), registered and managed on the account page. Passwordless sign-in: to be decided later.
