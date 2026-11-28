@@ -47,7 +47,7 @@ There will be very few users (the owner, maybe one or two collaborators). No sel
 - F5. The dashboard lists the project's available versions (semantic-version tags read from the container registry), newest first, with the live one marked.
 - F6. The version list refreshes on a registry/forge webhook (signed) and on demand; it is cached otherwise.
 
-**Deploying**
+**Deploying** (F7 and F9–F12 met in E4-S5, F8 by the script driver; not yet merged on 2026-11-28)
 - F7. A deployer picks a version and confirms; the agent deploys it.
 - F8. Deploys follow a fixed sequence on the agent: pre-deploy hook (database backup), pull images, restart services one at a time with a health check after each, post-deploy hook. If a health check fails, the agent reverts to the previous version automatically.
 - F9. Rollback: one action returns to the previous version. Deploying any older version works the same as deploying a new one.
