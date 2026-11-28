@@ -14,7 +14,19 @@ Decisions that apply to every Halite app. Numbers are shared with the per-app de
 | D11 | Sign-in across the suite through **Halite ID**, an OpenID Connect provider built in phase 2, before the second app | one sign-in and 2FA for everything; apps stay independent |
 | D12 | Order: CI/CD deploys → Halite ID → Projects → Watch → CI/CD pipelines → Forge → Docs (Watch placed after Projects on 2026-11-28); Forgejo runs meanwhile and the old repos are rescued first | owner's choice |
 | D13 | While halite-common is private, apps' CI fetches it with a **fine-grained, read-only GitHub token for halite-common only**, stored as the `HALITE_COMMON_TOKEN` secret; no expiration (owner's choice) | keeps halite-common private; the token can read one repository and nothing else |
+| D15 | **Halite ID v1 scope:** single sign-on for Halite apps and for Forgejo (through Forgejo's built-in OpenID Connect sign-in); not yet a general provider for arbitrary apps | owner's decision on 2026-11-28, relayed by halite-dev |
+| D16 | **Halite ID hosting:** on the same OVH VPS as the CI/CD control plane, as its own service and system user, published as `halite-id.ensui.dev` through the same Cloudflare Tunnel; its own SQLite database, backed up like halite-cicd | owner's decision on 2026-11-28, relayed by halite-dev |
+| D17 | **Halite CI/CD keeps one local admin sign-in** (password and authenticator code) that works when Halite ID is down; every other user signs in through Halite ID | owner's decision on 2026-11-28, relayed by halite-dev; already anticipated in CI/CD story E3-S4 |
+| D18 | **Halite ID factors in v1:** authenticator codes (TOTP), passkeys and security keys (WebAuthn), recovery codes | owner's decision on 2026-11-28, relayed by halite-dev |
+| D19 | **New app: the Halite app** (repository `halite-app`; Android and iOS, fully in Rust): an authenticator, a dashboard and a management tool for the whole suite, designed for mobile. Milestones: **M1** authenticator (encrypted TOTP vault in the Keychain / Keystore, biometric unlock, add codes by QR code or `otpauth://` link, works offline); **M2** sign-in through Halite ID and a suite dashboard (servers, projects, jobs; deploy and roll back with biometric confirmation), which needs a JSON API in halite-cicd; **M3** push (approving sign-ins, job and Watch notifications) | owner's decision on 2026-11-28, relayed by halite-dev |
+| D20 | **Push notifications** through APNs and FCM; payloads carry no secrets, only a prompt to open the app | owner's decision on 2026-11-28, relayed by halite-dev |
+| D21 | **The app's UI stack is chosen by comparison:** prototype it in Slint and in Dioxus on both platforms, compare, then pick | owner's decision on 2026-11-28, relayed by halite-dev; the choice itself is open |
+| D22 | **iOS builds:** release and TestFlight builds on GitHub's macOS runners, with the owner's Apple certificates as secrets; optionally a local Linux path for quick installs on a device (extracting the SDK and signing, as tools like xtool do) | owner's decision on 2026-11-28, relayed by halite-dev; whether to use the local path (Apple SDK licence terms) is the owner's open question |
+| D23 | **Order after CI/CD:** Halite ID first, then the Halite app (prototypes → M1 → M2 → M3) | owner's decision on 2026-11-28, relayed by halite-dev; the app's position relative to Projects and Watch is to be confirmed |
 
 ## Open
-
-None at the moment.
+| # | Question | Notes |
+|---|---|---|
+| — | The Halite app's UI stack: Slint or Dioxus | decided by comparing prototypes on both platforms (D21) |
+| — | Use a local Linux build path for iOS? | depends on the Apple SDK licence terms (D22) |
+| — | The Halite app's position relative to Projects and Watch | D23 only fixes "ID first, then the app" |
