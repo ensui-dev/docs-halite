@@ -39,7 +39,7 @@ This system can change what runs in production, so it is designed so that no sin
 | T10 | Forged webhooks | HMAC-SHA256 with a per-project secret, constant-time compare, timestamp/replay window; a webhook can only trigger a version-list refresh, never a deploy (in v0.1). |
 | T11 | Replay or duplicate commands | Commands only travel inside the mutual-TLS session; a connection without a client certificate can only enrol; job IDs are unique and the agent ignores repeats (returns the stored result). |
 | T12 | Denial of service on the agent port | Firewall allowlist; handshake timeout; frame size limit; one connection per certificate. Running applications are unaffected by a control-plane outage anyway. |
-| T13 | Audit tampering | Insert-only table enforced by triggers; daily backups; later: hash chain and export. |
+| T13 | Audit tampering | Built in E3-S5: the `audit_log` table is append-only, enforced by triggers that abort every UPDATE and DELETE, so entries can't be changed or removed through the application or SQL; entries are included in the daily database backups (E5-S2). Not covered: someone with direct write access to the database file can still replace it. Later: hash chain and export. |
 | T14 | Secrets leaking into logs | Tokens, passwords and keys never logged; structured logging with explicit fields; secret types implement redacting `Debug`. |
 | T15 | Supply chain (crates) | `Cargo.lock` committed; `cargo deny` (licences, advisories, duplicate and banned crates); `cargo audit` in CI; minimal dependencies, reviewed when added. |
 | T16 | Deploy breaks production | Automatic revert on failed health checks; database backup before every deploy; expand/contract migration rule in each application. |

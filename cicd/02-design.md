@@ -255,6 +255,25 @@ Connection, heartbeat and reconnect are built in story E2-S1 (halite-cicd branch
   - **Guards:** every POST, PUT, PATCH or DELETE must carry an `Origin` equal to the dashboard's origin (scheme, host and port of `public_url`), otherwise 403. Signed-in forms carry `_csrf` (sign-out checks it). Too many failures per login or per client address answer 429 "Too many attempts; try again in N minute(s)." without checking the password.
   - **Config:** `[web] client_ip_header` (optional, e.g. `"CF-Connecting-IP"` behind Cloudflare); when unset the connection's address is used for lockouts and sessions.
   - **Password hashing** runs on tokio's blocking thread pool, at most 2 at a time (a semaphore in the web state, acquired by the sign-in and setup handlers around the steps that hash; the code step doesn't hash). So hashing never takes more than 2 × 19 MiB; further sign-ins wait.
+- **Audit log** (built in E3-S5, halite-cicd `feat/E3-S5-audit`, c2b3e2e, not yet merged on 2026-11-28):
+  - **Table** `audit_log` (migration 0005): id (`AUTOINCREMENT`), time (Unix seconds), actor (≤ 100 characters), action (a dotted code), target (≤ 200), outcome `ok`, `denied` or `failed`, client address (≤ 64), detail (≤ 500). Triggers abort every UPDATE and DELETE ("the audit log is append-only"). Writing an entry never blocks the action being audited; a failed write is logged as an error. No retention or pruning for now; export and a hash chain are planned later.
+  - **Actors:** a user's login (for sign-in attempts, the login that was entered); `cli:<SUDO_USER or USER>` for control-plane commands; `agent:<name>`; `anonymous` (e.g. an enrolment with a bad token).
+  - **Events:**
+    | Action | Recorded |
+    |---|---|
+    | `signin.password` | ok; denied; denied "locked out"; failed (error) |
+    | `signin.code` | ok; denied; denied "locked out" |
+    | `signout` | ok; denied "CSRF token mismatch" |
+    | `account.setup` | ok |
+    | `user.add` (detail = role), `user.reset`, `user.disable` | from the command line |
+    | `agent.add`, `agent.token`, `agent.revoke` | from the command line |
+    | `agent.enrol` | ok as `agent:<name>` (detail = agent version); denied as `anonymous` with the reason |
+    | `agent.renew` | ok |
+    | `agent.connect` | denied, detail "certificate <fingerprint> not accepted" |
+    | `job.start` | by the requesting user: ok ("deploy vX [major confirmed] of <project> on agent #<id>"), or denied with the reason |
+    | `job.finish` | by `agent:<name>`: ok = succeeded, denied = rejected or busy, failed = failed or broken; detail = outcome |
+    Settings changes (requirement F14) will be recorded once the control plane has settings that can change.
+  - **Command line:** `halite-cicd audit [--limit N] [--config PATH]` (default 50, at most 10,000) prints `#<id> <ago>: <actor> <action> <target> <outcome> from <address> (<detail>)`, oldest first within the window. The dashboard page comes in E4-S6.
 - **Agent hub:** one task per connected agent; commands go through a per-agent channel; job output fans out to dashboard viewers through a broadcast channel (backs the live log view).
 - **Jobs** (built in E3-S3, halite-cicd `feat/E3-S3-jobs`, 2c98e78, not yet merged on 2026-11-28):
   - **States:** `sent` (the command was handed to the agent's connection) → `running` (the first output line arrived) → `succeeded | failed | rejected | busy | broken` (the agent's outcome). If the connection drops while a job is `sent` or `running`, it becomes `lost`; when the agent reconnects and reports, `lost` is resolved to the outcome (or back to `running` if more output arrives first). There is no queued state: starting a job for an agent that isn't connected is refused (requirement F12). If the connection drops between recording the job and handing over the command, the job is recorded as `rejected` with "the agent disconnected before the job could be sent".
