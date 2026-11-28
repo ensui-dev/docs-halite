@@ -13,6 +13,7 @@ Decisions that apply to every Halite app. Numbers are shared with the per-app de
 | D10 | **One repository per app plus `halite-common`** for the shared crates (ui, auth, audit, events, core); apps depend on halite-common by git tag. Local layout `~/halite/<repo>`; this repo is `halite-cicd`, its control-plane binary `halite-cicd`, its protocol crate `halite-cicd-proto`, the agent stays `halite-agent` | owner's choice (clean boundaries; shared changes are released from halite-common and picked up per app) |
 | D11 | Sign-in across the suite through **Halite ID**, an OpenID Connect provider built in phase 2, before the second app | one sign-in and 2FA for everything; apps stay independent |
 | D12 | Order: CI/CD deploys → Halite ID → Projects → Watch → CI/CD pipelines → Forge → Docs (Watch placed after Projects on 2026-11-28); Forgejo runs meanwhile and the old repos are rescued first | owner's choice |
+| D13 | While halite-common is private, apps' CI fetches it with a **fine-grained, read-only GitHub token for halite-common only**, stored as the `HALITE_COMMON_TOKEN` secret; no expiration (owner's choice) | keeps halite-common private; the token can read one repository and nothing else |
 
 ## Open
 

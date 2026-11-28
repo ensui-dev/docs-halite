@@ -1,6 +1,6 @@
 # 5. Decisions
 
-Halite CI/CD's own decisions. Suite-wide ones (D3a personal project, D5 licence, D6 hosting and docs repository, D9 suite, D10 repositories, D11 Halite ID, D12 order of work) are in [../suite/decisions.md](../suite/decisions.md).
+Halite CI/CD's own decisions. Suite-wide ones (D3a personal project, D5 licence, D6 hosting and docs repository, D9 suite, D10 repositories, D11 Halite ID, D12 order of work, D13 CI access to halite-common) are in [../suite/decisions.md](../suite/decisions.md).
 
 ## Made (2026-11-28)
 
