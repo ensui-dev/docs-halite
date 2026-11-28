@@ -33,9 +33,11 @@ The owner's live installation. Specific to this deployment; the general procedur
 ## Incident: production clone fast-forwarded (2026-11-28)
 While setting up the agent, `deploy.sh status --json` was run on the Hetzner server without first reading that server's copy of the script. It was still the version from before the script contract, which treats any argument as a git ref: it fetched and fast-forwarded the production clone from `44e7471` to `6b17643`. Nothing was rebuilt or restarted. Lesson for the runbook (E5-S3): read the server's copy of a script before running it, since it may not be the version in the repository.
 
-## Blockers for the first deploy through Halite
-- Virtual Clubroom's images (`ghcr.io/42-unix-club/vclubroom-backend` and `-proxy`) are private on GitHub's registry (anonymous access gets 403), so the control plane needs registry credentials (`halite-cicd registry login`) to list versions.
-- The Hetzner server has no `docker login` for `ghcr.io`, so the script can't pull them.
-- v1.0.0 probably has no images; a release built by Virtual Clubroom's "Release images" workflow is needed.
+## First deploy through Halite (2026-11-28, 16:36 UTC)
+As reported by the developer:
+- Virtual Clubroom **v1.1.0**, deployed by `ensui` from the dashboard: job 1, `succeeded`; audit log entries `job.start` (#12) and `job.finish` (#13, `agent:vclubroom-prod`).
+- Afterwards `deploy.sh status --json` reports live `v1.1.0`, previous `null`, healthy; both backends and the proxy run the `ghcr.io` v1.1.0 images.
+- The umask fix worked: `deploy/release-notes/changelog.json` was written 644.
+- How the earlier blockers were resolved: Virtual Clubroom's "Release images" workflow built v1.1.0; the images stay private on GitHub's registry, with a `docker login ghcr.io` for the `deploy` user on the server and the control plane's own `read:packages` credentials (`halite-cicd registry login`). The "404 Not Found" previously shown under Versions only meant no image had been published yet.
 
-**Not yet:** a deploy of Virtual Clubroom through Halite (story E5-S4); copying backups off the server (backup-restore.md).
+**Not yet:** a rollback test (needs a second release, since previous is `null`; story E5-S4); copying backups off the server (backup-restore.md); decision D14 on Cloudflare Access.
