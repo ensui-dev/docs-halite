@@ -89,6 +89,8 @@ Budgets come from the prototype benchmark ([benchmark/language-comparison.md](be
 | Portability | Linux x86-64 and arm64 |
 | CI | fmt, clippy (warnings as errors), tests, dependency audit, licence check, fuzzing of every parser, footprint budget checks |
 
+How CI checks the agent budgets (story E1-S3): medians of 5 runs of `bench/footprint.py` must stay within idle private memory 4 MB, private memory after 2,000 pings 10 MB, peak private memory during a deploy 10 MB, binary 5 MB, and start-to-`hello` 200 ms. The 200 ms gate is looser than the 50 ms startup requirement because shared CI machines are noisy; the summary still shows the 50 ms target, and the requirement itself is unchanged.
+
 ## 1.6 Out of scope
 
 Kubernetes, building images (CI does that), managing the servers themselves (OS updates, firewalls), multi-tenant use, public sign-up.
