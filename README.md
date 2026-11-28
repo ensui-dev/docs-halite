@@ -9,8 +9,8 @@ Documentation for the Halite suite: separate, self-hosted Rust apps for CI/CD, G
 ## Apps and shared code
 | Folder | App | Code repository | Status |
 |---|---|---|---|
-| [cicd/](cicd/) | Halite CI/CD: deploys with rollback through agents; pipelines later | halite-cicd | planned; first story (workspace and CI) built, not yet merged |
-| [common/](common/) | Shared crates used by every app | halite-common | first crates (halite-core, halite-ui) built, not yet merged |
+| [cicd/](cicd/) | Halite CI/CD: deploys with rollback through agents; pipelines later | halite-cicd | first two stories (workspace and CI, protocol crate) built, not yet merged |
+| [common/](common/) | Shared crates used by every app | halite-common | first crates (halite-core, halite-ui) released as `v0.1.0` |
 | id/ | Halite ID: single sign-on | — | not started (phase 2) |
 | projects/ | Halite Projects: tickets, kanban, planning | — | not started (phase 3) |
 | watch/ | Halite Watch: monitoring, logs, statuses | — | not started (phase 4) |

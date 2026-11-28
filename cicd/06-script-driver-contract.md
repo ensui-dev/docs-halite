@@ -9,7 +9,7 @@ Halite's generic contract for projects that deploy with their own script. Halite
 | rollback | `<script> rollback --by <login>` |
 | status | `<script> status --json` |
 
-The command is always the first argument. Versions are `vX.Y.Z`.
+The command is always the first argument. Versions are `vX.Y.Z` with 1–4 digits per part and no leading zeros (design §2.3); `--by` gets a login of `a-z`, `0-9`, `-`, 1–39 characters.
 
 ## Exit codes → outcome
 `0` succeeded · `1` failed, a working version is live · `2` rejected, nothing changed · `3` busy (another deploy running) · `4` broken: failed and not restored (alert). Any other code → `failed` with "unexpected exit code" plus the code.

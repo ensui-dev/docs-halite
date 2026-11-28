@@ -10,7 +10,7 @@ The contract the agent's `script` driver (story E2-S3a) is built against. Source
 | `deploy.sh status --json` | one line of JSON on stdout, nothing else |
 | `deploy.sh main` | build main on the server (not used by the agent). Since commit d174d65, options without a command also mean this (`deploy.sh --by x` = `deploy.sh main --by x`) |
 
-Options may come in any order after the command. **Agent rule:** the command (`vX.Y.Z`, `rollback` or `status`) is always the first argument and is never omitted; the driver builds the argument list from a closed set of forms and has a test that no form starts with an option, because a missing command would build and deploy `main`. `--by` must match `^[a-z0-9][a-z0-9-]{0,38}$`, otherwise exit 2. Versions are validated against `^v\d+\.\d+\.\d+$` before anything runs (the agent's own rule, 1–4 digits per part, is stricter).
+Options may come in any order after the command. **Agent rule:** the command (`vX.Y.Z`, `rollback` or `status`) is always the first argument and is never omitted; the driver builds the argument list from a closed set of forms and has a test that no form starts with an option, because a missing command would build and deploy `main`. `--by` must match `^[a-z0-9][a-z0-9-]{0,38}$`, otherwise exit 2. Versions are validated against `^v\d+\.\d+\.\d+$` before anything runs (the agent's own rule, 1–4 digits per part with no leading zeros, is stricter; see design §2.3).
 
 ## Exit codes → job outcome
 | Code | Meaning | Halite outcome |
