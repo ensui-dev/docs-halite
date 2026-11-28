@@ -22,6 +22,7 @@ SQLite in `<data_dir>/halite.db`, with the same settings and file modes as halit
 - `0004_recovery_codes`: one-time recovery codes, stored as SHA-256 hashes;
 - `0005_signing_keys`, `0006_clients`, `0007_authorization` (authorization codes and remembered consents), `0008_tokens` (access and refresh tokens): the OpenID Connect provider (E3);
 - `0009_email_verified`: whether each user's email address is vouched for;
+- `0011_app_access`: `app_roles` (per app; approval `auto` or `admin`), `app_role_groups` (which groups grant a role), `app_access` (requests and decisions: pending, approved, denied);
 - `0010_passkeys`: `passkeys` (unique credential ID, algorithm, public key, sign counter, name, created and last used) and `webauthn_challenges` (per session and purpose, 32 bytes, 5 minutes, usable once).
 
 ## Accounts (E2-S2, E2-S3)
@@ -114,6 +115,13 @@ Built on halite-id branch `feat/E4-passkeys` (halite-id PR #3; 65 tests), not ye
 
 **Tested:** a software P-256 authenticator end to end in the test suite, and in headless Chromium with a virtual CTAP2 authenticator (DevTools protocol): registered from the account page, then used at the code step. **Fuzzed** (halite-id PR #3): the CBOR reader, registration and assertion parsing, and JOSE decoding, in a separate cargo-fuzz workspace on `nightly-2026-11-20`, 30 s per target in CI on every pull request and 10 minutes weekly.
 
+## App access (E5-S1, decision D24)
+Built in halite-id `feat/E5-app-access` (e0a4d27, stacked on E4; 70 tests), not yet in a pull request on 2026-11-28.
+- **Roles per app:** each app (client) can declare roles; each role is granted by one or more groups and has an approval mode, `auto` (the default) or `admin` (an admin approves each person once). Approval is a gate on top of groups: leaving every group that grants a role removes it. Apps that declare no roles stay open to every signed-in user.
+- **At `/authorize`:** with no role, the person sees "No access"; with a role that needs approval, "Waiting for approval", and a pending request is recorded. With `prompt=none` the answer is `access_denied`. Audited `oidc.access.request` and `oidc.access`.
+- **The `roles` claim:** the ID token and userinfo carry the person's roles in that app, recomputed on every refresh; a refresh with no role left gets `invalid_grant`.
+- **Command line** (all audited): `halite-id app role set <client> <role> [--group G …] [--approval auto|admin]`, `app role remove <client> <role>`, `app roles <client>`, `access list [--pending]`, `access approve <login> <client> <role>`, `access deny <login> <client> <role>`.
+
 ## Command line
 Run as the owner of the data directory; every change is recorded in the audit log.
 
@@ -127,4 +135,4 @@ Run as the owner of the data directory; every change is recorded in the audit lo
 | `halite-id --version`, `check`, `serve` | as in Halite CI/CD |
 
 ## Next
-Integrations (E5).
+The rest of E5: admin pages for app roles and access requests, an OpenID Connect client in halite-common, Halite CI/CD and Forgejo signing in through Halite ID, production.

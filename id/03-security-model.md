@@ -17,6 +17,7 @@ Status: started 2026-11-28 from what's built (E2, E3); a full threat table and r
 - PKCE with S256, required for public clients; codes bound to client, redirect URI, scopes, nonce and challenge; `iss` in the response (RFC 9207) against mix-up attacks.
 - Code and refresh-token reuse revokes everything issued from that sign-in.
 - Disabled users can't refresh; their access tokens stop working within 10 minutes.
+- App access (E5-S1): an app that declares roles only admits people holding one; roles that need approval stay closed until an admin approves; losing every granting group removes the role at the next refresh.
 - Sign-out: without a valid ID-token hint Halite ID asks before signing out (no silent sign-out by other sites); redirects after sign-out only to an app's registered site; token encodings are canonical, so a token has one spelling only.
 
 ## Differences from Halite CI/CD, and why
