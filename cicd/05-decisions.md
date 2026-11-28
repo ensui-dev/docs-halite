@@ -15,4 +15,6 @@ Halite CI/CD's own decisions. Suite-wide ones (D3a personal project, D5 licence,
 
 ## Open — need the owner's answer
 
-None at the moment.
+| # | Question | Options |
+|---|---|---|
+| D14 | Cloudflare Access in front of the production dashboard? (raised 2026-11-28) | (a) none, as deployed: the dashboard's own sign-in (password, authenticator code, lockouts) is the only barrier and the sign-in page is internet-facing; (b) an Access application on the dashboard's hostname with a Bypass policy for `/hooks/*`, adding an identity check before the page loads while registry webhooks keep working |

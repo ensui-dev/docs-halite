@@ -15,7 +15,7 @@ The owner's live installation. Specific to this deployment; the general procedur
 
 **Checked at setup:** from outside, port 7443 is filtered; from an agent's server, TCP connects and TLS 1.3 presents `CN=halite-agents.ensui.dev` issued by the Halite agents CA.
 
-**No Cloudflare Access in front of the dashboard (difference from the design):** Access would also block the registry webhooks at `/hooks/`, and the dashboard has its own sign-in (password plus authenticator code, lockouts, the same message for every failure; security model T9). The sign-in page is therefore reachable from the internet. Possible later: an Access application covering everything except `/hooks/`.
+**No Cloudflare Access in front of the dashboard (difference from the design):** Access would also block the registry webhooks at `/hooks/`, and the dashboard has its own sign-in (password plus authenticator code, lockouts, the same message for every failure; security model T9). The sign-in page is therefore reachable from the internet. Open decision D14 ([../05-decisions.md](../05-decisions.md)): keep it this way, or add an Access application on the dashboard's hostname with a Bypass policy for the path `/hooks/*`, which keeps registry webhooks working.
 
 **Found during setup:** the installer warned falsely about missing CA certificates on Debian (fixed in halite-cicd `b3e8ef9`).
 
