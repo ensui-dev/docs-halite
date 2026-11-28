@@ -10,4 +10,4 @@ Rust crates every Halite app uses. Code: the halite-common repository; apps depe
 | **halite-audit** | insert-only audit log | planned |
 | **halite-events** | signed event format shared between apps | planned |
 
-"Started in E1-S1" refers to branch `feat/E1-S1-workspace`, not yet merged on 2026-11-28.
+"Started in E1-S1" is released as halite-common `v0.1.0` (merged in PR #1, commit 429df9e, 2026-11-28).

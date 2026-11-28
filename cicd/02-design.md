@@ -49,7 +49,7 @@ halite-cicd/                 (repository; shared crates come from halite-common)
 
 ## 2.3 Protocol (halite-cicd-proto)
 
-Built in story E1-S2 (halite-cicd branch `feat/E1-S2-protocol`, commit 2fd0225, not yet merged on 2026-11-28).
+Built in story E1-S2 (halite-cicd branch `feat/E1-S2-protocol`, 2fd0225, updated in 029e3d7; not yet merged on 2026-11-28).
 
 - **Transport:** TLS 1.3 only, mutual authentication, over TCP. One long-lived connection per agent.
 - **Framing:** 4-byte big-endian length (1..=65,536) + payload. Zero-length or larger frames close the connection. The decoder buffers at most two maximum-size frames (header included) and stays failed after its first error.
