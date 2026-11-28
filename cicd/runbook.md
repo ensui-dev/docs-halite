@@ -58,14 +58,16 @@ The firewall entry has to come first, or the agent can't connect.
 - [ ] Follow [backup-restore.md](backup-restore.md): stop, restore, start.
 
 ## Rotate the agents' certificate authority
-A manual procedure (tested); there's no single command for it yet. Users, projects, history and the audit log are kept; every agent has to enrol again.
-- [ ] Take a backup ([backup-restore.md](backup-restore.md)).
-- [ ] `sudo systemctl stop halite-cicd`
-- [ ] `sudo mv /var/lib/halite-cicd/ca /var/lib/halite-cicd/ca.old` (only the `ca` folder; keep everything else)
-- [ ] `sudo systemctl start halite-cicd`. It creates a new CA and logs its new fingerprint. Agents now fail with "invalid peer certificate: UnknownIssuer" and keep retrying.
-- [ ] For each agent: `HC agent token <name>` prints a new enrolment command (with the new `--ca-sha256`); run it as root on that server, then `sudo systemctl restart halite-agent` (a running agent keeps the old CA in memory until restarted).
+`halite-cicd ca rotate` (story E5-S5). Users, projects, history and the audit log are kept; every agent enrols again. To see the current CA: `HC ca show` (fingerprint and expiry; the CA lasts 10 years).
+- [ ] Take a backup: `HC backup` ([backup-restore.md](backup-restore.md)).
+- [ ] `sudo systemctl stop halite-cicd` (rotation refuses to run while it's serving: "the control plane is running: stop it first …").
+- [ ] `HC ca rotate`. It prints the old and new CA (fingerprint and expiry), moves the old one to `/var/lib/halite-cicd/ca.old-<time>/`, and prints for every unrevoked agent: "On <name>, as root, within 15 minutes: `halite-agent enrol … --ca-sha256 <new>`".
+- [ ] `sudo systemctl start halite-cicd`.
+- [ ] On each server, run its printed command as root. No restart is needed: the agent reads its certificates from disk on every reconnect (tested: connected with the new CA 0.8 s after enrolling). If one doesn't show up within a minute, `sudo systemctl restart halite-agent`. A command that expired: `HC agent token <name>` prints a new one.
 - [ ] Check: `HC agent list` shows every agent enrolled and seen.
-- [ ] Securely delete `ca.old` (it holds the old CA's private key), or keep it only in encrypted backups.
+- [ ] Securely delete `ca.old-<time>/` (it holds the old CA's private key); the encrypted backups keep a copy.
+
+The rotation is recorded in the audit log: `ca.rotate` (old and new fingerprint prefixes) and an `agent.token` per agent with detail "ca rotation".
 
 ## Firewall
 Open the agent port only to your agents' addresses, for IPv4 and IPv6 (decision D3). The layout the production server uses, in `/etc/nftables.conf`:
