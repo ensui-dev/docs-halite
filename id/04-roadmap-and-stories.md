@@ -18,6 +18,8 @@
   *Status (2026-11-28, story E1-S1):* halite-auth and the full halite-ui moved (halite-common PR #2: 6b86f20, fe08e33, b54d1ab; to be tagged `v0.2.0`); halite-cicd switched (`feat/ID-E1-shared-crates`, 65efe5b), pinned to revision `b54d1ab` until the tag. The audit log module hasn't moved yet.
 
 ## E2 Accounts
+**First story (planned): the shared audit log.** A new halite-common crate `halite-audit` (not a copy for Halite ID): `record()` with the folding of repeated refusals, the `Event`, `Outcome` and `Entry` types, `search()` with its `Filter`, `cli_actor()`, and the table schema with its append-only triggers as a SQL constant. Each app keeps its own migration file (sqlx embeds migrations per app), with a test checking that it matches the shared schema. halite-cicd switches to it with no change in behaviour.
+
 Users (login, display name, email: Forgejo needs an email claim), groups, password (Argon2id) and authenticator codes, recovery codes (10 one-time codes, stored hashed), sessions, lockouts (per login and client address, as in Halite CI/CD since its security review), the account pages (moved from Halite CI/CD), admin pages for users and groups, and the append-only audit log.
 
 ## E3 OpenID Connect provider
