@@ -66,4 +66,4 @@ A script that follows this contract needs only `name`, `driver` and `script` (pl
 
 **Planned, not built** (story E2-S7, later): per-project `commands` (the words for rollback and status) and `exit_codes` (e.g. `5 = "busy"`) in the agent config, so a script with different words or codes fits without a wrapper.
 
-The agent refuses a script that isn't an absolute path to an executable regular file, that group or others can modify, or that sits in a directory others can write to without the sticky bit. `env` keys are upper-case letters, digits and `_`; flags look like `--flag`; `timeout` is a whole number with `s`, `m` or `h`. Full field rules: design §2.4.
+The agent refuses a script that isn't an absolute path to an executable regular file, that group or others can modify, or that sits under any directory (at every level up to `/`) that isn't owned by root or the script's owner, or that everyone can write to without the sticky bit (group-writable is allowed; every level checked since E5-S1). `env` keys are upper-case letters, digits and `_`; flags look like `--flag`; `timeout` is a whole number with `s`, `m` or `h`. Full field rules: design §2.4.
