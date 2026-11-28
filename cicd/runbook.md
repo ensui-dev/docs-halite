@@ -63,7 +63,7 @@ The firewall entry has to come first, or the agent can't connect.
 - [ ] `sudo systemctl stop halite-cicd` (rotation refuses to run while it's serving: "the control plane is running: stop it first …").
 - [ ] `HC ca rotate`. It prints the old and new CA (fingerprint and expiry), moves the old one to `/var/lib/halite-cicd/ca.old-<time>/`, and prints for every unrevoked agent: "On <name>, as root, within 15 minutes: `halite-agent enrol … --ca-sha256 <new>`".
 - [ ] `sudo systemctl start halite-cicd`.
-- [ ] On each server, run its printed command as root. No restart is needed: the agent reads its certificates from disk on every reconnect (tested: connected with the new CA 0.8 s after enrolling). If one doesn't show up within a minute, `sudo systemctl restart halite-agent`. A command that expired: `HC agent token <name>` prints a new one.
+- [ ] On each server, run its printed command as root. No restart is needed: the agent reads its certificates from disk on every reconnect (tested: connected with the new CA 0.8 s after enrolling). Expect it within about a minute, since an agent the control plane refused waits up to a minute between attempts. If one doesn't show up, `sudo systemctl restart halite-agent`; this is needed when the agent's journal shows it once failed to save a renewed certificate, because it then keeps that identity in memory and prefers it over the files. A command that expired: `HC agent token <name>` prints a new one.
 - [ ] Check: `HC agent list` shows every agent enrolled and seen.
 - [ ] Securely delete `ca.old-<time>/` (it holds the old CA's private key); the encrypted backups keep a copy.
 
