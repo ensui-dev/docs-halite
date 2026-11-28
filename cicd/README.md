@@ -15,6 +15,7 @@ Self-hosted deployments for Docker Compose projects on VPSes, with pipelines and
 - [Installing the control plane](install-control-plane.md)
 - [Installing the agent on a server](install-agent.md)
 - [Backups and restore](backup-restore.md)
+- [Runbook](runbook.md): upgrades, break-glass deploys, enrolling and revoking servers, lost admin access (draft)
 - [Production deployment](deployments/production.md): the owner's live installation
 - [Security review, first pass](security-review-2026-11-28.md)
 - [Integration: Virtual Clubroom's deploy script](integrations/vclubroom-deploy-script.md)
