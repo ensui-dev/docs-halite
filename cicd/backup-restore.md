@@ -1,6 +1,6 @@
 # Backups and restore (control plane)
 
-Built in story E5-S2 (halite-cicd branch `feat/E5-S2-backups`, a942d25, not yet merged on 2026-11-28). Agents keep no state that needs backing up: their key and certificate can be re-issued by enrolling again, and job results live on the control plane.
+Built in story E5-S2 (halite-cicd branch `feat/E5-S2-backups`, a942d25 and bee7c65, not yet merged on 2026-11-28). Agents keep no state that needs backing up: their key and certificate can be re-issued by enrolling again, and job results live on the control plane.
 
 ## What a backup contains
 `halite-cicd backup` writes a folder named after the time (`<YYYYMMDDTHHMMSSZ>`, with `-002`, `-003`, … for several in the same second) containing:
@@ -9,7 +9,7 @@ Built in story E5-S2 (halite-cicd branch `feat/E5-S2-backups`, a942d25, not yet 
 - `secret.key`: the key that opens stored registry credentials and webhook secrets;
 - `MANIFEST`: the format (`halite-cicd-backup 1`), the program version, when it was made, and a SHA-256 checksum for every file.
 
-Each backup is built in a hidden `.partial` folder and renamed only when complete. Folders are 0700 and files 0600. The newest N backups are kept (default 14). Every backup is recorded in the audit log (`backup.create`).
+Each backup is built in a hidden `.partial` folder and renamed only when complete. Folders are 0700 and files 0600. The newest N backups are kept (default 14). Every backup is recorded in the audit log (`backup.create`), and the command ends with the reminder "Copy it off this server too, encrypted: it holds the CA key and secret.key." (the installer's closing note and the backup unit's comments say the same).
 
 **A backup is as sensitive as the server itself:** with the CA key, anyone could issue agent certificates your control plane accepts, or pose as your control plane to your agents; with `secret.key` they could open the stored registry passwords. Protect every copy accordingly.
 

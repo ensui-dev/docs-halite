@@ -82,7 +82,7 @@ Dependency outside this repo: Virtual Clubroom needs versioned images in a regis
 - **E5-S1 Security review** — walk the threat table, test each mitigation, fix findings.
 - **E5-S2 Backups** — scheduled `VACUUM INTO` + CA copy, restore procedure tested. Must include `secret.key` (since E4-S4), or the sealed registry credentials and webhook secrets are lost.
   *Status (2026-11-28):* built on halite-cicd branch `feat/E5-S2-backups` (a942d25), not yet merged. `backup` and `restore` commands, daily systemd timer, lock against restoring live data. Restore procedure: [backup-restore.md](backup-restore.md). Copying backups off the server is left to the operator (rsync or restic from another machine).
-- **E5-S3 Runbook** — install, enrol, upgrade, break-glass deploy, CA rotation, restore, and firewall setup for the agent port (host nftables rules for IPv4 and IPv6 as the baseline; provider firewalls such as OVH's Edge Network Firewall as an optional layer, after checking their current limits).
+- **E5-S3 Runbook** — links to the existing guides rather than repeating them (install-control-plane.md, install-agent.md, backup-restore.md); covers install, enrol, upgrade, break-glass deploy, CA rotation, restore, and firewall setup for the agent port (host nftables rules for IPv4 and IPv6 as the baseline; provider firewalls such as OVH's Edge Network Firewall as an optional layer, after checking their current limits).
 - **E5-S4 Virtual Clubroom in production** — agent on the production VPS, project defined, first real deploy and rollback.
 
 ## 4.3 First three stories in order
