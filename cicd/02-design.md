@@ -55,6 +55,7 @@ Built in story E1-S2 (halite-cicd branch `feat/E1-S2-protocol`, 2fd0225, updated
 - **Framing:** 4-byte big-endian length (1..=65,536) + payload. Zero-length or larger frames close the connection. The decoder buffers at most two maximum-size frames (header included) and stays failed after its first error.
 - **Encoding:** JSON via serde, messages tagged by a `type` field in snake_case, `deny_unknown_fields` on every message (decision D8). `ping` and `pong` are written as empty structs (`{"type":"ping"}`) because serde doesn't apply `deny_unknown_fields` to unit variants; a test caught it.
 - **Handshake:** the agent sends `hello` with its protocol version; the control plane answers `welcome` if it can speak that version, `refused` with a readable reason otherwise. The current protocol version is 1.
+- **Liveness:** the agent sends `heartbeat` every 15 s; the control plane must send `ping` at least every 20 s, and the agent treats 60 s without any message as a dead connection and reconnects (rule added in E2-S1).
 
 ### Validated types
 Every value is checked when a message is decoded; a message with an invalid value is rejected as a whole. Error messages quote at most 64 characters of the offending input.
@@ -99,19 +100,53 @@ Round-trip and rejection tests for every message, plus four cargo-fuzz targets (
 
 ## 2.4 Agent (halite-agent)
 
-- **Runtime:** tokio current-thread runtime + tokio-rustls (rustls 0.23, ring provider). Single thread keeps memory near the prototype's.
-- **Config** `/etc/halite-agent/config.toml`, root-owned, read-only to the agent:
+Connection, heartbeat and reconnect are built in story E2-S1 (halite-cicd branch `feat/E2-S1-agent-connection`, 878915e, not yet merged on 2026-11-28). Projects and drivers (below) come in E2-S2 and E2-S3a.
+
+- **Runtime:** tokio current-thread runtime + tokio-rustls (rustls 0.23, ring provider): one thread.
+- **Command line:**
+  | Command | Does |
+  |---|---|
+  | `halite-agent --version` | prints the agent, halite-core and protocol versions |
+  | `halite-agent run [--config PATH]` | runs until SIGTERM or Ctrl-C; config defaults to `/etc/halite-agent/config.toml` |
+
+  Exit codes: 0 after SIGTERM/Ctrl-C (the TLS session is closed cleanly with `close_notify`), 1 on configuration or certificate errors, 2 on bad arguments. Logs go to stderr; level from `HALITE_LOG` (`error`, `warn`, `info`, `debug`). Break-glass deploy commands are added in E2-S4.
+- **Config** `/etc/halite-agent/config.toml`, root-owned, read-only to the agent; unknown keys are rejected:
   ```toml
-  server = "halite.example.net:7443"
-  ca = "/etc/halite-agent/ca.pem"            # pins the control plane's CA
-  [[project]]
+  [server]
+  address = "halite.example.net:7443"   # host:port of the control plane's agent listener
+  name = "halite.example.net"           # TLS server name expected on its certificate
+  ca = "/etc/halite-agent/ca.pem"       # the only CA trusted (pins the control plane)
+  cert = "/etc/halite-agent/agent.pem"  # this agent's client certificate
+  key = "/etc/halite-agent/agent.key"   # its private key (0600, owned by the agent user)
+
+  [[project]]                           # E2-S2; for the script driver see 06-script-driver-contract.md
   name = "vclubroom"
-  compose_dir = "/home/deploy/vclubroom"
+  driver = "script"
+  script = "/home/deploy/vclubroom/deploy/deploy.sh"
+  ```
+- **TLS:** TLS 1.3 only; only the configured CA is trusted; the client certificate is always presented.
+- **Timings:**
+  | What | Value |
+  |---|---|
+  | TCP connect + TLS handshake | ≤ 10 s |
+  | `welcome` after `hello` | expected within 10 s |
+  | `heartbeat` (`uptime_s`, `load_milli`) | every 15 s |
+  | silence treated as a dead connection | 60 s without any message from the control plane (which must `ping` at least every 20 s, design §2.3) |
+  `refused`, or a protocol version the control plane can't speak, ends the session.
+- **Reconnect:** exponential backoff from 1 s to 60 s with "equal jitter" (each wait is between half and all of the current step); the backoff resets once a connection has stayed up for 60 s; after `refused` the agent waits the maximum (60 s) before trying again.
+- **Until the drivers exist** (E2-S3a), `deploy` and `rollback` are answered with `job_result` outcome `rejected`, and `status` with `status_error`, both with the message "this agent version can't do that yet".
+- **Measured** (release build, against an independent Python mutual-TLS server, median of 5 runs): `hello` sent 4.3 ms after start (budget < 50 ms); idle private memory 2.1 MB (budget ≤ 4 MB), unchanged after 2,000 pings; 1 thread; binary 2.0 MB (budget ≤ 5 MB). This is a regular glibc build; the static musl builds the requirements ask for come in E2-S6.
+- **Compose driver config** (later, for projects without their own script) would add fields such as:
+  ```toml
+  [[project]]
+  name = "example"
+  driver = "compose"
+  compose_dir = "/srv/example"
   compose_files = ["compose.yaml", "compose.prod.yaml"]
-  images = ["ghcr.io/42-unix-club/vclubroom-backend", "ghcr.io/42-unix-club/vclubroom-proxy"]
-  rolling = ["backend", "proxy"]          # restarted one at a time, in this order
-  health = { backend = "http://127.0.0.1:8080/actuator/health" }
-  pre_deploy = "/home/deploy/vclubroom/scripts/backup.sh"
+  images = ["registry.example.net/example-backend"]
+  rolling = ["backend"]                 # restarted one at a time, in this order
+  health = { backend = "http://127.0.0.1:8080/health" }
+  pre_deploy = "/srv/example/scripts/backup.sh"
   ```
 - **Drivers.** Each project in the agent's config names a driver:
   - **`script`** (v0.1, first): the project ships its own deploy script and the agent calls it with a fixed argument list (`<script> <version> [--major] --by <login>`, `rollback --by <login>`, `status --json`), streams its output lines as `JobLog`, and maps exit codes to outcomes (0 succeeded, 1 failed, 2 rejected, 3 busy, 4 broken: failed and not restored, alert). The script owns pulling, rolling restarts, health checks, automatic revert and its own state; the agent reads state through `status --json`. Each project's config also lists the environment variables the script gets (e.g. `HOME`), since everything else is cleared. The contract is Halite's own, generic and remappable per project: [06-script-driver-contract.md](06-script-driver-contract.md); Virtual Clubroom's script is its first implementation ([integrations/vclubroom-deploy-script.md](integrations/vclubroom-deploy-script.md)).
