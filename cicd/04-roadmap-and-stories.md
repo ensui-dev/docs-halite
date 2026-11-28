@@ -56,6 +56,7 @@ Dependency outside this repo: Virtual Clubroom needs versioned images in a regis
 - **E3-S4 Accounts** — admin bootstrap CLI, Argon2id passwords, mandatory TOTP enrolment, sessions (tower-sessions + SQLite), CSRF, roles, rate limiting. Built as the `halite-auth` crate in halite-common, because Halite ID (phase 2) will reuse the same account code and add OpenID Connect on top; when ID ships, halite-cicd switches to signing in through it and keeps one local admin account for break-glass access.
   *Status (2026-11-28):* built on halite-cicd branch `feat/E3-S4-accounts` (c9e1dbd, a37bb38), not yet merged. halite-auth was placed in halite-cicd's workspace for now (moves to halite-common when Halite ID starts). Users are managed from the command line (`halite-cicd user add | reset | disable | list`) with a one-hour setup link; two-step sign-in; no QR code on the setup page yet. See design §2.5 and security model T7, T9.
 - **E3-S5 Audit log** — insert-only table with triggers, recording from all of the above.
+- **E3-S6 Control-plane packaging** (added 2026-11-28; to be built after E3-S5) — static build and release, hardened systemd unit with `Environment=MALLOC_MMAP_THRESHOLD_=1048576` (keeps memory near 8.5 MB after password hashing instead of 28 MB, design §2.7) and `StateDirectory` for `data_dir`, install script that bootstraps the first admin with `halite-cicd user add`, and a firewall note for the agent port (decision D3).
 
 ### E4 Dashboard
 - **E4-S1 Layout and components** — Maud layout and component set, CSS tokens and dark mode, `hx-boost` navigation with the `HxRequest` extractor, htmx config hardening, CSP.
@@ -72,7 +73,6 @@ Dependency outside this repo: Virtual Clubroom needs versioned images in a regis
 - **E5-S1 Security review** — walk the threat table, test each mitigation, fix findings.
 - **E5-S2 Backups** — scheduled `VACUUM INTO` + CA copy, restore procedure tested.
 - **E5-S3 Runbook** — install, enrol, upgrade, break-glass deploy, CA rotation, restore, and firewall setup for the agent port (host nftables rules for IPv4 and IPv6 as the baseline; provider firewalls such as OVH's Edge Network Firewall as an optional layer, after checking their current limits).
-- *Gap (2026-11-28):* no story packages the control plane itself (systemd unit, install, upgrades), as E2-S6 did for the agent. Known requirement for it: the unit must set `MALLOC_MMAP_THRESHOLD_=1048576` (design §2.7). To be scheduled.
 - **E5-S4 Virtual Clubroom in production** — agent on the production VPS, project defined, first real deploy and rollback.
 
 ## 4.3 First three stories in order
