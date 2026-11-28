@@ -2,6 +2,9 @@
 
 Single sign-on for the Halite suite. **Not started**: decisions made on 2026-11-28; requirements and design will be written here as it's built (phase 2, next after Halite CI/CD).
 
+## Documents
+- [Roadmap and stories](04-roadmap-and-stories.md) (draft)
+
 ## Decided so far ([../suite/decisions.md](../suite/decisions.md))
 - **Scope v1 (D15):** sign-in for the Halite apps and for Forgejo (through Forgejo's built-in OpenID Connect support). Not yet a general provider for any app.
 - **Hosting (D16):** the same OVH VPS as the CI/CD control plane, as its own service and system user, published as `halite-id.ensui.dev` through the same Cloudflare Tunnel; its own SQLite database, backed up like halite-cicd.

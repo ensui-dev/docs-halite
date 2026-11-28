@@ -1,0 +1,37 @@
+# Halite ID: roadmap and stories
+
+**Draft, 2026-11-28:** proposed by the developer, not yet confirmed story by story with the owner. Scope, hosting and factors follow suite decisions D15–D18 ([../suite/decisions.md](../suite/decisions.md)). Story IDs follow `E<epic>-S<story>`, per app.
+
+| Epic | Goal |
+|---|---|
+| **E1 Foundation** | the `halite-id` repository, and the shared code moved out of halite-cicd into halite-common |
+| **E2 Accounts** | users, groups, passwords and authenticator codes, recovery codes, sessions, account and admin pages, audit |
+| **E3 OpenID Connect provider** | the endpoints, tokens and client registration Halite apps and Forgejo sign in with |
+| **E4 Passkeys** | WebAuthn as a second factor |
+| **E5 Integrations** | Halite CI/CD and Forgejo signing in through Halite ID; production deployment |
+| **E6 Hardening** | security review, backups, runbook |
+
+## E1 Foundation
+- **Repository `halite-id`:** Rust 1.100.1, edition 2024, and the same lints, cargo-deny rules and CI as halite-cicd. (Started 2026-11-28.)
+- **Move the shared code into halite-common:** halite-auth (passwords, TOTP, tokens, lockout), the audit log module, and the UI kit (components, assets, streaming) from halite-cicd become halite-common crates, as suite decision D10's note foresaw. Tag a halite-common release; halite-cicd switches to it with no change in behaviour.
+
+## E2 Accounts
+Users (login, display name, email: Forgejo needs an email claim), groups, password (Argon2id) and authenticator codes, recovery codes (10 one-time codes, stored hashed), sessions, lockouts (per login and client address, as in Halite CI/CD since its security review), the account pages (moved from Halite CI/CD), admin pages for users and groups, and the append-only audit log.
+
+## E3 OpenID Connect provider
+- **Endpoints:** `/.well-known/openid-configuration`; JWKS with ES256 signing keys and rotation (old keys kept for verification); the authorization code flow with PKCE (S256, required for public clients); the token endpoint (`client_secret_basic` for confidential clients such as Forgejo, PKCE for public clients such as the Halite app); rotating refresh tokens; userinfo; RP-initiated logout.
+- **ID token claims:** `sub` (a stable identifier), `preferred_username`, `name`, `email`, `email_verified`, `groups`.
+- **Clients** are registered from the command line; first-party clients skip the consent screen.
+- All Halite web conventions apply (CSP, CSRF tokens, Origin check).
+
+## E4 Passkeys
+WebAuthn as a second factor (with the webauthn-rs crate), registered and managed on the account page. Passwordless sign-in: to be decided later.
+
+## E5 Integrations
+- An OpenID Connect client in halite-common (in halite-auth).
+- Halite CI/CD: "Sign in with Halite ID", keeping **one** local admin sign-in (decision D17), and Halite ID groups mapped to CI/CD roles in its config.
+- Forgejo configured as an OpenID Connect client (an authentication source).
+- Production on the OVH VPS (decision D16): its own systemd unit and user, the `halite-id.ensui.dev` tunnel route, the backup timer.
+
+## E6 Hardening
+A security review against a threat table of its own, backups, a runbook.
