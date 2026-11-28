@@ -10,4 +10,4 @@ Rust crates every Halite app uses. Code: the halite-common repository; apps depe
 | **halite-audit** | the append-only audit log: `record()` with folding of repeated refusals, `Event`/`Outcome`/`Entry`, `search()` and `Filter`, `cli_actor()`, and the table schema with its triggers as a SQL constant (each app keeps its own migration, tested against it) | built in Halite ID's first E2 story (PR #3, merged); used by Halite ID; halite-cicd hasn't switched to it yet |
 | **halite-events** | signed event format shared between apps | planned |
 
-`v0.1.0` (PR #1, 429df9e) has halite-core and the first halite-ui skeleton. PR #2 (halite-auth and the full halite-ui) and PR #3 (halite-audit) are merged. The `v0.2.0` tag is still to be created by the owner; until then the apps pin a revision of `main`.
+`v0.1.0` (PR #1, 429df9e) has halite-core and the first halite-ui skeleton. PR #2 (halite-auth and the full halite-ui) and PR #3 (halite-audit) are merged and released as **`v0.2.0`** (tagged on abd47b5, 2026-11-28).
