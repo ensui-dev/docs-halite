@@ -5,7 +5,7 @@ The owner's live installation. Specific to this deployment; the general procedur
 | | |
 |---|---|
 | Server | OVH VPS-1 (decision D4), Debian 13, x86-64 |
-| Build | static binaries built locally from halite-cicd `bee7c65` (the branches aren't on GitHub yet); to be replaced by CI release builds |
+| Build | static binaries built locally from halite-cicd `22ae1a6` (the branches aren't on GitHub yet); to be replaced by CI release builds |
 | Dashboard | `https://halite-cicd.ensui.dev`, through a Cloudflare Tunnel: `cloudflared` runs as a service; the route is a "Published application" to `http://127.0.0.1:8080`; Cloudflare created the CNAME to `<id>.cfargotunnel.com` |
 | Cloudflare Access | **not used** (see below) |
 | Agent port | `halite-agents.ensui.dev:7443`; A and AAAA records set to DNS only (Cloudflare's proxy can't carry the mutual-TLS connection); `[agents] listen = "[::]:7443"` (IPv4 and IPv6) |
@@ -18,8 +18,8 @@ The owner's live installation. Specific to this deployment; the general procedur
 **No Cloudflare Access in front of the dashboard (difference from the design):** Access would also block the registry webhooks at `/hooks/`, and the dashboard has its own sign-in (password plus authenticator code, lockouts, the same message for every failure; security model T9). The sign-in page is therefore reachable from the internet. Open decision D14 ([../05-decisions.md](../05-decisions.md)): keep it this way, or add an Access application on the dashboard's hostname with a Bypass policy for the path `/hooks/*`, which keeps registry webhooks working.
 
 **Found during setup:**
-- the installer warned falsely about missing CA certificates on Debian (fixed in halite-cicd `b3e8ef9`);
-- the first real setup form was refused ("this request didn't come from the dashboard"): `Referrer-Policy: no-referrer` made browsers send `Origin: null`, which the exact Origin check refused; tests had set Origin directly. Fixed and deployed in `a612aae` (Referrer-Policy `same-origin`; `null`/missing Origin accepted only with `Sec-Fetch-Site: same-origin`), verified through the tunnel. The first admin setup link was replaced with `user reset` after being exposed.
+- the installer warned falsely about missing CA certificates on Debian (fixed in halite-cicd `50ae64f`);
+- the first real setup form was refused ("this request didn't come from the dashboard"): `Referrer-Policy: no-referrer` made browsers send `Origin: null`, which the exact Origin check refused; tests had set Origin directly. Fixed and deployed in `90fca91` (Referrer-Policy `same-origin`; `null`/missing Origin accepted only with `Sec-Fetch-Site: same-origin`), verified through the tunnel. The first admin setup link was replaced with `user reset` after being exposed.
 
 ## Agent: Virtual Clubroom's server (2026-11-28)
 | | |
@@ -28,7 +28,7 @@ The owner's live installation. Specific to this deployment; the general procedur
 | Install | `install.sh --user deploy`, then enrolled as `vclubroom-prod` (the enrolment command was passed machine to machine, the token never printed) |
 | Project | `name = "vclubroom"`, `driver = "script"`, `script = "/home/deploy/vclubroom/deploy/deploy.sh"`, `env = { HOME = … }`, `major_flag = "--major"`, `timeout = "20m"` |
 | Connection | over IPv6, allowed by the control plane's `/64` firewall set; agent memory 2.8 MB RSS |
-| Fixes found | the agent unit's umask changed to 0022 (`647ee7d`, security model §3.4); `deploy.sh` had mode 775 from the deploy user's umask and was set to 755 (install-agent.md) |
+| Fixes found | the agent unit's umask changed to 0022 (`48e7397`, security model §3.4); `deploy.sh` had mode 775 from the deploy user's umask and was set to 755 (install-agent.md) |
 
 ## Incident: production clone fast-forwarded (2026-11-28)
 While setting up the agent, `deploy.sh status --json` was run on the Hetzner server without first reading that server's copy of the script. It was still the version from before the script contract, which treats any argument as a git ref: it fetched and fast-forwarded the production clone from `44e7471` to `6b17643`. Nothing was rebuilt or restarted. Lesson for the runbook (E5-S3): read the server's copy of a script before running it, since it may not be the version in the repository.

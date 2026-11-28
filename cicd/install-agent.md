@@ -1,6 +1,6 @@
 # Installing the agent on a server
 
-How to put `halite-agent` on an application server and connect it to the control plane. Matches halite-cicd's README and `packaging/` on branch `feat/E2-S5-enrolment` (f0c2e79), not yet merged on 2026-11-28. The full operations runbook (upgrades, certificate authority rotation, restore, firewall) comes in story E5-S3.
+How to put `halite-agent` on an application server and connect it to the control plane. Matches halite-cicd's README and `packaging/` on branch `feat/E2-S5-enrolment` (f07bc3c), not yet merged on 2026-11-28. The full operations runbook (upgrades, certificate authority rotation, restore, firewall) comes in story E5-S3.
 
 ## Before you start
 - A running control plane ([install it first](install-control-plane.md)) with its `[agents]` listener reachable from the server, on a port open only to your servers' addresses (decision D3).
