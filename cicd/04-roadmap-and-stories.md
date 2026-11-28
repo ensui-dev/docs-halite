@@ -58,6 +58,7 @@ Dependency outside this repo: Virtual Clubroom needs versioned images in a regis
 - **E3-S5 Audit log** — insert-only table with triggers, recording from all of the above.
   *Status (2026-11-28):* built on halite-cicd branch `feat/E3-S5-audit` (c2b3e2e), not yet merged. Records sign-ins, sign-outs, account setup, user and agent commands, enrolment, renewal, refused connections, and job start and finish; read with `halite-cicd audit`. See design §2.5 and security model T13.
 - **E3-S6 Control-plane packaging** (added 2026-11-28; to be built after E3-S5) — static build and release, hardened systemd unit with `Environment=MALLOC_MMAP_THRESHOLD_=1048576` (keeps memory near 8.5 MB after password hashing instead of 28 MB, design §2.7) and `StateDirectory` for `data_dir`, install script that bootstraps the first admin with `halite-cicd user add`, and a firewall note for the agent port (decision D3).
+  *Status (2026-11-28):* built on halite-cicd branch `feat/E3-S6-control-plane-packaging` (8de6f34), not yet merged. Strict systemd sandbox; installer with `--admin` bootstrap; one release workflow for both binaries. See design §2.7, security model §3.4, [install-control-plane.md](install-control-plane.md).
 
 ### E4 Dashboard
 - **E4-S1 Layout and components** — Maud layout and component set, CSS tokens and dark mode, `hx-boost` navigation with the `HxRequest` extractor, htmx config hardening, CSP.

@@ -3,14 +3,14 @@
 How to put `halite-agent` on an application server and connect it to the control plane. Matches halite-cicd's README and `packaging/` on branch `feat/E2-S5-enrolment` (f0c2e79), not yet merged on 2026-11-28. The full operations runbook (upgrades, certificate authority rotation, restore, firewall) comes in story E5-S3.
 
 ## Before you start
-- A running control plane (`halite-cicd serve`) with its `[agents]` listener reachable from the server, on a port open only to your servers' addresses (decision D3).
+- A running control plane ([install it first](install-control-plane.md)) with its `[agents]` listener reachable from the server, on a port open only to your servers' addresses (decision D3).
 - Root access on the server, and the name of the account that owns the projects' checkouts and deploy scripts (for example `deploy`).
 
 ## 1. On the control plane: register the server
 ```sh
-halite-cicd agent add <name>
+sudo -u halite-cicd halite-cicd agent add <name> --config /etc/halite-cicd/config.toml
 ```
-It prints the exact enrolment command to run on the server, valid for 15 minutes and usable once. If it expires, `halite-cicd agent token <name>` prints a new one.
+It prints the exact enrolment command to run on the server, valid for 15 minutes and usable once. If it expires, `halite-cicd agent token <name>` (also as the service user) prints a new one.
 
 ## 2. On the server: install
 Each release (tag `vX.Y.Z`) has static Linux builds for x86-64 and arm64.
