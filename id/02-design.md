@@ -112,7 +112,7 @@ Built on halite-id branch `feat/E4-passkeys` (696ee84, ca515c3; 65 tests), not y
 
 **Browser side:** `assets/hl-passkey.js`, served by Halite ID as `/static/hl-passkey-<hash>.js`, so the CSP doesn't change.
 
-**Tested:** a software P-256 authenticator end to end in the test suite, and in headless Chromium with a virtual CTAP2 authenticator (DevTools protocol): registered from the account page, then used at the code step.
+**Tested:** a software P-256 authenticator end to end in the test suite, and in headless Chromium with a virtual CTAP2 authenticator (DevTools protocol): registered from the account page, then used at the code step. **Fuzzed** (e4572aa): the CBOR reader, registration and assertion parsing, and JOSE decoding, in a separate cargo-fuzz workspace on `nightly-2026-11-20`, 30 s per target in CI on every pull request and 10 minutes weekly.
 
 ## Command line
 Run as the owner of the data directory; every change is recorded in the audit log.
