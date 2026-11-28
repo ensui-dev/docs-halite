@@ -1,6 +1,6 @@
 # Installing the control plane
 
-How to set up `halite-cicd` on its own server (decision D4: a small VPS). Matches halite-cicd's README and `packaging/` on branch `feat/E3-S6-control-plane-packaging` (8de6f34), not yet merged on 2026-11-28. The full operations runbook comes in story E5-S3.
+How to set up `halite-cicd` on its own server (decision D4: a small VPS). Matches halite-cicd's README and `packaging/` on branch `feat/E3-S6-control-plane-packaging` (8de6f34, README order fixed in 1692fcd), not yet merged on 2026-11-28. The full operations runbook comes in story E5-S3.
 
 ## Before you start
 - A server with systemd, and root access.
@@ -12,7 +12,9 @@ From the release's `halite-cicd-vX.Y.Z-linux-<arch>.tar.gz` (static builds for x
 tar -xzf halite-cicd-vX.Y.Z-linux-x86_64.tar.gz && cd halite-cicd-vX.Y.Z-linux-x86_64
 sudo ./install-cicd.sh --no-start
 ```
-The installer creates the system user `halite-cicd`, installs `/usr/local/bin/halite-cicd` and the systemd unit, creates `/var/lib/halite-cicd` (0700, the service user's) and `/etc/halite-cicd` (0750, root and the `halite-cicd` group), and writes `/etc/halite-cicd/config.toml` (0640) from the example if there isn't one.
+The installer creates the system user `halite-cicd`, installs `/usr/local/bin/halite-cicd` and the systemd unit, creates `/var/lib/halite-cicd` (0700, the service user's) and `/etc/halite-cicd` (0750, root and the `halite-cicd` group), and writes `/etc/halite-cicd/config.toml` (0640) from the example if there isn't one. It checks the configuration and enables the service but doesn't start it.
+
+**Use `--no-start` on the first install.** Without it, the service would start with the example values before you've set your own.
 
 ## 2. Configure
 ```sh
