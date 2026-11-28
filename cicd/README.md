@@ -1,0 +1,16 @@
+# Halite CI/CD
+
+Self-hosted deployments for Docker Compose projects on VPSes, with pipelines and runners (CI) to follow. Code: the halite-cicd repository.
+
+- **halite-agent** runs on each application server. It connects *out* to the control plane over mutual TLS, accepts only a fixed set of commands (deploy a version, roll back, status) for the projects in its local config, and deploys with health checks and automatic revert.
+- **halite-cicd** is the control plane: one Rust binary with the web dashboard (axum + Maud + htmx), the agent listener, an internal CA for agent certificates, and a SQLite database.
+
+## Documents
+1. [Requirements](01-requirements.md)
+2. [Design](02-design.md)
+3. [Security model](03-security-model.md)
+4. [Roadmap and stories](04-roadmap-and-stories.md)
+5. [Decisions](05-decisions.md) (suite-wide ones: [../suite/decisions.md](../suite/decisions.md))
+6. [Script driver contract](06-script-driver-contract.md): what a project's deploy script must do to be driven by Halite
+- [Integration: Virtual Clubroom's deploy script](integrations/vclubroom-deploy-script.md)
+- [Language benchmark: C vs Rust vs Go](benchmark/language-comparison.md): why it's written in Rust
