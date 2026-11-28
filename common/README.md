@@ -4,10 +4,10 @@ Rust crates every Halite app uses. Code: the halite-common repository; apps depe
 
 | Crate | Purpose | Status |
 |---|---|---|
-| **halite-core** | config, logging, health checks, database helpers, error pages; the shared `/healthz` report (`About`, `Health`, `Check`, `Status`: overall status is the worst check) | started in E1-S1: `About` and the health report |
-| **halite-ui** | Maud components, CSS design tokens, layout, `suspense()` streaming, htmx setup and hardening | started in E1-S1: page layout skeleton (text always escaped). The dashboard's real components (E4-S1) live **for now in halite-cicd's `ui` module** and move here when a second app needs them |
-| **halite-auth** | security primitives for accounts: password hashing and rules, TOTP, tokens, lockout; later OpenID Connect client for Halite ID | built in Halite CI/CD story E3-S4, **for now inside halite-cicd's workspace** (`crates/halite-auth`); moves here when Halite ID starts |
-| **halite-audit** | insert-only audit log | planned |
+| **halite-core** | config, logging, health checks, database helpers, error pages; the shared `/healthz` report (`About`, `Health`, `Check`, `Status`: overall status is the worst check) | started in E1-S1 (v0.1.0): `About` and the health report |
+| **halite-auth** | security primitives for accounts: password hashing and rules (Argon2id), TOTP, tokens, lockout; later an OpenID Connect client for Halite ID | moved here unchanged from halite-cicd (Halite ID story E1-S1) |
+| **halite-ui** | the shared web interface: assets (CSS, vendored htmx and its extensions, `hl-fill.js`, `hl-nav.js`); streamed holes (`stream`); components (badge, card, table, empty, ago, skeleton, hole, QR code, icons); page frames `public_page(app, …)` and `app_page(&Shell, …)`, where `Shell` carries the app name, navigation and admin navigation entries, login, role, account link and CSRF token; and `web`: `harden()` (64 KiB body limit, 30 s timeout, panics caught, CSP and the other security headers, HSTS over https), `same_origin()` (the `Sec-Fetch-Site` rule), `asset_routes()`, `origin_of()` | moved here from halite-cicd and generalised for several apps (Halite ID story E1-S1) |
+| **halite-audit** | insert-only audit log | planned; the audit log module is still inside halite-cicd |
 | **halite-events** | signed event format shared between apps | planned |
 
-"Started in E1-S1" is released as halite-common `v0.1.0` (merged in PR #1, commit 429df9e, 2026-11-28).
+`v0.1.0` (PR #1, 429df9e) has halite-core and the first halite-ui skeleton. The move of halite-auth and the full halite-ui is halite-common PR #2 (6b86f20, fe08e33, b54d1ab), not yet merged on 2026-11-28; it will be tagged `v0.2.0`. Until then halite-cicd pins revision `b54d1ab`.

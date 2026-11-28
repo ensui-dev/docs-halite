@@ -1,6 +1,6 @@
 # Halite ID
 
-Single sign-on for the Halite suite. **Not started**: decisions made on 2026-11-28; requirements and design will be written here as it's built (phase 2, next after Halite CI/CD).
+Single sign-on for the Halite suite. **In progress** (phase 2): epic E1 (foundation) built on 2026-11-28; requirements and design will be written here as it's built.
 
 ## Documents
 - [Roadmap and stories](04-roadmap-and-stories.md) (draft)

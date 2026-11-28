@@ -12,8 +12,10 @@
 | **E6 Hardening** | security review, backups, runbook |
 
 ## E1 Foundation
-- **Repository `halite-id`:** Rust 1.100.1, edition 2024, and the same lints, cargo-deny rules and CI as halite-cicd. (Started 2026-11-28.)
+- **Repository `halite-id`:** Rust 1.100.1, edition 2024, and the same lints, cargo-deny rules and CI as halite-cicd.
+  *Status (2026-11-28, story E1-S2):* built locally (`main` a135d8b; not on GitHub yet). Config in `/etc/halite-id/config.toml` by default: `data_dir` (default `/var/lib/halite-id`); `[web]` `listen`, `public_url` (also the OpenID Connect issuer; https, or `http://localhost`; no trailing slash) and `client_ip_header`; unknown keys refused. SQLite in `<data_dir>/halite.db` with the same file modes as halite-cicd. Server with halite-ui's hardening, a placeholder home page and `/healthz`; command line `--version`, `check`, `serve`; CI with fmt, clippy, tests and cargo-deny.
 - **Move the shared code into halite-common:** halite-auth (passwords, TOTP, tokens, lockout), the audit log module, and the UI kit (components, assets, streaming) from halite-cicd become halite-common crates, as suite decision D10's note foresaw. Tag a halite-common release; halite-cicd switches to it with no change in behaviour.
+  *Status (2026-11-28, story E1-S1):* halite-auth and the full halite-ui moved (halite-common PR #2: 6b86f20, fe08e33, b54d1ab; to be tagged `v0.2.0`); halite-cicd switched (`feat/ID-E1-shared-crates`, 65efe5b), pinned to revision `b54d1ab` until the tag. The audit log module hasn't moved yet.
 
 ## E2 Accounts
 Users (login, display name, email: Forgejo needs an email claim), groups, password (Argon2id) and authenticator codes, recovery codes (10 one-time codes, stored hashed), sessions, lockouts (per login and client address, as in Halite CI/CD since its security review), the account pages (moved from Halite CI/CD), admin pages for users and groups, and the append-only audit log.
