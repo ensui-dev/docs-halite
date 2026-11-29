@@ -27,6 +27,10 @@ Decisions that apply to every Halite app. Numbers are shared with the per-app de
 | D25 | **Forgejo (`tickets.ensui.dev`) signs in through Halite ID for the team only:** a "Sign in with Halite ID" button; existing accounts linked by login, never by email; only people with a role for the Forgejo app get in through it, others keep their Forgejo passwords. Applying this to production needs the owner's OK at that point | owner's decision on 2026-11-28, relayed by halite-dev |
 | D27 | **Adding a passkey in Halite ID asks for the current password and a code**, like changing the password and making new recovery codes (security review finding 6) | owner's decision on 2026-11-29, relayed by halite-dev; built (halite-id PR #9) |
 | D28 | **The Halite app's UI stack is Slint.** Android accessibility comes from upstream Slint's open AccessKit series; the app pins that branch until a Slint release ships it. iOS VoiceOver (wiring `accesskit_ios` into Slint) is a later upstream contribution from this project | owner's decision on 2026-11-29, relayed by halite-app-dev; chosen after the phase 0 comparison ([../app/phase0-prototypes.md](../app/phase0-prototypes.md)). Licence: Slint's royalty-free licence requires showing its `AboutSlint` badge in the app (as the prototype does; confirm the terms before release) |
+| D29 | **Halite app unlock:** biometrics **or** the device PIN/pattern (`BIOMETRIC_STRONG` or `DEVICE_CREDENTIAL`) | owner's decision on 2026-11-29, relayed by halite-app-dev |
+| D30 | **Enrolling new biometrics invalidates the vault key** (`setInvalidatedByBiometricEnrollment`); so setting up the app requires creating the encrypted backup, and recovery is a restore from it | owner's decision on 2026-11-29, relayed by halite-app-dev |
+| D31 | **The Halite app locks 1 minute after you leave it** (configurable later) | owner's decision on 2026-11-29, relayed by halite-app-dev |
+| D32 | **Minimum Android version: API 28 (Android 9)**, for `BiometricPrompt` | owner's decision on 2026-11-29, relayed by halite-app-dev |
 
 ## Open
 | # | Question | Notes |
