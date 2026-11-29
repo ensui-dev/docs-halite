@@ -1,6 +1,6 @@
 # Security review, first pass (2026-11-28)
 
-Story E5-S1. Done by the developer on halite-cicd branch `feat/E5-S1-security-review` (on top of E4-S8), walking threats T1–T16 of the [security model](03-security-model.md) against the code and both production servers. Recorded here as reported; fixes checked against the commits by the documentation session.
+Story E5-S1. Done by the developer in halite-cicd PR #26, walking threats T1–T16 of the [security model](03-security-model.md) against the code and both production servers. Recorded here as reported; fixes checked against the commits by the documentation session.
 
 ## Checked on the live servers
 | Threat | Checked | Result |

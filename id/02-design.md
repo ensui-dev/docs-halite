@@ -26,7 +26,7 @@ SQLite in `<data_dir>/halite.db`, with the same settings and file modes as halit
 - `0010_passkeys`: `passkeys` (unique credential ID, algorithm, public key, sign counter, name, created and last used) and `webauthn_challenges` (per session and purpose, 32 bytes, 5 minutes, usable once).
 
 ## Accounts (E2-S2, E2-S3)
-Built on halite-id branch `feat/E2-accounts` (merged in halite-id PR #1; 30 tests).
+Merged in halite-id PR #1 (30 tests).
 - **Users:** login (`a-z`, `0-9`, `-`, 1–39 characters; becomes the `preferred_username` claim), display name (1–100 characters, no control characters), email (unique, compared case-insensitively, basic validation), role.
 - **Roles:** `admin` manages Halite ID itself; `member` can only sign in. What someone may do in each app comes from their **groups**, which each app maps to its own roles.
 - **Groups:** name (`a-z`, `0-9`, `-`, 1–39; sent to apps as is) and a description. Removing a group removes its memberships. A user's group names will become the `groups` claim.
@@ -59,7 +59,7 @@ The home page greets the signed-in user; signed-out visitors are sent to `/login
 - **Groups** (`/groups`, admins): the list with member counts and an add form (name and "What it's for"); each group's page (`/groups/<name>`) with "Add a member" (choosing among enabled users who aren't members), "Remove from group" and "Remove this group" (with a confirmation). Audited `group.add`, `group.join`, `group.leave`, `group.remove`.
 
 ## OpenID Connect provider (E3)
-Built on halite-id branch `feat/E3-oidc` (merged in halite-id PR #2; 56 tests, including an ID token verified against the published JWKS).
+Merged in halite-id PR #2 (56 tests, including an ID token verified against the published JWKS).
 
 ### Keys and discovery (E3-S1)
 - ES256 signing keys (ring); the key ID is the RFC 7638 thumbprint. Private keys are sealed with `<data_dir>/secret.key` (ChaCha20-Poly1305), as in Halite CI/CD. The first key is created on first use.
@@ -101,7 +101,7 @@ Built on halite-id branch `feat/E3-oidc` (merged in halite-id PR #2; 56 tests, i
 - **Base64url decoding is canonical:** leftover bits must be zero and a lone final symbol is rejected, so a token has exactly one valid spelling (tests found that changing the last signature character didn't change the decoded bytes).
 
 ## Passkeys and security keys (E4)
-Built on halite-id branch `feat/E4-passkeys` (merged in halite-id PR #3; 65 tests). A second factor, used instead of an authenticator code; passwordless sign-in is not built (to decide later).
+Merged in halite-id PR #3 (65 tests). A second factor, used instead of an authenticator code; passwordless sign-in is not built (to decide later).
 
 **Own WebAuthn verification (difference from the roadmap):** the planned webauthn-rs crate needs OpenSSL, which conflicts with the suite's pure-Rust static builds (ring and rustls only), so Halite ID verifies WebAuthn itself on ring:
 - `cbor.rs`: a minimal, bounded CBOR reader (definite lengths only, nesting at most 8, every length checked).
