@@ -48,3 +48,5 @@ Decisions D24 (app access) and D25 (Forgejo) apply.
 
 ## E6 Hardening
 A security review against a threat table of its own, backups, a runbook.
+
+*Status (2026-11-29):* first review pass done ([security-review-2026-11-29.md](security-review-2026-11-29.md)): four findings fixed, two open; later passes listed there. Backups are built (E5-S6).

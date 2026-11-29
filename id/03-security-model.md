@@ -17,7 +17,7 @@ The systemd unit uses Halite CI/CD's strict sandbox (strict file-system protecti
 
 ## Protections in the OpenID Connect flow (E3)
 - Exact redirect-URI matching, and no redirects for unknown clients or mismatched URIs (no open redirects).
-- PKCE with S256, required for public clients; codes bound to client, redirect URI, scopes, nonce and challenge; `iss` in the response (RFC 9207) against mix-up attacks.
+- PKCE with S256, required for public clients; a verifier without a challenge is refused (no downgrade, E6); codes bound to client, redirect URI, scopes, nonce and challenge; `iss` in the response (RFC 9207) against mix-up attacks.
 - Code and refresh-token reuse revokes everything issued from that sign-in.
 - Disabled users can't refresh; their access tokens stop working within 10 minutes.
 - App access (E5-S1): an app that declares roles only admits people holding one; roles that need approval stay closed until an admin approves; losing every granting group removes the role at the next refresh.
@@ -26,6 +26,9 @@ The systemd unit uses Halite CI/CD's strict sandbox (strict file-system protecti
 ## Differences from Halite CI/CD, and why
 - **Session cookie `SameSite=Lax`** instead of `Strict`: single sign-on needs the cookie to be sent when an app sends someone to Halite ID. Cross-site form posts are still refused by the Origin check and CSRF tokens.
 - **`/token` and `/userinfo` skip the Origin check**: they're called by apps' servers, not browsers, and are authenticated by client credentials or tokens instead.
+
+## Reviews
+- [First pass, 2026-11-29](security-review-2026-11-29.md): the OpenID Connect flow and Halite CI/CD's sign-in; four findings fixed (a PKCE downgrade and an open redirect among them), two open (PKCE for confidential clients; re-authentication for adding passkeys), one accepted (fast hashing of recovery codes); a second pass found no new holes.
 
 ## Issues and constraints
 - **Own WebAuthn and CBOR code (E4):** WebAuthn is verified by Halite ID's own code on ring instead of a library (webauthn-rs needs OpenSSL), including a hand-written CBOR reader for data that comes straight from the browser. *Fuzzing added (2026-11-28, halite-id PR #3):* four cargo-fuzz targets (CBOR reader; WebAuthn registration; WebAuthn assertion against ES256 and EdDSA keys; JOSE: canonical base64url, key IDs and ES256 verification, covering the logout `id_token_hint`), run in CI for 30 s each on every pull request and push and 10 minutes weekly (Mondays 04:30 UTC), with crashing inputs kept as artifacts; 546,577 local runs without a crash. Still to come: an explicit look at these parsers in the E6 security review. Attestation isn't evaluated (any authenticator is accepted), the usual choice for personal use.
