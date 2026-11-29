@@ -12,10 +12,9 @@ Halite CI/CD's own decisions. Suite-wide ones (D3a personal project, D5 licence,
 | D4 | The control plane runs on its **own OVH VPS-1** (2 vCores, 4 GB; €4.69/month with VAT), separate from the Forgejo VPS and its CI runners | removes threat T6 (CI runners next to control-plane secrets) entirely |
 | D7 | Name: **Halite**; crates/binaries `halite-cicd-proto`, `halite-agent`, `halite-cicd` (names free on crates.io on 2026-11-28) | owner's choice |
 | D8 | Agent ↔ control plane messages are **JSON** (serde, `deny_unknown_fields`) | readable in logs and captures; size and speed don't matter at a few tiny messages a minute; switching later is cheap (one crate, protocol version in `Hello`) |
+| D26 | On someone's first sign-in through Halite ID, **link an existing Halite CI/CD account with the same login**, then bind it to their Halite ID subject (as built in halite-cicd PR #34) | owner's decision on 2026-11-29, relayed by halite-dev; the same rule as D25 for Forgejo |
 | D14 | **No Cloudflare Access** in front of the production dashboard; its own sign-in (password, authenticator code, lockouts) is enough (decided by the owner on 2026-11-28, relayed by halite-git) | Access would also have to exempt `/hooks/` for registry webhooks; the owner judged the dashboard's two-factor sign-in sufficient |
 
 ## Open — need the owner's answer
 
-| # | Question | Notes |
-|---|---|---|
-| D26 | When someone first signs in to Halite CI/CD through Halite ID, link an existing CI/CD account **by login** (as built), or not at all? (raised 2026-11-29) | Built: an existing account with the same login is linked and bound to the Halite ID subject, the same rule as D25 for Forgejo. Safe as long as one person holds a login in both places, which an admin controls in both; the alternative is creating a new account and linking old ones by hand. Flagged for review by the developer. |
+None at the moment.
