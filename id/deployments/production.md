@@ -17,6 +17,6 @@ The owner's live installation. Specific to this deployment; the general procedur
 
 ## Next
 1. Register the `halite-cicd` client and its roles at Halite ID ([../install.md](../install.md), step 4).
-2. Merge Halite CI/CD's sign-in through Halite ID (halite-cicd PR #34) and deploy a Halite CI/CD release with it.
+2. Deploy Halite CI/CD **v0.2.0**, which includes signing in through Halite ID (halite-cicd PR #34), to the control plane.
 3. Enable `[halite_id]` in Halite CI/CD's config, with `local_admin` set to the existing local admin (decision D17).
 4. Later, with the owner's OK: Forgejo ([../forgejo.md](../forgejo.md)).

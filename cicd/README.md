@@ -20,3 +20,8 @@ Self-hosted deployments for Docker Compose projects on VPSes, with pipelines and
 - [Security review, first pass](security-review-2026-11-28.md)
 - [Integration: Virtual Clubroom's deploy script](integrations/vclubroom-deploy-script.md)
 - [Language benchmark: C vs Rust vs Go](benchmark/language-comparison.md): why it's written in Rust
+
+## Releases
+| Tag | Contents |
+|---|---|
+| `v0.2.0` | the first tagged release: everything through epic E5, the security review fixes, CA rotation, and signing in through Halite ID (PR #34); version bump in PR #35 |
