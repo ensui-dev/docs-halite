@@ -25,7 +25,7 @@ SQLite in `<data_dir>/halite.db`, with the same settings and file modes as halit
 - `0010_passkeys`: `passkeys` (unique credential ID, algorithm, public key, sign counter, name, created and last used) and `webauthn_challenges` (per session and purpose, 32 bytes, 5 minutes, usable once).
 
 ## Accounts (E2-S2, E2-S3)
-Built on halite-id branch `feat/E2-accounts` (6c5797d, 91ba28d, 8dc4f0b, ebd7648; 30 tests), not yet on GitHub on 2026-11-28 (the repository hasn't been created there yet).
+Built on halite-id branch `feat/E2-accounts` (6c5797d, 91ba28d, 8dc4f0b, ebd7648; 30 tests), not yet pushed on 2026-11-28 (the GitHub repository has only the E1 skeleton on `main`).
 - **Users:** login (`a-z`, `0-9`, `-`, 1–39 characters; becomes the `preferred_username` claim), display name (1–100 characters, no control characters), email (unique, compared case-insensitively, basic validation), role.
 - **Roles:** `admin` manages Halite ID itself; `member` can only sign in. What someone may do in each app comes from their **groups**, which each app maps to its own roles.
 - **Groups:** name (`a-z`, `0-9`, `-`, 1–39; sent to apps as is) and a description. Removing a group removes its memberships. A user's group names will become the `groups` claim.
@@ -58,7 +58,7 @@ The home page greets the signed-in user; signed-out visitors are sent to `/login
 - **Groups** (`/groups`, admins): the list with member counts and an add form (name and "What it's for"); each group's page (`/groups/<name>`) with "Add a member" (choosing among enabled users who aren't members), "Remove from group" and "Remove this group" (with a confirmation). Audited `group.add`, `group.join`, `group.leave`, `group.remove`.
 
 ## OpenID Connect provider (E3)
-Built on halite-id branch `feat/E3-oidc` (0132ea5, 2152fe5, 0edd960, 728a680, a628507, 3fe0613; 56 tests, including an ID token verified against the published JWKS), not yet on GitHub on 2026-11-28.
+Built on halite-id branch `feat/E3-oidc` (0132ea5, 2152fe5, 0edd960, 728a680, a628507, 3fe0613; 56 tests, including an ID token verified against the published JWKS), not yet pushed to GitHub on 2026-11-28.
 
 ### Keys and discovery (E3-S1)
 - ES256 signing keys (ring); the key ID is the RFC 7638 thumbprint. Private keys are sealed with `<data_dir>/secret.key` (ChaCha20-Poly1305), as in Halite CI/CD. The first key is created on first use.
@@ -99,7 +99,7 @@ Built on halite-id branch `feat/E3-oidc` (0132ea5, 2152fe5, 0edd960, 728a680, a6
 - **Base64url decoding is canonical:** leftover bits must be zero and a lone final symbol is rejected, so a token has exactly one valid spelling (tests found that changing the last signature character didn't change the decoded bytes).
 
 ## Passkeys and security keys (E4)
-Built on halite-id branch `feat/E4-passkeys` (696ee84, ca515c3; 65 tests), not yet on GitHub on 2026-11-28. A second factor, used instead of an authenticator code; passwordless sign-in is not built (to decide later).
+Built on halite-id branch `feat/E4-passkeys` (696ee84, ca515c3; 65 tests), not yet pushed to GitHub on 2026-11-28. A second factor, used instead of an authenticator code; passwordless sign-in is not built (to decide later).
 
 **Own WebAuthn verification (difference from the roadmap):** the planned webauthn-rs crate needs OpenSSL, which conflicts with the suite's pure-Rust static builds (ring and rustls only), so Halite ID verifies WebAuthn itself on ring:
 - `cbor.rs`: a minimal, bounded CBOR reader (definite lengths only, nesting at most 8, every length checked).
@@ -112,7 +112,7 @@ Built on halite-id branch `feat/E4-passkeys` (696ee84, ca515c3; 65 tests), not y
 
 **Browser side:** `assets/hl-passkey.js`, served by Halite ID as `/static/hl-passkey-<hash>.js`, so the CSP doesn't change.
 
-**Tested:** a software P-256 authenticator end to end in the test suite, and in headless Chromium with a virtual CTAP2 authenticator (DevTools protocol): registered from the account page, then used at the code step.
+**Tested:** a software P-256 authenticator end to end in the test suite, and in headless Chromium with a virtual CTAP2 authenticator (DevTools protocol): registered from the account page, then used at the code step. **Fuzzed** (e4572aa): the CBOR reader, registration and assertion parsing, and JOSE decoding, in a separate cargo-fuzz workspace on `nightly-2026-11-20`, 30 s per target in CI on every pull request and 10 minutes weekly.
 
 ## Command line
 Run as the owner of the data directory; every change is recorded in the audit log.

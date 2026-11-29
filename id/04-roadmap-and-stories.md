@@ -13,7 +13,7 @@
 
 ## E1 Foundation
 - **Repository `halite-id`:** Rust 1.100.1, edition 2024, and the same lints, cargo-deny rules and CI as halite-cicd.
-  *Status (2026-11-28, story E1-S2):* built locally (`main` a135d8b; not on GitHub yet). Config in `/etc/halite-id/config.toml` by default: `data_dir` (default `/var/lib/halite-id`); `[web]` `listen`, `public_url` (also the OpenID Connect issuer; https, or `http://localhost`; no trailing slash) and `client_ip_header`; unknown keys refused. SQLite in `<data_dir>/halite.db` with the same file modes as halite-cicd. Server with halite-ui's hardening, a placeholder home page and `/healthz`; command line `--version`, `check`, `serve`; CI with fmt, clippy, tests and cargo-deny.
+  *Status (2026-11-28, story E1-S2):* on GitHub's `main` (a135d8b; the private repository `ensui-dev/halite-id` was created on 2026-11-28). Config in `/etc/halite-id/config.toml` by default: `data_dir` (default `/var/lib/halite-id`); `[web]` `listen`, `public_url` (also the OpenID Connect issuer; https, or `http://localhost`; no trailing slash) and `client_ip_header`; unknown keys refused. SQLite in `<data_dir>/halite.db` with the same file modes as halite-cicd. Server with halite-ui's hardening, a placeholder home page and `/healthz`; command line `--version`, `check`, `serve`; CI with fmt, clippy, tests and cargo-deny.
 - **Move the shared code into halite-common:** halite-auth (passwords, TOTP, tokens, lockout), the audit log module, and the UI kit (components, assets, streaming) from halite-cicd become halite-common crates, as suite decision D10's note foresaw. Tag a halite-common release; halite-cicd switches to it with no change in behaviour.
   *Status (2026-11-28, story E1-S1):* halite-auth and the full halite-ui moved (halite-common PR #2: 6b86f20, fe08e33, b54d1ab; to be tagged `v0.2.0`); halite-cicd switched (`feat/ID-E1-shared-crates`, PR #28), pinned to revision `b54d1ab` until the tag. The audit log module hasn't moved yet.
 
@@ -35,7 +35,7 @@ Users (login, display name, email: Forgejo needs an email claim), groups, passwo
 ## E4 Passkeys
 WebAuthn as a second factor, registered and managed on the account page. Passwordless sign-in: to be decided later.
 
-*Status (2026-11-28):* built on halite-id branch `feat/E4-passkeys` (verification, account page, sign-in; 65 tests, also checked in headless Chromium). **Difference:** verification is Halite ID's own code on ring, not webauthn-rs (which needs OpenSSL); fuzz targets for its parsers are still to be added. See [02-design.md](02-design.md) and [03-security-model.md](03-security-model.md).
+*Status (2026-11-28):* built on halite-id branch `feat/E4-passkeys` (verification, account page, sign-in; 65 tests, also checked in headless Chromium). **Difference:** verification is Halite ID's own code on ring, not webauthn-rs (which needs OpenSSL); its parsers are fuzzed in CI (four targets, e4572aa). See [02-design.md](02-design.md) and [03-security-model.md](03-security-model.md).
 
 ## E5 Integrations
 - An OpenID Connect client in halite-common (in halite-auth).
