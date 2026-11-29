@@ -9,6 +9,7 @@ Status: started 2026-11-28 from what's built (E2, E3); a full threat table and r
 | `secret.key` | opens the signing keys | 0600 in the data directory; back up the whole data directory, encrypted |
 | Client secrets | let an app exchange codes for tokens | shown once, stored as SHA-256, compared in constant time |
 | Codes and tokens | grant access to apps | stored hashed; short-lived (codes 60 s, access and ID tokens 10 min); refresh tokens rotate, and any reuse revokes the whole family |
+| Admin accounts | control over every user | only the owner changes, resets or disables admins (D34); the owner can't be demoted or disabled until ownership is handed over |
 | Accounts | sign-in to every app at once | password plus mandatory authenticator code, recovery codes, lockouts, as in Halite CI/CD; passkeys or security keys as an alternative second factor (E4) |
 | Passkeys | a registered key signs in as that person (with their password) | only public keys stored; user verification required; counter must increase; challenges single-use, per session and purpose, 5 minutes |
 
