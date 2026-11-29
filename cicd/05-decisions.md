@@ -16,4 +16,6 @@ Halite CI/CD's own decisions. Suite-wide ones (D3a personal project, D5 licence,
 
 ## Open — need the owner's answer
 
-None at the moment.
+| # | Question | Notes |
+|---|---|---|
+| D26 | When someone first signs in to Halite CI/CD through Halite ID, link an existing CI/CD account **by login** (as built), or not at all? (raised 2026-11-29) | Built: an existing account with the same login is linked and bound to the Halite ID subject, the same rule as D25 for Forgejo. Safe as long as one person holds a login in both places, which an admin controls in both; the alternative is creating a new account and linking old ones by hand. Flagged for review by the developer. |
