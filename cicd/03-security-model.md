@@ -68,6 +68,7 @@ This system can change what runs in production, so it is designed so that no sin
 - `/etc/halite-cicd` is root-owned (0750, group `halite-cicd`), its config 0640: the service can read but not change its configuration.
 
 ## 3.4b Reviews
+- Later finding (2026-11-29, reported by the owner): any admin could demote, disable or reset another admin; fixed by an owner role above the admins (D34; [../id/security-review-2026-11-29.md](../id/security-review-2026-11-29.md), finding 8).
 - [First pass, 2026-11-28](security-review-2026-11-28.md): T1–T16 checked against the code and production; five fixes, four risks accepted for now.
 
 ## 3.5 Security practices in the project
