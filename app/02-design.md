@@ -3,6 +3,8 @@
 Status: started 2026-11-29, written as the app is built. UI stack: Slint (decision D28). Plan: [04-roadmap-and-stories.md](04-roadmap-and-stories.md).
 
 ## Repository layout
+Repository `ensui-dev/halite-app` (private, on GitHub since 2026-11-29); the M1 stories are pull requests.
+
 | Crate / folder | Purpose |
 |---|---|
 | `crates/halite-app-core` | shared logic: `otpauth://` import, accounts, codes (phase 0) |
@@ -12,7 +14,7 @@ Status: started 2026-11-29, written as the app is built. UI stack: Slint (decisi
 | `prototypes/` | the phase 0 prototypes and their measurements |
 
 ## App skeleton (M1-S1)
-Built on halite-app commit 30062a0 (the repository `ensui-dev/halite-app` is on GitHub since 2026-11-29, private; the M1 stories go up as pull requests).
+Built in halite-app PR #1.
 - **Runners:** desktop with winit and the femtovg renderer; Android through android-activity with Skia. Slint's `accessibility` feature is on for both.
 - **Screen readers:** text inside buttons and code rows has the accessible role "none", so a screen reader reads the parent's label once. On the test device the empty screen exposes 12 accessibility nodes, each button once.
 - **Slint pin:** `[patch.crates-io]` to `fidderr/slint@4cffa749` (the upstream accessibility series: the Android adapter and the focus indicator, Slint 1.20.0-dev), until a Slint release ships it (D28).
@@ -26,8 +28,8 @@ Built on halite-app commit 30062a0 (the repository `ensui-dev/halite-app` is on 
 - Possible simplification for M1-S2: Slint's Android backend compiles its own Java helper in its build script and loads it at runtime without Gradle; the BiometricPrompt callback class could ship the same way, and Gradle could go.
 
 ## Platform layer (M1-S2)
-Built on halite-app commit a375707 (local). `halite-app-platform`:
-- **Keystore key:** `create_key`, `key_exists`, `delete_key`: a hardware-backed AES-256-GCM key in the Android Keystore that needs the user's authentication **on every use**; accepted authentication is strong biometrics **or** the device PIN/pattern (D29). As built in S2 it fell back to strong biometrics only on Android 9–10, which can't bind a key to the device credential per use; since the minimum became Android 11 (D32, amended), those branches are gone (S4, c80da9f: always `setUserAuthenticationParameters(0, BIOMETRIC_STRONG | DEVICE_CREDENTIAL)` and `setAllowedAuthenticators(…)`, no negative-button path). Invalidated when new biometrics are enrolled (D30). StrongBox when the device has it, otherwise the TEE.
+Built in halite-app PR #2. `halite-app-platform`:
+- **Keystore key:** `create_key`, `key_exists`, `delete_key`: a hardware-backed AES-256-GCM key in the Android Keystore that needs the user's authentication **on every use**; accepted authentication is strong biometrics **or** the device PIN/pattern (D29). As built in S2 it fell back to strong biometrics only on Android 9–10, which can't bind a key to the device credential per use; since the minimum became Android 11 (D32, amended), those branches are gone (S4, halite-app PR #4: always `setUserAuthenticationParameters(0, BIOMETRIC_STRONG | DEVICE_CREDENTIAL)` and `setAllowedAuthenticators(…)`, no negative-button path). Invalidated when new biometrics are enrolled (D30). StrongBox when the device has it, otherwise the TEE.
 - **`seal` / `open`:** encrypt or decrypt the vault's 32-byte data key behind `BiometricPrompt` with a `CryptoObject`; the result comes back on the UI thread through a callback; errors `Cancelled`, `KeyInvalidated`, `NoKey`, `NotSecure`, `Failed`.
 - **`availability()`:** ready, no screen lock, or unavailable.
 - **`copy_sensitive`** (marks the clipboard entry sensitive, `EXTRA_IS_SENSITIVE`) and **`set_secure`** (`FLAG_SECURE`: no screenshots, no preview in Recents).
@@ -37,7 +39,7 @@ Built on halite-app commit a375707 (local). `halite-app-platform`:
 - **On the test device:** the window is secure (a screen capture returns 0 bytes, so UI state is read through the accessibility tree); the check says "Set a screen lock…" because the device only has a swipe lock, so the full seal/open flow waits for the owner to set a PIN. The M500 has a TEE keystore (KeyMint 2.0), no StrongBox and no biometric sensor, so only the PIN path can be tested on it.
 
 ## Vault (M1-S3)
-Built on halite-app commit bc3cfe9 (local). `halite-app-core::vault`:
+Built in halite-app PR #3. `halite-app-core::vault`:
 - **Data key:** 32 random bytes in zeroizing memory, redacted in debug output, never stored in the clear (the platform seals it).
 - **File format:** magic `HALV`, version 1, a fresh random 96-bit nonce on every save, ChaCha20-Poly1305 with the 8-byte header as associated data.
 - **Contents:** length-prefixed issuer, account and secret; at most 10,000 accounts, 1 KB per name, 256 bytes per secret; trailing bytes and duplicates refused.
@@ -46,7 +48,7 @@ Built on halite-app commit bc3cfe9 (local). `halite-app-core::vault`:
 - **Tests:** 10, including that every single-byte change is detected and that truncation at every offset is refused. **Fuzzing:** targets `vault_contents`, `vault_file` and `otpauth`; 60 s each locally, 1.9 / 2.9 / 9.1 million runs, no crashes.
 
 ## Unlock and lock (M1-S4)
-Built on halite-app commit c80da9f (local). **Not yet tested on the device** (it needs a screen lock first).
+Built in halite-app PR #4. **Not yet tested on the device** (it needs a screen lock first).
 - **`session.rs`** (independent of the interface, tested on the desktop), with three phases, `Setup`, `Locked` and `Unlocked`:
   - **Setup:** checks there's a screen lock, creates the Keystore key and the data key, seals the data key behind the system prompt, saves the sealed key and an empty vault, and unlocks.
   - **Unlock:** opens the sealed key behind the prompt, then decrypts the vault.
@@ -59,7 +61,7 @@ Built on halite-app commit c80da9f (local). **Not yet tested on the device** (it
 - 12 tests pass; clippy clean on desktop and Android; cargo-deny clean.
 
 ## Accounts (M1-S5)
-Built on halite-app commit 34b68c6 (local). **Not yet tested on the device** (like S4).
+Built in halite-app PR #5. **Not yet tested on the device** (like S4).
 - **Core:** `Accounts::edit` (names trimmed; the account name is required; length limits; an identical duplicate is refused; the secret never changes; errors `Gone`, `EmptyName`, `TooLong`, `Duplicate`) and `Accounts::matching` (case-insensitive search over issuer and account name).
 - **Session:** editing, removing and adding from a link all go through one all-or-nothing `change()`: the change is made on a copy, which replaces the accounts only after the vault has been saved.
 - **Platform:** `paste_text` (the Android side turns the primary clipboard item into text; `arboard` on the desktop), for an in-app Paste button, since Slint has no long-press paste menu.
