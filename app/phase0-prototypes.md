@@ -1,6 +1,6 @@
 # Halite app: phase 0, UI prototypes
 
-Status: measured and written up, 2026-11-29; **the stack choice is the owner's** (open). Owned by the **halite-app-dev** session (the app only; Halite ID, CI/CD and halite-common stay with halite-dev). Repository `~/halite/halite-app`, local only so far (`main` 3c4ef13); not on GitHub yet. Full write-up with method: `prototypes/RESULTS.md` in that repository; raw measurements in `prototypes/results/`.
+Status: done, 2026-11-29. **Slint chosen** (decision D28). Owned by the **halite-app-dev** session (the app only; Halite ID, CI/CD and halite-common stay with halite-dev). Repository `~/halite/halite-app`, local only so far (`main` 3c4ef13); not on GitHub yet. Full write-up with method: `prototypes/RESULTS.md` in that repository; raw measurements in `prototypes/results/`.
 
 ## Goal
 Decide the app's UI stack (suite decision D21) before milestone M1: build **the same small authenticator in Slint, in Dioxus, and (added at the owner's request) in Tauri 2.13 with a Leptos 0.8.23 WebAssembly interface** (the native Rust core sits behind IPC; the page only ever receives codes, never secrets), measure both on Android (APK size, cold start, memory, scrolling smoothness), check what each needs for iOS, compare, and let the owner choose.
@@ -75,4 +75,4 @@ Upstream Slint has an open seven-part series (by fidderr) adding Android accessi
 
 So Slint's accessibility gap on Android is closing upstream, which reopens the comparison: Slint's speed and memory advantage, against depending on an unreleased upstream series for Android and contributing the iOS side.
 
-**Open again: the owner chooses the stack.** The owner first said "go with Tauri", then asked whether screen-reader support could be built for Slint, and is now re-deciding between Tauri and Slint.
+**Decided: Slint** (D28, 2026-11-29). The owner first said "go with Tauri", then asked whether screen-reader support could be built for Slint, and after this test chose Slint. Next: [04-roadmap-and-stories.md](04-roadmap-and-stories.md).
