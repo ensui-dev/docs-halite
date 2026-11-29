@@ -1,6 +1,6 @@
 # Halite ID
 
-Single sign-on for the Halite suite. **In progress** (phase 2): epic E1 (foundation) built on 2026-11-28; requirements and design will be written here as it's built.
+Single sign-on for the Halite suite. **In production since 2026-11-29** (v0.1.0 at `https://halite-id.ensui.dev`, [deployments/production.md](deployments/production.md)); next: Halite CI/CD and Forgejo signing in through it.
 
 ## Documents
 - [Requirements](01-requirements.md) (draft for review)
