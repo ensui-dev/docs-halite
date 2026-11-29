@@ -26,7 +26,7 @@ sudo ./install-id.sh --admin <login> --email <email> --name "<name>"
 ```
 This creates the first admin, prints their one-time setup link (keep it private), and starts the service.
 
-**Known issue in v0.1.0:** the installer starts the service before creating the admin, so both apply the database migrations at once and creating the admin can fail with "duplicate column name: email_verified". The service itself is fine; just run `sudo -u halite-id halite-id user add <login> --email <email> --name "<name>" --admin` again. Fixed in later versions (halite-id 5517297).
+**Known issue in v0.1.0:** the installer starts the service before creating the admin, so both apply the database migrations at once and creating the admin can fail with "duplicate column name: email_verified". The service itself is fine; just run `sudo -u halite-id halite-id user add <login> --email <email> --name "<name>" --admin` again. Fixed in later versions (halite-id PR #10).
 
 ## 3. Publish it through the tunnel
 In Cloudflare, add a public hostname to the existing tunnel: `halite-id.ensui.dev` → `http://127.0.0.1:8081`. Then open the setup link and set up the admin account (password and authenticator).
