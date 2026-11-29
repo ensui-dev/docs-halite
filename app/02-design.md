@@ -19,7 +19,7 @@ Built on halite-app commit 30062a0 (local; the repository isn't on GitHub yet).
 - **Clipboard:** the sensitive-clipboard JNI code stays in the app crate until M1-S2 moves it to `halite-app-platform`.
 
 ## Android packaging
-- A Gradle project (Android Gradle Plugin 9.5.2, Gradle 9.9.2, Java only); `NativeActivity` loads `libhalite_app.so`; minimum API 30 (Android 11; D32, amended from 28, applied in S4), target 36, arm64.
+- A Gradle project (Android Gradle Plugin 9.5.2, Gradle 9.9.2, Java only); `NativeActivity` loads `libhalite_app.so`; minimum API 30 (Android 11; D32, amended from 28; `build.sh` builds with `--platform 30`), target 36, arm64.
 - **No Android backup:** `allowBackup="false"`, and data-extraction rules exclude every domain from both cloud backup and device-to-device transfer, so the vault never leaves the device that way; the encrypted export (M1-S7) is the only backup.
 - `android/build.sh`: cargo-ndk builds the library, then Gradle builds the APK; release APKs are signed with a test key for now. `ANDROID_JAR=android-36` is needed because Slint's build script can't parse newer platform names (e.g. `android-37.0`).
 - The APK is 16 MB because the Android Gradle Plugin stores the native library uncompressed (Google's default, which gives a smaller installed size).
@@ -27,13 +27,13 @@ Built on halite-app commit 30062a0 (local; the repository isn't on GitHub yet).
 
 ## Platform layer (M1-S2)
 Built on halite-app commit a375707 (local). `halite-app-platform`:
-- **Keystore key:** `create_key`, `key_exists`, `delete_key`: a hardware-backed AES-256-GCM key in the Android Keystore that needs the user's authentication **on every use**; accepted authentication is strong biometrics **or** the device PIN/pattern (D29). As built in S2 it fell back to strong biometrics only on Android 9–10, which can't bind a key to the device credential per use; since the minimum became Android 11 (D32, amended), those branches are removed in S4 (always `setUserAuthenticationParameters(0, BIOMETRIC_STRONG | DEVICE_CREDENTIAL)` and `setAllowedAuthenticators(…)`, no negative-button path). Invalidated when new biometrics are enrolled (D30). StrongBox when the device has it, otherwise the TEE.
+- **Keystore key:** `create_key`, `key_exists`, `delete_key`: a hardware-backed AES-256-GCM key in the Android Keystore that needs the user's authentication **on every use**; accepted authentication is strong biometrics **or** the device PIN/pattern (D29). As built in S2 it fell back to strong biometrics only on Android 9–10, which can't bind a key to the device credential per use; since the minimum became Android 11 (D32, amended), those branches are gone (S4, c80da9f: always `setUserAuthenticationParameters(0, BIOMETRIC_STRONG | DEVICE_CREDENTIAL)` and `setAllowedAuthenticators(…)`, no negative-button path). Invalidated when new biometrics are enrolled (D30). StrongBox when the device has it, otherwise the TEE.
 - **`seal` / `open`:** encrypt or decrypt the vault's 32-byte data key behind `BiometricPrompt` with a `CryptoObject`; the result comes back on the UI thread through a callback; errors `Cancelled`, `KeyInvalidated`, `NoKey`, `NotSecure`, `Failed`.
 - **`availability()`:** ready, no screen lock, or unavailable.
 - **`copy_sensitive`** (marks the clipboard entry sensitive, `EXTRA_IS_SENSITIVE`) and **`set_secure`** (`FLAG_SECURE`: no screenshots, no preview in Recents).
 - **The Android side:** JNI to a small Java class, `Bridge.java` (about 200 lines; it never sees the vault), loaded through the app's class loader; prompt results come back through a native method registered with `RegisterNatives`, matched to callbacks by request ID. `unsafe` is used only for the VM and activity pointers.
 - **Desktop stand-in** for development and tests; it protects nothing.
-- **In the app:** copying goes through the platform; screenshots are blocked from the start; a temporary Settings → "Developer check" seals and opens a test secret (to be removed before release).
+- **In the app:** copying goes through the platform; screenshots are blocked from the start. (A temporary Settings → "Developer check" that sealed and opened a test secret was removed in S4.)
 - **On the test device:** the window is secure (a screen capture returns 0 bytes, so UI state is read through the accessibility tree); the check says "Set a screen lock…" because the device only has a swipe lock, so the full seal/open flow waits for the owner to set a PIN. The M500 has a TEE keystore (KeyMint 2.0), no StrongBox and no biometric sensor, so only the PIN path can be tested on it.
 
 ## Vault (M1-S3)
@@ -44,6 +44,19 @@ Built on halite-app commit bc3cfe9 (local). `halite-app-core::vault`:
 - **Saving:** atomic replace (temporary file, fsync, rename, directory fsync). On disk: `vault.hal` (the encrypted accounts) and `vault.key` (the sealed data key) in a 0700 directory.
 - **Memory:** account secrets are held in zeroizing memory.
 - **Tests:** 10, including that every single-byte change is detected and that truncation at every offset is refused. **Fuzzing:** targets `vault_contents`, `vault_file` and `otpauth`; 60 s each locally, 1.9 / 2.9 / 9.1 million runs, no crashes.
+
+## Unlock and lock (M1-S4)
+Built on halite-app commit c80da9f (local). **Not yet tested on the device** (it needs a screen lock first).
+- **`session.rs`** (independent of the interface, tested on the desktop), with three phases, `Setup`, `Locked` and `Unlocked`:
+  - **Setup:** checks there's a screen lock, creates the Keystore key and the data key, seals the data key behind the system prompt, saves the sealed key and an empty vault, and unlocks.
+  - **Unlock:** opens the sealed key behind the prompt, then decrypts the vault.
+  - **Changes** are re-encrypted and saved at once, without a prompt; the data key is in memory only while unlocked.
+  - **`lock()`** drops the key and the accounts (zeroized); **`start_over()`** deletes the files and the Keystore key; **`key_lost()`** is true when the key was invalidated or is missing.
+- **Screens:** Setup, Locked, and "Key lost" (offering "Restore a backup", which comes in S7, and "Start over" behind a confirmation); a Lock button.
+- **Prompts** open by themselves on a cold start and when returning to a locked app. Their answers come back through a mailbox and a `prompt-done` Slint callback, so interface state never crosses threads.
+- **Auto-lock** 60 seconds after leaving the app (D31), from Android's pause and resume events (`slint::android::init_with_event_listener`); it locks even while the app stays in the background, so the codes leave memory.
+- **Where the vault lives:** `internal_data_path()/vault` on Android; on the desktop `$HALITE_APP_DATA` or `~/.local/share/halite-app-dev`, where the stand-in keeps its unprotected key in a development file and prints a warning.
+- 12 tests pass; clippy clean on desktop and Android; cargo-deny clean.
 
 ## Licences (cargo-deny)
 Slint's 12 crates are allowed only under `LicenseRef-Slint-Royalty-free-2.0`, never under GPL-3.0 (the royalty-free licence requires showing Slint's `AboutSlint` badge). BSL-1.0 is allowed (`clipboard-win` and `error-code`, through `arboard` on desktop); `fidderr/slint` is an allowed git source.
