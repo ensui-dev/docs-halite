@@ -19,7 +19,17 @@ Story E6. Done by the developer, covering Halite ID's OpenID Connect flow and Ha
 | 3 | low | A `post_logout_redirect_uri` containing CR/LF caused a caught panic and a 500 (no header injection was possible) | URIs with control characters or whitespace are ignored | fixed (1bd3fff) |
 | 4 | medium | **Open redirect in Halite CI/CD:** its return path allowed tabs, and browsers turn `/<TAB>/evil.example` into `//evil.example` in the post-sign-in meta refresh | all control characters refused | fixed in halite-cicd PR #34 (open, 2026-11-29) |
 | 5 | low | PKCE is optional for confidential clients (the nonce and client secret already cover code injection; Forgejo may not send PKCE) | possible per-app "require PKCE" option | **open:** design choice |
-| 6 | low | Adding a passkey (and probably making new recovery codes) needs only a valid session, not a recent sign-in, so a stolen session could add a passkey (the password is still needed to sign in) | possible: require a sign-in within the last 15 minutes for these changes | **open: the owner's call** |
+| 6 | low | Adding a passkey needs only a valid session, so a stolen session could add a passkey (the password is still needed to sign in). The second pass confirmed it's the only security-relevant account change without re-authentication: changing the password and making new recovery codes already need the current password and a code | ask for the current password and a code when adding a passkey too (consistent with the other changes, rather than a time window) | **open: the owner's call** |
+| 7 | low | Recovery codes (about 59 bits: 12 symbols from a 31-symbol alphabet) are stored with fast SHA-256, so after a database leak a determined attacker could guess them offline; but a recovery code never signs anyone in without the password | possibly a slow hash later | **accepted** for now |
+
+## Second pass (2026-11-29): no new holes
+Reviewed and found sound:
+- **Session cookie:** `HttpOnly`, `SameSite=Lax` (needed for single sign-on), `Secure` and the `__Host-` prefix over HTTPS; the cookie that clears it has the same attributes.
+- **Setup links:** valid 1 hour, single use, stored only as SHA-256, replaced when reissued, refused for disabled users.
+- **Recovery codes:** stored as SHA-256, consumed atomically (only an unused code can be marked used); making new ones needs the current password and a code (see finding 7 for their strength).
+- **Admin pages:** admins can't change their own role or disable themselves, and the last active admin can't be removed or disabled; role changes, resets and disabling all pass through that guard with a CSRF token.
+
+Finding 6 was refined and finding 7 added (table above).
 
 ## Still to review (later passes)
-Session cookie attributes end to end; authorization on the account and admin pages (role changes, last-admin protection); recovery code storage; the setup link's lifecycle; headers and CSP across apps.
+Headers and CSP across the apps. (Halite CI/CD's admin pages were covered by its own review, [../cicd/security-review-2026-11-28.md](../cicd/security-review-2026-11-28.md).)
