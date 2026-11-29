@@ -48,7 +48,7 @@ This system can change what runs in production, so it is designed so that no sin
 
 ## 3.4 Host hardening
 
-**halite-agent systemd unit** (as built in E2-S6, halite-cicd `packaging/halite-agent.service` on branch `feat/E2-S6-packaging`, PR #8, merged):
+**halite-agent systemd unit** (as built in E2-S6, halite-cicd `packaging/halite-agent.service` in halite-cicd PR #8, merged):
 - Runs as the account that owns the projects' checkouts and scripts (`User=` set by `install.sh --user`), or a dedicated system user `halite-agent` by default. The installer adds that user to the `docker` group if it exists, which is root-equivalent: accepted and documented, because deploy scripts run Docker.
 - `/etc/halite-agent` is root-owned, mode 0750, group = the agent user's group; files in it lose group write and all access for others (re-applied on every install or upgrade, including when the user changes). The agent can read its config and the pinned CA but not change them. Its own key and certificate live in the state directory (`/var/lib/halite-agent`, 0700, owned by the agent user; files 0600) so it can renew them (E2-S5).
 - `ExecStartPre=halite-agent check` (no start with a bad config); `Restart=always` after 5 s; `StateDirectory=halite-agent` (0700); `UMask=0022` (since PR #25; it was 0077): deploy scripts inherit it, and owner-only files they create (checkouts, generated files such as Virtual Clubroom's changelog) would break bind mounts read by non-root containers. The agent's own key, certificate and state are still created with explicit private modes inside its 0700 directory.
@@ -62,7 +62,7 @@ This system can change what runs in production, so it is designed so that no sin
 | `ProtectHome=read-only` | not set | same reason: checkouts usually live under `/home` | home directories are as accessible as Unix permissions allow |
 | `MemoryMax=64M` | `MemoryMax=512M` | the limit covers the whole service, including the scripts and the Docker CLI they run, not just the agent (which itself stays near 2.5 MB) | a runaway script is still capped |
 
-**halite-cicd systemd unit** (as built in E3-S6, `packaging/halite-cicd.service` on branch `feat/E3-S6-control-plane-packaging`, PR #15, merged): the strict sandbox the plan called for, with no exceptions.
+**halite-cicd systemd unit** (as built in E3-S6, `packaging/halite-cicd.service` in halite-cicd PR #15, merged): the strict sandbox the plan called for, with no exceptions.
 - Runs as the system user and group `halite-cicd`, with no Docker access. `ExecStartPre=halite-cicd check`; `Restart=always` after 5 s; `KillMode=mixed`, `TimeoutStopSec=30s`; `StateDirectory=halite-cicd` (0700) is the data directory; `UMask=0077`; `Environment=HALITE_LOG=info` and `MALLOC_MMAP_THRESHOLD_=1048576`; `MemoryMax=256M`.
 - Sandboxing: `NoNewPrivileges`, `ProtectSystem=strict`, `ProtectHome=yes`, `PrivateTmp`, `PrivateDevices`, `ProtectKernelTunables`, `ProtectKernelModules`, `ProtectKernelLogs`, `ProtectControlGroups`, `ProtectClock`, `ProtectHostname`, `ProtectProc=invisible`, `RestrictSUIDSGID`, `RestrictRealtime`, `RestrictNamespaces`, `LockPersonality`, `MemoryDenyWriteExecute`, `RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6`, `SystemCallArchitectures=native`, `SystemCallFilter=@system-service` minus `@privileged @resources`, `CapabilityBoundingSet=` (empty). `systemd-analyze security` rates it 1.3 ("OK"), as reported by the developer.
 - `/etc/halite-cicd` is root-owned (0750, group `halite-cicd`), its config 0640: the service can read but not change its configuration.

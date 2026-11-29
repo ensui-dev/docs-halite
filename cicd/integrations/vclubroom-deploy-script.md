@@ -1,6 +1,6 @@
 # Integration: Virtual Clubroom's deploy script
 
-Virtual Clubroom's script as the first implementation of Halite's [script driver contract](../06-script-driver-contract.md). The agent's script driver (story E2-S3a) was checked against a copy of it on a throwaway compose project on 2026-11-28: status, rejected (no `.env`), busy (lock held), failed (no git remote) and a resent job ID all behaved as below; the first full real deploy (v1.1.0) and a deploy of v1.1.1 followed by a rollback to v1.1.0 went through Halite on 2026-11-28, all successful. The agent ignores the `last` field of `status --json`, and cleans service states into labels (`reverted ok` → `reverted-ok`). Source: vclubroom-dev, 2026-11-28; script `deploy/deploy.sh` on Virtual Clubroom's branch `feat/E22-S02-release-images` (commits 58ea004 and d174d65), tested piped as the agent will run it.
+Virtual Clubroom's script as the first implementation of Halite's [script driver contract](../06-script-driver-contract.md). The agent's script driver (story E2-S3a) was checked against a copy of it on a throwaway compose project on 2026-11-28: status, rejected (no `.env`), busy (lock held), failed (no git remote) and a resent job ID all behaved as below; the first full real deploy (v1.1.0) and a deploy of v1.1.1 followed by a rollback to v1.1.0 went through Halite on 2026-11-28, all successful. The agent ignores the `last` field of `status --json`, and cleans service states into labels (`reverted ok` → `reverted-ok`). Source: vclubroom-dev, 2026-11-28; script `deploy/deploy.sh` from Virtual Clubroom's PR #38 (42-UNIX-CLUB/vclubroom, merged), tested piped as the agent will run it.
 
 ## Commands
 | Call | Does |
@@ -8,7 +8,7 @@ Virtual Clubroom's script as the first implementation of Halite's [script driver
 | `deploy.sh vX.Y.Z [--major] --by <login>` | deploy that version |
 | `deploy.sh rollback --by <login>` | put the previous version back (never blocked by the major rule) |
 | `deploy.sh status --json` | one line of JSON on stdout, nothing else |
-| `deploy.sh main` | build main on the server (not used by the agent). Since commit d174d65, options without a command also mean this (`deploy.sh --by x` = `deploy.sh main --by x`) |
+| `deploy.sh main` | build main on the server (not used by the agent). Options without a command also mean this (`deploy.sh --by x` = `deploy.sh main --by x`) |
 
 Options may come in any order after the command. **Agent rule:** the command (`vX.Y.Z`, `rollback` or `status`) is always the first argument and is never omitted; the driver builds the argument list from a closed set of forms and has a test that no form starts with an option, because a missing command would build and deploy `main`. `--by` must match `^[a-z0-9][a-z0-9-]{0,38}$`, otherwise exit 2. Versions are validated against `^v\d+\.\d+\.\d+$` before anything runs (the agent's own rule, 1–4 digits per part with no leading zeros, is stricter; see design §2.3).
 
