@@ -1,6 +1,6 @@
 # Halite app
 
-The suite's mobile app: Android and iOS, fully in Rust (repository `halite-app`, local only so far). **Phase 0 in progress** (2026-11-28): UI prototypes in Slint and Dioxus, built by the halite-app-dev session ([phase0-prototypes.md](phase0-prototypes.md)). Decisions: [../suite/decisions.md](../suite/decisions.md), D19–D23.
+The suite's mobile app: Android and iOS, fully in Rust (repository `halite-app`, local only so far). **Phase 0 done except the owner's choice** (2026-11-29): UI prototypes in Slint, Dioxus and Tauri + Leptos, measured on Android by the halite-app-dev session; recommendation: Tauri + Leptos ([phase0-prototypes.md](phase0-prototypes.md)). Decisions: [../suite/decisions.md](../suite/decisions.md), D19–D23.
 
 ## What it is (D19)
 An authenticator, a dashboard and a management tool for the whole suite, designed for mobile.
@@ -18,6 +18,6 @@ An authenticator, a dashboard and a management tool for the whole suite, designe
 - **Order (D23):** after Halite ID: prototypes → M1 → M2 → M3.
 
 ## Open
-- Slint or Dioxus (after the prototypes).
+- The UI stack: Slint, Dioxus or Tauri + Leptos (measured; Tauri + Leptos recommended).
 - Whether to use the local Linux iOS build path (Apple SDK licence terms; the owner's call).
 - The app's position relative to Halite Projects and Halite Watch.

@@ -29,6 +29,6 @@ Decisions that apply to every Halite app. Numbers are shared with the per-app de
 ## Open
 | # | Question | Notes |
 |---|---|---|
-| — | The Halite app's UI stack: Slint or Dioxus | decided by comparing prototypes on both platforms (D21) |
+| — | The Halite app's UI stack: Slint, Dioxus, or Tauri with Leptos (added at the owner's request) | prototypes measured on Android, 2026-11-29 ([../app/phase0-prototypes.md](../app/phase0-prototypes.md)); recommended by halite-app-dev: Tauri + Leptos (the only one accessible on both platforms today) |
 | — | Use a local Linux build path for iOS? | depends on the Apple SDK licence terms (D22) |
 | — | The Halite app's position relative to Projects and Watch | D23 only fixes "ID first, then the app" |

@@ -1,9 +1,9 @@
 # Halite app: phase 0, UI prototypes
 
-Status: in progress, 2026-11-28. Owned by the **halite-app-dev** session (the app only; Halite ID, CI/CD and halite-common stay with halite-dev). Repository `~/halite/halite-app`, local only so far (`main` 232b181); not on GitHub yet.
+Status: measured and written up, 2026-11-29; **the stack choice is the owner's** (open). Owned by the **halite-app-dev** session (the app only; Halite ID, CI/CD and halite-common stay with halite-dev). Repository `~/halite/halite-app`, local only so far (`main` 84962a8); not on GitHub yet. Full write-up with method: `prototypes/RESULTS.md` in that repository; raw measurements in `prototypes/results/`.
 
 ## Goal
-Decide the app's UI stack (suite decision D21) before milestone M1: build **the same small authenticator in Slint and in Dioxus**, measure both on Android (APK size, cold start, memory, scrolling smoothness), check what each needs for iOS, compare, and let the owner choose.
+Decide the app's UI stack (suite decision D21) before milestone M1: build **the same small authenticator in Slint, in Dioxus, and (added at the owner's request) in Tauri 2.13 with a Leptos 0.8.23 WebAssembly interface** (the native Rust core sits behind IPC; the page only ever receives codes, never secrets), measure both on Android (APK size, cold start, memory, scrolling smoothness), check what each needs for iOS, compare, and let the owner choose.
 
 ## Shared core (built)
 `crates/halite-app-core`, used by both prototypes so they differ only in their UI code:
@@ -13,13 +13,13 @@ Decide the app's UI stack (suite decision D21) before milestone M1: build **the 
 - **Tests:** 4, including the RFC 6238 SHA-1 test vectors.
 - Workspace rules as in the other Halite repositories (unsafe code forbidden, clippy pedantic, cargo-deny copied from halite-cicd); halite-common pinned to abd47b5 (`v0.2.0`).
 
-## The two prototypes (being built)
-`prototypes/slint` and `prototypes/dioxus`, each its own workspace, with the same three screens:
+## The three prototypes
+`prototypes/slint`, `prototypes/dioxus` and `prototypes/tauri` (its generated Android project committed), each its own workspace, with the same three screens:
 - **Codes:** the list with one shared countdown bar.
 - **Add:** paste an `otpauth://` link (QR scanning stubbed for now).
 - **Settings:** theme, hide codes until tapped, load 200 demo accounts, About.
 
-Colours come from halite-ui. Not committed yet; the first builds were running on 2026-11-28.
+Colours come from halite-ui.
 
 ## Tooling and environment
 | | |
@@ -37,4 +37,33 @@ From each project's own documentation, not legal advice; to be confirmed before 
 - **Dioxus:** MIT or Apache-2.0.
 
 ## Measurements
-To be filled in when both prototypes run on the device: APK size, cold start, memory, scrolling with 200 accounts, and iOS notes.
+On the test device: HiBy M500, Android 14, SM6225 (Snapdragon 680 class), 3.7 GB RAM, 720×1280 at 60 Hz, system WebView 113 (from 2023, not updated through Play), Japanese locale, Gboard. arm64 release builds. As measured by halite-app-dev; the documentation session checked the figures against `prototypes/RESULTS.md`.
+
+| | Slint | Dioxus | Tauri + Leptos |
+|---|---|---|---|
+| APK size | 6.94 MB | **3.38 MB** | 6.02 MB |
+| **Content on screen** (screen recording, median of 5) | **348 ms** | 840 ms | 820 ms |
+| Android "first frame" (`am start -W`, median of 7; flatters WebView apps) | 194 ms | 371 ms | 242 ms |
+| First launch after install | 1.5 s | 3.1 s | not measured separately |
+| **Memory**, total PSS incl. the WebView renderer (isolated, median of 3 rounds) | **59 MB** | 209 MB | 216 MB |
+| Scrolling 200 accounts (10 drags): median fps | 60 | 60 | 60 |
+| … janky frames (> 1.5 vsync) | 1.9% | 1.5% | 1.4% |
+| … p99 frame time | 33 ms | 83 ms | 33 ms |
+| … dropped frames | 18 | 37 | 31 |
+
+With another WebView app running, the WebView apps' memory reads about 150 MB, because shared pages are split between them.
+
+## Findings on the device
+- **Codes:** correct in all three, checked against the laptop across 30-second boundaries. (The Tauri prototype first showed stale codes because a Leptos effect on a derived value didn't re-run; fixed by refreshing from the clock timer.)
+- **Dark mode:** Slint and Tauri follow the system out of the box; Dioxus needed a theme setting (dx's default Android theme is light only).
+- **Status bar:** Tauri's template turns on edge-to-edge, but WebView 113 gives the page no safe-area insets, so it was turned off. Android 15 and later force edge-to-edge, so M1 needs the insets from the native side.
+- **Copying a code as sensitive** (Android 13+ hides it in the clipboard preview): Slint through its own JNI code (about 45 lines with two `unsafe` calls); Tauri through the clipboard plugin's `write_secret`; Dioxus not tested on the device.
+- **Japanese Gboard** turns a typed `otpauth://` into kana in all three apps; pasting through Gboard's clipboard chip works. Slint has no long-press paste menu; the WebView's long-press menu still needs a hands-on check.
+- **Accessibility:** **Slint 1.19.1 has no screen-reader support on Android** (no accessibility bridge in its Android backend). The WebView stacks use HTML and ARIA; a hands-on TalkBack check is still to do.
+- **iOS:** from Linux, not even `cargo check` works for any stack, because ring (used through halite-auth) needs the iOS SDK. The owner's MacBook Pro 2018 (Intel) runs up to macOS Sequoia and Xcode 26 (later Xcode versions may need macOS Tahoe, which it can't run); its simulator target is `x86_64-apple-ios`. Release builds stay planned on GitHub's macOS runners (D22); a local Linux SDK path is the owner's licence decision.
+- **Build friction:** Slint's cargo-apk2 needed an activity declared by hand; Dioxus's `dx bundle` makes an AAB, so the release APK comes from Gradle, and its asset pipeline pulls in image codecs it doesn't need; Tauri's WebAssembly can't be fully stripped, and its native core has to be stripped by hand (7.6 → 4.2 MB). Build times are in `RESULTS.md`.
+
+## Recommendation (halite-app-dev) and the decision
+**Recommended: Tauri + Leptos.** It's the only one of the three that's accessible on both platforms today; its official plugins cover most of M1 (biometric prompt, barcode scanner, sensitive clipboard, local notifications); secrets stay in the native core behind capabilities; both halves are Rust. The cost on this low-end device: about 0.8 s to content and about 210 MB, against Slint's 0.35 s and 59 MB. Slint is the faster engine and would be the pick if accessibility weren't required.
+
+**Open: the owner chooses the stack** before M1.
