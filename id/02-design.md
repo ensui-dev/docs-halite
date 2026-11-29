@@ -26,7 +26,7 @@ SQLite in `<data_dir>/halite.db`, with the same settings and file modes as halit
 - `0010_passkeys`: `passkeys` (unique credential ID, algorithm, public key, sign counter, name, created and last used) and `webauthn_challenges` (per session and purpose, 32 bytes, 5 minutes, usable once).
 
 ## Accounts (E2-S2, E2-S3)
-Built on halite-id branch `feat/E2-accounts` (halite-id PR #1; 30 tests), not yet merged on 2026-11-28.
+Built on halite-id branch `feat/E2-accounts` (merged in halite-id PR #1; 30 tests).
 - **Users:** login (`a-z`, `0-9`, `-`, 1–39 characters; becomes the `preferred_username` claim), display name (1–100 characters, no control characters), email (unique, compared case-insensitively, basic validation), role.
 - **Roles:** `admin` manages Halite ID itself; `member` can only sign in. What someone may do in each app comes from their **groups**, which each app maps to its own roles.
 - **Groups:** name (`a-z`, `0-9`, `-`, 1–39; sent to apps as is) and a description. Removing a group removes its memberships. A user's group names will become the `groups` claim.
@@ -59,7 +59,7 @@ The home page greets the signed-in user; signed-out visitors are sent to `/login
 - **Groups** (`/groups`, admins): the list with member counts and an add form (name and "What it's for"); each group's page (`/groups/<name>`) with "Add a member" (choosing among enabled users who aren't members), "Remove from group" and "Remove this group" (with a confirmation). Audited `group.add`, `group.join`, `group.leave`, `group.remove`.
 
 ## OpenID Connect provider (E3)
-Built on halite-id branch `feat/E3-oidc` (halite-id PR #2; 56 tests, including an ID token verified against the published JWKS), not yet merged on 2026-11-28.
+Built on halite-id branch `feat/E3-oidc` (merged in halite-id PR #2; 56 tests, including an ID token verified against the published JWKS).
 
 ### Keys and discovery (E3-S1)
 - ES256 signing keys (ring); the key ID is the RFC 7638 thumbprint. Private keys are sealed with `<data_dir>/secret.key` (ChaCha20-Poly1305), as in Halite CI/CD. The first key is created on first use.
@@ -86,12 +86,13 @@ Built on halite-id branch `feat/E3-oidc` (halite-id PR #2; 56 tests, including a
 - **Tokens:**
   | Token | Form | Lifetime |
   |---|---|---|
-  | ID token | ES256 JWT: `iss`, `aud`, `sub` (the user's numeric ID as a string; users are never deleted), `iat`, `exp`, `auth_time`, `nonce`, and per scope: `profile` → `preferred_username`, `name`; `email` → `email`, `email_verified` (`true` only for addresses an admin entered; `false` after a user changes their own, since halite-id PR #2; see the security model); `groups` → `groups` | 10 minutes |
+  | ID token | ES256 JWT: `iss`, `aud`, `sub` (the user's numeric ID as a string; users are never deleted), `iat`, `exp`, `auth_time`, `nonce`, `amr` (how the person signed in, below), and per scope: `profile` → `preferred_username`, `name`; `email` → `email`, `email_verified` (`true` only for addresses an admin entered; `false` after a user changes their own, since halite-id PR #2; see the security model); `groups` → `groups` | 10 minutes |
   | access token | `hat_…`, opaque | 10 minutes |
   | refresh token | `hrt_…`, opaque | 30 days |
 - `Cache-Control: no-store` on every response; errors as in RFC 6749; audited `oidc.token`.
 - `GET`/`POST /userinfo` with a Bearer access token; otherwise 401 `invalid_token`.
 - `/token` and `/userinfo` are exempt from the Origin check (apps call them server to server).
+- **`amr`** (E5-S4, halite-id PR #6): how the person signed in, recorded with the session and kept across refreshes: `pwd` (password only, the first sign-in step), `pwd otp mfa` (password and an authenticator or recovery code), `pwd hwk user mfa` (password and a passkey with user verification). `mfa` means a second factor was used; apps that require one check for it (halite-oidc's `used_second_factor()`).
 
 ### Sign-out (E3-S5): `GET /logout` (OpenID Connect RP-Initiated Logout 1.0)
 - **With a valid `id_token_hint`** (one of Halite ID's own ID tokens: ES256 signature checked against a key still in the JWKS, its issuer, and the app as audience): the person is signed out of Halite ID at once (audited `signout` with detail "by <client>"), then sent to `post_logout_redirect_uri` (with `state`) only if it's on the same scheme and host as one of the app's registered redirect URIs, otherwise to `/login`. A hint whose audience isn't the given `client_id`: 400.
@@ -100,7 +101,7 @@ Built on halite-id branch `feat/E3-oidc` (halite-id PR #2; 56 tests, including a
 - **Base64url decoding is canonical:** leftover bits must be zero and a lone final symbol is rejected, so a token has exactly one valid spelling (tests found that changing the last signature character didn't change the decoded bytes).
 
 ## Passkeys and security keys (E4)
-Built on halite-id branch `feat/E4-passkeys` (halite-id PR #3; 65 tests), not yet merged on 2026-11-28. A second factor, used instead of an authenticator code; passwordless sign-in is not built (to decide later).
+Built on halite-id branch `feat/E4-passkeys` (merged in halite-id PR #3; 65 tests). A second factor, used instead of an authenticator code; passwordless sign-in is not built (to decide later).
 
 **Own WebAuthn verification (difference from the roadmap):** the planned webauthn-rs crate needs OpenSSL, which conflicts with the suite's pure-Rust static builds (ring and rustls only), so Halite ID verifies WebAuthn itself on ring:
 - `cbor.rs`: a minimal, bounded CBOR reader (definite lengths only, nesting at most 8, every length checked).
@@ -116,12 +117,12 @@ Built on halite-id branch `feat/E4-passkeys` (halite-id PR #3; 65 tests), not ye
 **Tested:** a software P-256 authenticator end to end in the test suite, and in headless Chromium with a virtual CTAP2 authenticator (DevTools protocol): registered from the account page, then used at the code step. **Fuzzed** (halite-id PR #3): the CBOR reader, registration and assertion parsing, and JOSE decoding, in a separate cargo-fuzz workspace on `nightly-2026-11-20`, 30 s per target in CI on every pull request and 10 minutes weekly.
 
 ## App access (E5-S1, decision D24)
-Built in halite-id `feat/E5-app-access` (e0a4d27 and c7ac303, stacked on E4; 71 tests), pull request to come on 2026-11-28.
+Merged in halite-id PR #4 (71 tests).
 - **Roles per app:** each app (client) can declare roles; each role is granted by one or more groups and has an approval mode, `auto` (the default) or `admin` (an admin approves each person once). Approval is a gate on top of groups: leaving every group that grants a role removes it. Apps that declare no roles stay open to every signed-in user.
 - **At `/authorize`:** with no role, the person sees "No access"; with a role that needs approval, "Waiting for approval", and a pending request is recorded. With `prompt=none` the answer is `access_denied`. Audited `oidc.access.request` and `oidc.access`.
 - **The `roles` claim:** the ID token and userinfo carry the person's roles in that app, recomputed on every refresh; a refresh with no role left gets `invalid_grant`.
 - **Command line** (all audited): `halite-id app role set <client> <role> [--group G …] [--approval auto|admin]`, `app role remove <client> <role>`, `app roles <client>`, `access list [--pending]`, `access approve <login> <client> <role>`, `access deny <login> <client> <role>`.
-- **Admin pages** (E5-S2, c7ac303; 71 tests): **Apps** (`/apps`: each app's roles, or "Open to every signed-in user"); each app's page (`/apps/{client}`: a roles card with the granting groups, "Automatic" or "An admin approves each person", and Remove with a confirmation; an "Add or change a role" form with name, groups as checkboxes and the approval choice); **Access requests** (`/access`: pending requests first, with person, app, role and when asked, and Approve / Deny; then decided requests with the decision, who decided, and a button to change it). Admins see "N access requests are waiting…" on the home and Apps pages; the admin navigation gains Apps and Access requests. Members get 403; every POST checks the CSRF token; changes are audited `app.role.set`, `app.role.remove`, `access.approve`, `access.deny`, with the deciding admin's login (`cli:<user>` from the command line). Known cosmetic issue: in halite-ui's inline forms a link-style button sits slightly lower than a filled one (a halite-common fix for later).
+- **Admin pages** (E5-S2, halite-id PR #4): **Apps** (`/apps`: each app's roles, or "Open to every signed-in user"); each app's page (`/apps/{client}`: a roles card with the granting groups, "Automatic" or "An admin approves each person", and Remove with a confirmation; an "Add or change a role" form with name, groups as checkboxes and the approval choice); **Access requests** (`/access`: pending requests first, with person, app, role and when asked, and Approve / Deny; then decided requests with the decision, who decided, and a button to change it). Admins see "N access requests are waiting…" on the home and Apps pages; the admin navigation gains Apps and Access requests. Members get 403; every POST checks the CSRF token; changes are audited `app.role.set`, `app.role.remove`, `access.approve`, `access.deny`, with the deciding admin's login (`cli:<user>` from the command line). Known cosmetic issue: in halite-ui's inline forms a link-style button sits slightly lower than a filled one (a halite-common fix for later).
 
 ## Command line
 Run as the owner of the data directory; every change is recorded in the audit log.

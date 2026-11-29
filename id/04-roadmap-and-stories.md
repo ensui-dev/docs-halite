@@ -20,7 +20,7 @@
 ## E2 Accounts
 **First story: the shared audit log** (halite-common PR #3, merged; released in `v0.2.0`). A new halite-common crate `halite-audit` (not a copy for Halite ID): `record()` with the folding of repeated refusals, the `Event`, `Outcome` and `Entry` types, `search()` with its `Filter`, `cli_actor()`, and the table schema with its append-only triggers as a SQL constant. Each app keeps its own migration file (sqlx embeds migrations per app), with a test checking that it matches the shared schema. halite-cicd switches to it with no change in behaviour.
 
-*Status (2026-11-28):* E2 complete in halite-id PR #1 (`feat/E2-accounts`): E2-S2 users, groups and the admin command line; E2-S3 sign-in, setup links, sessions; E2-S4 recovery codes; E2-S5 account, user and group pages; 30 tests. halite-cicd hasn't switched to halite-audit yet. See [02-design.md](02-design.md).
+*Status (2026-11-28):* E2 complete, merged in halite-id PR #1: E2-S2 users, groups and the admin command line; E2-S3 sign-in, setup links, sessions; E2-S4 recovery codes; E2-S5 account, user and group pages; 30 tests. halite-cicd hasn't switched to halite-audit yet. See [02-design.md](02-design.md).
 
 Users (login, display name, email: Forgejo needs an email claim), groups, password (Argon2id) and authenticator codes, recovery codes (10 one-time codes, stored hashed), sessions, lockouts (per login and client address, as in Halite CI/CD since its security review), the account pages (moved from Halite CI/CD), admin pages for users and groups, and the append-only audit log.
 
@@ -30,19 +30,19 @@ Users (login, display name, email: Forgejo needs an email claim), groups, passwo
 - **Clients** are registered from the command line; first-party clients skip the consent screen.
 - All Halite web conventions apply (CSP, CSRF tokens, Origin check).
 
-*Status (2026-11-28):* E3 complete in halite-id PR #2 (`feat/E3-oidc`): keys and discovery, clients, authorization, tokens and userinfo, and RP-initiated logout (56 tests). See [02-design.md](02-design.md) and [03-security-model.md](03-security-model.md).
+*Status (2026-11-28):* E3 complete, merged in halite-id PR #2: keys and discovery, clients, authorization, tokens and userinfo, and RP-initiated logout (56 tests). See [02-design.md](02-design.md) and [03-security-model.md](03-security-model.md).
 
 ## E4 Passkeys
 WebAuthn as a second factor, registered and managed on the account page. Passwordless sign-in: to be decided later.
 
-*Status (2026-11-28):* built in halite-id PR #3 (`feat/E4-passkeys`; verification, account page, sign-in; 65 tests, also checked in headless Chromium). **Difference:** verification is Halite ID's own code on ring, not webauthn-rs (which needs OpenSSL); its parsers are fuzzed in CI (four targets, halite-id PR #3). See [02-design.md](02-design.md) and [03-security-model.md](03-security-model.md).
+*Status (2026-11-28):* merged in halite-id PR #3 (verification, account page, sign-in; 65 tests, also checked in headless Chromium). **Difference:** verification is Halite ID's own code on ring, not webauthn-rs (which needs OpenSSL); its parsers are fuzzed in CI (four targets, halite-id PR #3). See [02-design.md](02-design.md) and [03-security-model.md](03-security-model.md).
 
 ## E5 Integrations
 Decisions D24 (app access) and D25 (Forgejo) apply.
-- **E5-S1 App access** — per-app roles granted by groups, with `auto` or `admin` approval, the `roles` claim, the "Waiting for approval" / "No access" pages, command line. *Status (2026-11-28):* built (halite-id `feat/E5-app-access`, e0a4d27; 70 tests). See [02-design.md](02-design.md).
-- **E5-S2 Admin pages** — app roles per app, and a queue of access requests to approve or deny; later perhaps a push notification to the Halite app (its M3). *Status (2026-11-28):* built (c7ac303, same branch; 71 tests).
-- **E5-S3 OpenID Connect client** in halite-common: discovery, PKCE, `state` and `nonce`, code exchange, ID-token verification against the JWKS (ES256); to be released as halite-common `v0.3.0`.
-- **E5-S4 Halite CI/CD signs in through Halite ID** — accounts linked by `sub` and created automatically, the CI/CD role taken from the `roles` claim at each sign-in; one local admin sign-in kept (D17); CI/CD requires that the Halite ID sign-in used a second factor, via an `amr` claim to be added to Halite ID's tokens.
+- **E5-S1 App access** — per-app roles granted by groups, with `auto` or `admin` approval, the `roles` claim, the "Waiting for approval" / "No access" pages, command line. *Status:* merged (halite-id PR #4). See [02-design.md](02-design.md).
+- **E5-S2 Admin pages** — app roles per app, and a queue of access requests to approve or deny; later perhaps a push notification to the Halite app (its M3). *Status:* merged (halite-id PR #4; 71 tests).
+- **E5-S3 OpenID Connect client** in halite-common: discovery, PKCE, `state` and `nonce`, code exchange, ID-token verification against the JWKS (ES256). *Status:* merged as the `halite-oidc` crate (halite-common PR #4), released in `v0.3.0` (see [../common/README.md](../common/README.md)).
+- **E5-S4 Halite CI/CD signs in through Halite ID** — accounts linked by `sub` and created automatically, the CI/CD role taken from the `roles` claim at each sign-in; one local admin sign-in kept (D17); CI/CD requires that the Halite ID sign-in used a second factor, via the `amr` claim. *Status:* Halite ID's side (the `amr` claim) is merged (halite-id PR #6); Halite CI/CD's side isn't built yet.
 - **E5-S5 Forgejo as a client** — "Sign in with Halite ID" for the team, accounts linked by login, never by email, only people with a Forgejo role; setup documentation. Going live needs the owner's OK (D25).
 - **E5-S6 Production** — on the OVH VPS (D16): systemd unit and user, installer, backup timer, the `halite-id.ensui.dev` tunnel route (added by the owner in Cloudflare).
 
