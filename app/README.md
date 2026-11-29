@@ -1,6 +1,6 @@
 # Halite app
 
-The suite's mobile app: Android and iOS, fully in Rust (repository `halite-app`). **Not started**: decisions made on 2026-11-28 ([../suite/decisions.md](../suite/decisions.md), D19–D23); it comes after Halite ID.
+The suite's mobile app: Android and iOS, fully in Rust (repository `halite-app`, local only so far). **Phase 0 in progress** (2026-11-28): UI prototypes in Slint and Dioxus, built by the halite-app-dev session ([phase0-prototypes.md](phase0-prototypes.md)). Decisions: [../suite/decisions.md](../suite/decisions.md), D19–D23.
 
 ## What it is (D19)
 An authenticator, a dashboard and a management tool for the whole suite, designed for mobile.
