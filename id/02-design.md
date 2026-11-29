@@ -21,7 +21,8 @@ SQLite in `<data_dir>/halite.db`, with the same settings and file modes as halit
 - `0003_audit`: the audit log, which must equal halite-audit's shared schema (a test enforces it);
 - `0004_recovery_codes`: one-time recovery codes, stored as SHA-256 hashes;
 - `0005_signing_keys`, `0006_clients`, `0007_authorization` (authorization codes and remembered consents), `0008_tokens` (access and refresh tokens): the OpenID Connect provider (E3);
-- `0009_email_verified`: whether each user's email address is vouched for.
+- `0009_email_verified`: whether each user's email address is vouched for;
+- `0010_passkeys`: `passkeys` (unique credential ID, algorithm, public key, sign counter, name, created and last used) and `webauthn_challenges` (per session and purpose, 32 bytes, 5 minutes, usable once).
 
 ## Accounts (E2-S2, E2-S3)
 Built on halite-id branch `feat/E2-accounts` (6c5797d, 91ba28d, 8dc4f0b, ebd7648; 30 tests), not yet on GitHub on 2026-11-28 (the repository hasn't been created there yet).
@@ -97,6 +98,22 @@ Built on halite-id branch `feat/E3-oidc` (0132ea5, 2152fe5, 0edd960, 728a680, a6
 - Apps' own sessions are untouched: there's no back-channel logout yet.
 - **Base64url decoding is canonical:** leftover bits must be zero and a lone final symbol is rejected, so a token has exactly one valid spelling (tests found that changing the last signature character didn't change the decoded bytes).
 
+## Passkeys and security keys (E4)
+Built on halite-id branch `feat/E4-passkeys` (696ee84, ca515c3; 65 tests), not yet on GitHub on 2026-11-28. A second factor, used instead of an authenticator code; passwordless sign-in is not built (to decide later).
+
+**Own WebAuthn verification (difference from the roadmap):** the planned webauthn-rs crate needs OpenSSL, which conflicts with the suite's pure-Rust static builds (ring and rustls only), so Halite ID verifies WebAuthn itself on ring:
+- `cbor.rs`: a minimal, bounded CBOR reader (definite lengths only, nesting at most 8, every length checked).
+- **Registration** (attestation `none`): client data of type `webauthn.create` with the issued challenge, exactly the expected origin and not cross-origin; authenticator data with the RP ID hash (SHA-256 of the RP ID), user present, user verified (required) and attested credential data; COSE key ES256 / P-256 (stored as a 65-byte point) or EdDSA / Ed25519 (32 bytes). RSA keys aren't supported. Attestation statements aren't evaluated.
+- **Assertion:** the signature over authenticator data ‖ SHA-256(client data JSON), ES256 (DER) or Ed25519; the sign counter must increase, unless both the stored and the new value are 0 (authenticators without a counter).
+
+**On the account page:** a "Passkeys and security keys" card listing them, with Remove (with a confirmation) and a name field plus "Add a passkey". `POST /account/passkeys/options` (RP ID = `public_url`'s host; ES256 and EdDSA; user verification required; resident key preferred; attestation none; the person's existing keys excluded; at most 10 per user), `POST /account/passkeys`, `POST /account/passkeys/{id}/remove`. Audited `passkey.add` (ok or denied) and `passkey.remove`.
+
+**At sign-in:** if the person has passkeys, the code step offers "use a passkey". `POST /login/passkey/options` (needs the password-stage session and the `X-CSRF-Token` header) lists only that person's keys; `POST /login/passkey` checks the response against that person's stored key (user verification required), updates the counter and last use, replaces the session with a full one under a new token, and returns the safe next path. Failures count toward the same lockouts; audited `signin.passkey`.
+
+**Browser side:** `assets/hl-passkey.js`, served by Halite ID as `/static/hl-passkey-<hash>.js`, so the CSP doesn't change.
+
+**Tested:** a software P-256 authenticator end to end in the test suite, and in headless Chromium with a virtual CTAP2 authenticator (DevTools protocol): registered from the account page, then used at the code step.
+
 ## Command line
 Run as the owner of the data directory; every change is recorded in the audit log.
 
@@ -110,4 +127,4 @@ Run as the owner of the data directory; every change is recorded in the audit lo
 | `halite-id --version`, `check`, `serve` | as in Halite CI/CD |
 
 ## Next
-Passkeys (E4), then integrations (E5).
+Integrations (E5).
