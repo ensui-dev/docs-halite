@@ -11,7 +11,7 @@ Documentation for the Halite suite: separate, self-hosted Rust apps for CI/CD, G
 |---|---|---|---|
 | [cicd/](cicd/) | Halite CI/CD: deploys with rollback through agents; pipelines later | halite-cicd | epics E1–E4 and most of E5 built: pull requests #1–#12 merged (through E3-S3), the rest open as #13–#29; control plane and agent in production; first real deploy of Virtual Clubroom on 2026-11-28 |
 | [common/](common/) | Shared crates used by every app | halite-common | halite-core (`v0.1.0`); halite-auth, the full halite-ui and halite-audit released as `v0.2.0` |
-| [id/](id/) | Halite ID: single sign-on for the Halite apps and Forgejo | halite-id (private) | E1 on GitHub; accounts (E2), OpenID Connect (E3) and passkeys (E4) built on branches not yet pushed; next integrations (E5); requirements and roadmap drafted |
+| [id/](id/) | Halite ID: single sign-on for the Halite apps and Forgejo | halite-id (private) | E1 merged; accounts (E2), OpenID Connect (E3) and passkeys (E4) in pull requests #1–#3; next integrations (E5); requirements and roadmap drafted |
 | [app/](app/) | Halite app: mobile authenticator, dashboard and management (Android, iOS) | halite-app (local) | phase 0: Slint and Dioxus prototypes in progress; milestones decided |
 | projects/ | Halite Projects: tickets, kanban, planning | — | not started (phase 3) |
 | watch/ | Halite Watch: monitoring, logs, statuses | — | not started (phase 4) |
