@@ -34,7 +34,7 @@ Finding 6 was refined and finding 7 added (table above).
 ## Found later (2026-11-29)
 | # | Severity | Finding | Fix | Status |
 |---|---|---|---|---|
-| 8 | medium | **Any admin could demote, disable or reset another admin** (a reset hands over a setup link for that admin's account), in Halite ID and in Halite CI/CD. Reported by the owner; the second pass had checked only self-protection and the last admin | an owner role above the admins (decision D34) | fixed (halite-id 184456e, halite-cicd 98d2718; to be released as halite-id v0.2.0 and halite-cicd v0.2.1) |
+| 8 | medium | **Any admin could demote, disable or reset another admin** (a reset hands over a setup link for that admin's account), in Halite ID and in Halite CI/CD. Reported by the owner; the second pass had checked only self-protection and the last admin | an owner role above the admins (decision D34) | fixed (halite-id PR #11, halite-cicd PR #36; to be released as halite-id v0.2.0 and halite-cicd v0.2.1) |
 
 ## Still to review (later passes)
 Headers and CSP across the apps. (Halite CI/CD's admin pages were covered by its own review, [../cicd/security-review-2026-11-28.md](../cicd/security-review-2026-11-28.md).)
