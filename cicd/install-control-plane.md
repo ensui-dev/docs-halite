@@ -1,6 +1,6 @@
 # Installing the control plane
 
-How to set up `halite-cicd` on its own server (decision D4: a small VPS). Matches halite-cicd's README and `packaging/` on branch `feat/E3-S6-control-plane-packaging` (PR #15, README order fixed in PR #15), not yet merged on 2026-11-28. The full operations runbook comes in story E5-S3.
+How to set up `halite-cicd` on its own server (decision D4: a small VPS). Matches halite-cicd's README and `packaging/` (merged in halite-cicd PR #15). The full operations runbook comes in story E5-S3.
 
 ## Before you start
 - A server with systemd and the `ca-certificates` package (needed to reach container registries), and root access.

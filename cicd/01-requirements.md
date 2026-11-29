@@ -37,17 +37,17 @@ There will be very few users (the owner, maybe one or two collaborators). No sel
 
 ## 1.3 Functional requirements (first release, "v0.1")
 
-**Servers and agents** (F1–F4 met as of E4-S3, not yet merged on 2026-11-28; see design §2.5–2.6)
+**Servers and agents** (F1–F4 met as of E4-S3; see design §2.5–2.6)
 - F1. An admin adds a server and gets a one-time enrolment command to run on it. The agent enrols, then appears online.
 - F2. The dashboard shows each agent: online/offline, last heartbeat, agent version, projects it manages.
 - F3. An admin can revoke an agent; it is disconnected at once and can't reconnect.
 
-**Projects and versions** (F4 met in E4-S3; F5–F6 met in E4-S4; not yet merged on 2026-11-28)
+**Projects and versions** (F4 met in E4-S3; F5–F6 met in E4-S4)
 - F4. An admin defines a project: name, the image repositories it uses, and which agent runs it.
 - F5. The dashboard lists the project's available versions (semantic-version tags read from the container registry), newest first, with the live one marked.
 - F6. The version list refreshes on a registry/forge webhook (signed) and on demand; it is cached otherwise.
 
-**Deploying** (F7 and F9–F12 met in E4-S5, F8 by the script driver; not yet merged on 2026-11-28)
+**Deploying** (F7 and F9–F12 met in E4-S5, F8 by the script driver)
 - F7. A deployer picks a version and confirms; the agent deploys it.
 - F8. Deploys follow a fixed sequence on the agent: pre-deploy hook (database backup), pull images, restart services one at a time with a health check after each, post-deploy hook. If a health check fails, the agent reverts to the previous version automatically.
 - F9. Rollback: one action returns to the previous version. Deploying any older version works the same as deploying a new one.
@@ -55,11 +55,11 @@ There will be very few users (the owner, maybe one or two collaborators). No sel
 - F11. Only one deploy per project runs at a time; a second request is refused with a clear message.
 - F12. If the agent is offline, the deploy is refused (not queued).
 
-**Record** (F13–F14 met in E3-S5 and E4-S6; not yet merged on 2026-11-28)
+**Record** (F13–F14 met in E3-S5 and E4-S6)
 - F13. Deploy history per project: version, who, when, duration, outcome, log.
 - F14. An append-only audit log of every security-relevant action (sign-ins, failed sign-ins, deploys, rollbacks, enrolments, revocations, user and role changes, settings changes), with time, user, source address and outcome.
 
-**Accounts** (F15 met in E3-S4, F16 in E4-S7; not yet merged on 2026-11-28)
+**Accounts** (F15 met in E3-S4, F16 in E4-S7)
 - F15. Local accounts with password + mandatory TOTP two-factor authentication. Admin bootstrap from the command line on first run.
 - F16. Sessions expire after inactivity (default 12 h) and can be revoked; users can see and end their own sessions.
 
