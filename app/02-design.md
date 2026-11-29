@@ -69,13 +69,13 @@ Built in halite-app PR #5. **Not yet tested on the device** (like S4).
 - 14 tests pass; clippy clean on desktop and Android; cargo-deny clean. Interface tests with Slint's testing backend are deferred to S8 (prompt answers go through the event loop).
 
 ## Encrypted backup (M1-S7)
-**Format** (built on halite-app commit c6297ad, `halite-app-core::backup`; 17 tests):
+**Format** (halite-app PR #6, `halite-app-core::backup`):
 - Header (36 bytes, all of it authenticated as associated data): magic `HALB`, version 1, 3 reserved bytes, the Argon2id parameters (memory in KiB, passes, lanes) and a random 16-byte salt. Then a random 96-bit nonce and the ChaCha20-Poly1305 ciphertext of the vault's own contents format (shared with the vault).
 - Key: Argon2id from the passphrase, with 64 MiB, 3 passes, 1 lane (about a second on an entry-level phone).
-- Restore refuses files asking for more than 256 MiB, 10 passes or 4 lanes, so a crafted file can't exhaust the phone. `parse_header` checks magic, version, reserved bytes, these limits and the nonce/body split before any key derivation (b5d6cf1), and is fuzzed (`backup_file`).
+- Restore refuses files asking for more than 256 MiB, 10 passes or 4 lanes, so a crafted file can't exhaust the phone. `parse_header` checks magic, version, reserved bytes, these limits and the nonce/body split before any key derivation, and is fuzzed (`backup_file`).
 - Passphrases need at least 12 characters (counted as characters, not bytes).
 
-**Saving, restoring and sharing** (D33; halite-app commit 2935a67, with the format in c6297ad and b5d6cf1; pull request on top of halite-app #5; 18 tests; **not yet tested on the device**):
+**Saving, restoring and sharing** (D33; halite-app PR #6, which also holds the format; 18 tests; **not yet tested on the device**):
 - **Android:** `HaliteActivity` (extends `NativeActivity`, launched by the manifest) hands activity results to the Java bridge. Saving uses `ACTION_CREATE_DOCUMENT` and writes through the content resolver; opening uses `ACTION_OPEN_DOCUMENT` and reads at most 16 MiB; sharing uses `ACTION_SEND` with a chooser, after deleting earlier shared files. `ShareProvider` is read-only, not exported, grants access per shared file only, and serves only plain file names from the cache's `share/` folder (no slashes, nothing starting with a dot). No storage permissions; no AndroidX.
 - **Platform:** `save_document` and `open_document` (results matched by request ID) and `share_file`; the desktop stand-in uses a `backups/` folder next to its development key.
 - **Session:** `begin_restore` creates a new vault starting with the restored accounts, behind the setup prompt, and counts as backed up. `backup_need` (none, first, or stale) comes from two markers in the vault folder, `.backup-pending` and `.backup-made`: every change sets "pending"; a saved backup clears it. Starting over removes the markers.
