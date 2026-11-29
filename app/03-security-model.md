@@ -16,7 +16,7 @@ The TOTP secrets: whoever has them can produce your codes.
 | Code | all `unsafe` and JNI confined to `halite-app-platform`; the Java helper never sees the vault |
 
 ## Limits and open items
-- **Android 9–10 can only unlock with strong biometrics**, not the device PIN (those versions can't bind a key to the device credential per use). A device on Android 9 or 10 without a fingerprint or face sensor therefore can't use the vault. Decision D29 (biometrics or PIN) fully applies from Android 11.
+- *Resolved (2026-11-29):* Android 9–10 could only unlock with strong biometrics (they can't bind a key to the device PIN per use), so a device without a sensor couldn't use the vault. The owner raised the minimum to Android 11 (D32, amended), so every supported device gets biometrics or the PIN (D29); applied in M1-S4.
 - **New biometric enrolment makes the vault unreadable by design** (D30); recovery is restoring the encrypted backup, which setup will require (M1-S7).
 - **Testing so far:** only the PIN path can be tested on the M500 (TEE, no biometric sensor, no StrongBox); the full flow waits for the owner to set a PIN on it.
-- The temporary "Developer check" in Settings must be removed before release.
+- The temporary "Developer check" in Settings stays only until M1-S4 replaces it with the real setup and unlock screens.

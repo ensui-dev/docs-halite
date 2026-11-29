@@ -15,7 +15,7 @@ Slint, Dioxus and Tauri + Leptos measured on Android; Slint chosen: [phase0-prot
 | **S5 Accounts** | Add by pasting or opening an `otpauth://` link; an in-app Paste button (Slint has no long-press paste menu); edit issuer and name; delete with confirmation; search. |
 | **S6 QR scanning** | Decoding with rqrr 0.11 (pure Rust); camera frames either from the NDK camera (unsafe FFI) or from a small CameraX screen in Kotlin, decided in the story. |
 | **S7 Encrypted backup** | Export and import protected by a passphrase: Argon2id, then ChaCha20-Poly1305. Required at setup, because enrolling new biometrics invalidates the vault key (D30) and recovery is a restore from the backup. Where backups go is asked in this story. |
-| **S8 Hardening** | A TalkBack pass (the owner installs TalkBack); fuzzing in CI. Minimum Android version API 28 (D32) applies from S1. |
+| **S8 Hardening** | A TalkBack pass (the owner installs TalkBack); fuzzing in CI. Minimum Android version API 30 (D32, amended; applied in S4). |
 
 **Prerequisites:** CI needs the `halite-app` repository on GitHub (the owner's OK, through halite-git). iOS work waits until the owner's MacBook is available.
 
@@ -23,7 +23,7 @@ Slint, Dioxus and Tauri + Leptos measured on Android; Slint chosen: [phase0-prot
 - Unlock with biometrics or the device PIN/pattern (D29).
 - New biometric enrolment invalidates the vault key; setup requires the encrypted backup (D30).
 - Lock 1 minute after leaving the app, configurable later (D31).
-- Minimum Android 9, API 28 (D32).
+- Minimum Android 11, API 30 (D32, amended from Android 9 so that unlocking with the PIN works on every supported device).
 - **Still open:** where encrypted backups go (asked in S7).
 
 ## Later
