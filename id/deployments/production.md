@@ -13,7 +13,7 @@ The owner's live installation. Specific to this deployment; the general procedur
 
 **Checked from outside** (by the developer, and again by the documentation session on 2026-11-29): `/healthz` reports ok (`halite-id` 0.1.0); the discovery document names the issuer `https://halite-id.ensui.dev`, lists `amr` and `roles` among its claims and offers only S256 PKCE; the sign-in page sends the Content Security Policy, HSTS, `X-Frame-Options: DENY` and `Referrer-Policy: same-origin`.
 
-**Found during the install:** `install-id.sh` started the service before creating the first admin, so both applied the database migrations at once and `user add` failed ("duplicate column name: email_verified" on migration 9); the running service was unaffected and running `user add` again worked. Fixed in halite-id 5517297 (pull request to come): the admin is created before the service starts.
+**Found during the install:** `install-id.sh` started the service before creating the first admin, so both applied the database migrations at once and `user add` failed ("duplicate column name: email_verified" on migration 9); the running service was unaffected and running `user add` again worked. Fixed in halite-id PR #10: the admin is created before the service starts.
 
 ## Next
 1. Register the `halite-cicd` client and its roles at Halite ID ([../install.md](../install.md), step 4).
