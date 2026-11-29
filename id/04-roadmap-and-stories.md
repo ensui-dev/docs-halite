@@ -44,7 +44,7 @@ Decisions D24 (app access) and D25 (Forgejo) apply.
 - **E5-S3 OpenID Connect client** in halite-common: discovery, PKCE, `state` and `nonce`, code exchange, ID-token verification against the JWKS (ES256). *Status:* merged as the `halite-oidc` crate (halite-common PR #4), released in `v0.3.0` (see [../common/README.md](../common/README.md)).
 - **E5-S4 Halite CI/CD signs in through Halite ID** — accounts linked by `sub` and created automatically, the CI/CD role taken from the `roles` claim at each sign-in; one local admin sign-in kept (D17); CI/CD requires that the Halite ID sign-in used a second factor, via the `amr` claim. *Status:* Halite ID's side (the `amr` claim) is merged (halite-id PR #6); Halite CI/CD's side is built (halite-cicd PR #34, not yet merged), see [../cicd/02-design.md](../cicd/02-design.md). Linking existing accounts by login is open decision D26.
 - **E5-S5 Forgejo as a client** — "Sign in with Halite ID" for the team, accounts linked by login, never by email, only people with a Forgejo role; setup documentation. Going live needs the owner's OK (D25).
-- **E5-S6 Production** — on the OVH VPS (D16): systemd unit and user, installer, backup timer, the `halite-id.ensui.dev` tunnel route (added by the owner in Cloudflare).
+- **E5-S6 Production** — on the OVH VPS (D16): systemd unit and user, installer, backup timer, the `halite-id.ensui.dev` tunnel route (added by the owner in Cloudflare). *Status (2026-11-29):* packaging built (halite-id PR #7); going live needs the owner: tag a release, install and set `public_url`, add the tunnel route, connect Halite CI/CD ([install.md](install.md)).
 
 ## E6 Hardening
 A security review against a threat table of its own, backups, a runbook.
