@@ -38,12 +38,13 @@ WebAuthn as a second factor, registered and managed on the account page. Passwor
 *Status (2026-11-28):* built in halite-id PR #3 (`feat/E4-passkeys`; verification, account page, sign-in; 65 tests, also checked in headless Chromium). **Difference:** verification is Halite ID's own code on ring, not webauthn-rs (which needs OpenSSL); its parsers are fuzzed in CI (four targets, halite-id PR #3). See [02-design.md](02-design.md) and [03-security-model.md](03-security-model.md).
 
 ## E5 Integrations
-- An OpenID Connect client in halite-common (in halite-auth).
-- Halite CI/CD: "Sign in with Halite ID", keeping **one** local admin sign-in (decision D17), and Halite ID groups mapped to CI/CD roles in its config.
-- Forgejo configured as an OpenID Connect client (an authentication source), **without** automatic account linking by email (`ACCOUNT_LINKING` not `auto`; link by login or manually; security model).
-- Production on the OVH VPS (decision D16): its own systemd unit and user, the `halite-id.ensui.dev` tunnel route, the backup timer.
-
-**Later (not scheduled):** email verification by link, setting `email_verified` back to `true` after a user changes their address.
+Decisions D24 (app access) and D25 (Forgejo) apply.
+- **E5-S1 App access** — per-app roles granted by groups, with `auto` or `admin` approval, the `roles` claim, the "Waiting for approval" / "No access" pages, command line. *Status (2026-11-28):* built (halite-id `feat/E5-app-access`, e0a4d27; 70 tests). See [02-design.md](02-design.md).
+- **E5-S2 Admin pages** — app roles per app, and a queue of access requests to approve or deny; later perhaps a push notification to the Halite app (its M3).
+- **E5-S3 OpenID Connect client** in halite-common: discovery, PKCE, `state` and `nonce`, code exchange, ID-token verification against the JWKS (ES256); to be released as halite-common `v0.3.0`.
+- **E5-S4 Halite CI/CD signs in through Halite ID** — accounts linked by `sub` and created automatically, the CI/CD role taken from the `roles` claim at each sign-in; one local admin sign-in kept (D17); CI/CD requires that the Halite ID sign-in used a second factor, via an `amr` claim to be added to Halite ID's tokens.
+- **E5-S5 Forgejo as a client** — "Sign in with Halite ID" for the team, accounts linked by login, never by email, only people with a Forgejo role; setup documentation. Going live needs the owner's OK (D25).
+- **E5-S6 Production** — on the OVH VPS (D16): systemd unit and user, installer, backup timer, the `halite-id.ensui.dev` tunnel route (added by the owner in Cloudflare).
 
 ## E6 Hardening
 A security review against a threat table of its own, backups, a runbook.
