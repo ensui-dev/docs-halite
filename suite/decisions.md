@@ -25,7 +25,7 @@ Decisions that apply to every Halite app. Numbers are shared with the per-app de
 | D23 | **Order after CI/CD:** Halite ID first, then the Halite app (prototypes → M1 → M2 → M3) | owner's decision on 2026-11-28, relayed by halite-dev; the app's position relative to Projects and Watch is to be confirmed |
 | D24 | **App access through Halite ID:** signing in to an app through Halite ID creates the person's account there automatically by default; an admin can set, per app and per role, whether access is granted automatically or needs an admin to approve it | owner's decision on 2026-11-28, relayed by halite-dev; implemented centrally in Halite ID (per-app roles sent as a `roles` claim), replacing the earlier plan of mapping groups to roles in each app's config |
 | D25 | **Forgejo (`tickets.ensui.dev`) signs in through Halite ID for the team only:** a "Sign in with Halite ID" button; existing accounts linked by login, never by email; only people with a role for the Forgejo app get in through it, others keep their Forgejo passwords. Applying this to production needs the owner's OK at that point | owner's decision on 2026-11-28, relayed by halite-dev |
-| D27 | **Adding a passkey in Halite ID asks for the current password and a code**, like changing the password and making new recovery codes (security review finding 6) | owner's decision on 2026-11-29, relayed by halite-dev; built (halite-id b9884da, pull request to come) |
+| D27 | **Adding a passkey in Halite ID asks for the current password and a code**, like changing the password and making new recovery codes (security review finding 6) | owner's decision on 2026-11-29, relayed by halite-dev; built (halite-id PR #9) |
 
 ## Open
 | # | Question | Notes |
