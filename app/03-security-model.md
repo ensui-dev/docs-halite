@@ -12,7 +12,7 @@ The TOTP secrets: whoever has them can produce your codes.
 | Tampering | the file's header is authenticated; any changed byte or truncation makes it unreadable (tested, fuzzed) |
 | Consistency | every change is made on a copy and only takes effect once the encrypted vault is saved, so a failed save never leaves the app showing something the vault doesn't hold (M1-S5) |
 | In memory | the data key and secrets are held only while unlocked and zeroized on lock; the app locks itself 60 seconds after you leave it, even in the background (D31); never shown in debug output |
-| Leaving the device | no Android cloud backup or device transfer at all; the only backup is the app's own encrypted export (M1-S7) |
+| Leaving the device | no Android cloud backup or device transfer at all; the only backup is the app's own encrypted export (M1-S7): a passphrase of at least 12 characters, stretched with Argon2id (64 MiB, 3 passes) into a ChaCha20-Poly1305 key, the header authenticated, and restore limits so a crafted file can't exhaust memory |
 | On screen | screenshots and the Recents preview blocked (`FLAG_SECURE`); copied codes marked sensitive in the clipboard; locking also clears search text, the link field and the editor, so no account names stay on screen behind the lock (M1-S5) |
 | Code | all `unsafe` and JNI confined to `halite-app-platform`; the Java helper never sees the vault |
 
@@ -21,4 +21,5 @@ The TOTP secrets: whoever has them can produce your codes.
 - **New biometric enrolment makes the vault unreadable by design** (D30); recovery is restoring the encrypted backup, which setup will require (M1-S7).
 - **Testing so far:** only the PIN path can be tested on the M500 (TEE, no biometric sensor, no StrongBox); the full flow waits for the owner to set a PIN on it.
 - *Done:* the temporary "Developer check" was removed in M1-S4.
+- **The backup parser isn't fuzzed yet** (the vault and `otpauth` parsers are); a backup file can come from anywhere, so it should get a fuzz target like the vault file.
 - **If the key is lost** (new biometrics, or the screen lock removed), the vault can't be opened; the app offers restoring a backup (M1-S7) or starting over (which deletes everything).
