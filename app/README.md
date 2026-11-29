@@ -18,6 +18,6 @@ An authenticator, a dashboard and a management tool for the whole suite, designe
 - **Order (D23):** after Halite ID: prototypes → M1 → M2 → M3.
 
 ## Open
-- Where encrypted backups go (asked in M1's S7; the other M1 questions are decided: D29–D32).
+- None at the moment (M1's questions are decided: D29–D33).
 - Whether to use the local Linux iOS build path (Apple SDK licence terms; the owner's call).
 - The app's position relative to Halite Projects and Halite Watch.
