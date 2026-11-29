@@ -31,6 +31,7 @@ Decisions that apply to every Halite app. Numbers are shared with the per-app de
 | D30 | **Enrolling new biometrics invalidates the vault key** (`setInvalidatedByBiometricEnrollment`); so setting up the app requires creating the encrypted backup, and recovery is a restore from it | owner's decision on 2026-11-29, relayed by halite-app-dev |
 | D31 | **The Halite app locks 1 minute after you leave it** (configurable later) | owner's decision on 2026-11-29, relayed by halite-app-dev |
 | D32 | **Minimum Android version: API 30 (Android 11)** (amended 2026-11-29 from API 28, Android 9) | owner's decisions on 2026-11-29, relayed by halite-app-dev. Raised because Android 9–10 can't bind a Keystore key to the device PIN per use, so there the vault could only unlock with strong biometrics, and a device without a sensor couldn't use it at all; from Android 11 every supported device gets biometrics **or** the PIN (D29) |
+| D33 | **Halite app backups go wherever the user picks, each time,** through Android's system file picker (save and restore; e.g. Downloads, a USB drive, Google Drive; no storage permissions), **and can also be shared** with Android's Share option | owner's decision on 2026-11-29, relayed by halite-app-dev |
 
 ## Open
 | # | Question | Notes |
