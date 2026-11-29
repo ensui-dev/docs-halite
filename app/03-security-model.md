@@ -10,9 +10,10 @@ The TOTP secrets: whoever has them can produce your codes.
 |---|---|
 | At rest | the vault is encrypted with ChaCha20-Poly1305 under a random 256-bit data key; the data key is sealed by a hardware-backed Android Keystore key (StrongBox or TEE) that needs the user's authentication on every use and is invalidated when new biometrics are enrolled (D30) |
 | Tampering | the file's header is authenticated; any changed byte or truncation makes it unreadable (tested, fuzzed) |
+| Consistency | every change is made on a copy and only takes effect once the encrypted vault is saved, so a failed save never leaves the app showing something the vault doesn't hold (M1-S5) |
 | In memory | the data key and secrets are held only while unlocked and zeroized on lock; the app locks itself 60 seconds after you leave it, even in the background (D31); never shown in debug output |
 | Leaving the device | no Android cloud backup or device transfer at all; the only backup is the app's own encrypted export (M1-S7) |
-| On screen | screenshots and the Recents preview blocked (`FLAG_SECURE`); copied codes marked sensitive in the clipboard |
+| On screen | screenshots and the Recents preview blocked (`FLAG_SECURE`); copied codes marked sensitive in the clipboard; locking also clears search text, the link field and the editor, so no account names stay on screen behind the lock (M1-S5) |
 | Code | all `unsafe` and JNI confined to `halite-app-platform`; the Java helper never sees the vault |
 
 ## Limits and open items
