@@ -30,11 +30,28 @@ This creates the first admin, prints their one-time setup link (keep it private)
 In Cloudflare, add a public hostname to the existing tunnel: `halite-id.ensui.dev` → `http://127.0.0.1:8081`. Then open the setup link and set up the admin account (password and authenticator).
 
 ## 4. Connect Halite CI/CD
-On the same server, as the `halite-id` user (`sudo -u halite-id halite-id … --config /etc/halite-id/config.toml`):
-- `client add halite-cicd --name "Halite CI/CD" --redirect https://halite-cicd.ensui.dev/auth/callback --first-party`, which prints the client secret once;
-- `app role set halite-cicd admin --group <group>` (and `deployer`, `viewer` as needed).
+Commands for Halite ID run as its service user; the default config path (`/etc/halite-id/config.toml`) applies, so `--config` isn't needed.
 
-Then in Halite CI/CD put the secret in a file (owned by `halite-cicd`, 0600) and enable the `[halite_id]` section of `/etc/halite-cicd/config.toml` ([../cicd/02-design.md](../cicd/02-design.md), "Signing in through Halite ID"); keep `local_admin` set (decision D17).
+1. Register Halite CI/CD as a client:
+   ```sh
+   sudo -u halite-id halite-id client add halite-cicd --name "Halite CI/CD" --redirect https://halite-cicd.ensui.dev/auth/callback --first-party
+   ```
+   It prints the **client secret once**. Save it as Halite CI/CD's secret file, for example `/etc/halite-cicd/halite-id-secret`, owned by `halite-cicd`, mode 0600. If it's lost, `sudo -u halite-id halite-id client secret halite-cicd` issues a new one, which replaces the old.
+2. Create groups and give them CI/CD roles:
+   ```sh
+   sudo -u halite-id halite-id group add cicd-admins             # likewise cicd-deployers, cicd-viewers as needed
+   sudo -u halite-id halite-id group join cicd-admins <login>
+   sudo -u halite-id halite-id app role set halite-cicd admin --group cicd-admins
+   ```
+   Add `--approval admin` to a role to require an admin's approval for each person (decision D24).
+3. In Halite CI/CD's `/etc/halite-cicd/config.toml`:
+   ```toml
+   [halite_id]
+   issuer = "https://halite-id.ensui.dev"
+   client_secret_file = "/etc/halite-cicd/halite-id-secret"
+   local_admin = "<the existing local admin login>"   # keeps password sign-in for this one account (decision D17)
+   ```
+   then `sudo systemctl restart halite-cicd`. Details: [../cicd/02-design.md](../cicd/02-design.md), "Signing in through Halite ID".
 
 ## Backups
 The installer enables a daily backup (03:00 plus up to an hour) into `/var/lib/halite-id/backups`, keeping 14: a consistent copy of the database and `secret.key` (which seals the signing keys), with checksums. Copy them off the server, encrypted, as for Halite CI/CD. Restore: stop Halite ID, `sudo -u halite-id halite-id restore <backup>`, start it again; the procedure and its checks are the same as [Halite CI/CD's](../cicd/backup-restore.md).
