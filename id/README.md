@@ -7,6 +7,7 @@ Single sign-on for the Halite suite. **In progress** (phase 2): epic E1 (foundat
 - [Design](02-design.md) (written as it's built)
 - [Security model](03-security-model.md) (started)
 - [Roadmap and stories](04-roadmap-and-stories.md) (draft)
+- [Installing Halite ID](install.md)
 
 ## Decided so far ([../suite/decisions.md](../suite/decisions.md))
 - **Scope v1 (D15):** sign-in for the Halite apps and for Forgejo (through Forgejo's built-in OpenID Connect support). Not yet a general provider for any app.

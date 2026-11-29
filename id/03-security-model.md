@@ -12,6 +12,9 @@ Status: started 2026-11-28 from what's built (E2, E3); a full threat table and r
 | Accounts | sign-in to every app at once | password plus mandatory authenticator code, recovery codes, lockouts, as in Halite CI/CD; passkeys or security keys as an alternative second factor (E4) |
 | Passkeys | a registered key signs in as that person (with their password) | only public keys stored; user verification required; counter must increase; challenges single-use, per session and purpose, 5 minutes |
 
+## Host hardening (E5-S6)
+The systemd unit uses Halite CI/CD's strict sandbox (strict file-system protection, no home folders, no new privileges, restricted system calls, empty capabilities, memory limit) and adds `IPAddressAllow=localhost` / `IPAddressDeny=any`: Halite ID only answers the tunnel on localhost and never connects out, so it can't be used to reach anything else even if compromised. (Remove those two lines if it ever listens publicly.) Backups contain `secret.key`, which seals the signing keys: protect copies like the server itself.
+
 ## Protections in the OpenID Connect flow (E3)
 - Exact redirect-URI matching, and no redirects for unknown clients or mismatched URIs (no open redirects).
 - PKCE with S256, required for public clients; codes bound to client, redirect URI, scopes, nonce and challenge; `iss` in the response (RFC 9207) against mix-up attacks.
