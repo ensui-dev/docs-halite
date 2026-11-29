@@ -58,6 +58,14 @@ Built on halite-app commit c80da9f (local). **Not yet tested on the device** (it
 - **Where the vault lives:** `internal_data_path()/vault` on Android; on the desktop `$HALITE_APP_DATA` or `~/.local/share/halite-app-dev`, where the stand-in keeps its unprotected key in a development file and prints a warning.
 - 12 tests pass; clippy clean on desktop and Android; cargo-deny clean.
 
+## Accounts (M1-S5)
+Built on halite-app commit 34b68c6 (local). **Not yet tested on the device** (like S4).
+- **Core:** `Accounts::edit` (names trimmed; the account name is required; length limits; an identical duplicate is refused; the secret never changes; errors `Gone`, `EmptyName`, `TooLong`, `Duplicate`) and `Accounts::matching` (case-insensitive search over issuer and account name).
+- **Session:** editing, removing and adding from a link all go through one all-or-nothing `change()`: the change is made on a copy, which replaces the accounts only after the vault has been saved.
+- **Platform:** `paste_text` (the Android side turns the primary clipboard item into text; `arboard` on the desktop), for an in-app Paste button, since Slint has no long-press paste menu.
+- **Interface:** a search box ("No accounts match …" when a search finds nothing; the empty state only when there are no accounts at all); an Edit/Done toggle in the top bar, after which tapping an account opens its editor (screen readers say "Edit …"); the editor with service and account fields, Save, and Delete behind a confirmation; a Paste button on the Add page. Demo accounts can't be edited. Locking clears the search, the link field and the editor, so no account names stay on screen behind the lock.
+- 14 tests pass; clippy clean on desktop and Android; cargo-deny clean. Interface tests with Slint's testing backend are deferred to S8 (prompt answers go through the event loop).
+
 ## Licences (cargo-deny)
 Slint's 12 crates are allowed only under `LicenseRef-Slint-Royalty-free-2.0`, never under GPL-3.0 (the royalty-free licence requires showing Slint's `AboutSlint` badge). BSL-1.0 is allowed (`clipboard-win` and `error-code`, through `arboard` on desktop); `fidderr/slint` is an allowed git source.
 
