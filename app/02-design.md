@@ -12,7 +12,7 @@ Status: started 2026-11-29, written as the app is built. UI stack: Slint (decisi
 | `prototypes/` | the phase 0 prototypes and their measurements |
 
 ## App skeleton (M1-S1)
-Built on halite-app commit 30062a0 (local; the repository isn't on GitHub yet).
+Built on halite-app commit 30062a0 (the repository `ensui-dev/halite-app` is on GitHub since 2026-11-29, private; the M1 stories go up as pull requests).
 - **Runners:** desktop with winit and the femtovg renderer; Android through android-activity with Skia. Slint's `accessibility` feature is on for both.
 - **Screen readers:** text inside buttons and code rows has the accessible role "none", so a screen reader reads the parent's label once. On the test device the empty screen exposes 12 accessibility nodes, each button once.
 - **Slint pin:** `[patch.crates-io]` to `fidderr/slint@4cffa749` (the upstream accessibility series: the Android adapter and the focus indicator, Slint 1.20.0-dev), until a Slint release ships it (D28).
@@ -70,7 +70,7 @@ Built on halite-app commit 34b68c6 (local). **Not yet tested on the device** (li
 **Format** (built on halite-app commit c6297ad, `halite-app-core::backup`; 17 tests):
 - Header (36 bytes, all of it authenticated as associated data): magic `HALB`, version 1, 3 reserved bytes, the Argon2id parameters (memory in KiB, passes, lanes) and a random 16-byte salt. Then a random 96-bit nonce and the ChaCha20-Poly1305 ciphertext of the vault's own contents format (shared with the vault).
 - Key: Argon2id from the passphrase, with 64 MiB, 3 passes, 1 lane (about a second on an entry-level phone).
-- Restore refuses files asking for more than 256 MiB, 10 passes or 4 lanes, so a crafted file can't exhaust the phone.
+- Restore refuses files asking for more than 256 MiB, 10 passes or 4 lanes, so a crafted file can't exhaust the phone. `parse_header` checks magic, version, reserved bytes, these limits and the nonce/body split before any key derivation (b5d6cf1), and is fuzzed (`backup_file`).
 - Passphrases need at least 12 characters (counted as characters, not bytes).
 
 **Still to come in S7:** saving and restoring through the system file picker and sharing (D33), which needs a small Java activity for the picker's results and a read-only content provider; and the screens, including making a backup part of setup (D30).
