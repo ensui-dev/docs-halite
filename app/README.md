@@ -1,6 +1,6 @@
 # Halite app
 
-The suite's mobile app: Android and iOS, fully in Rust (repository `halite-app`, local only so far). **Phase 0 done except the owner's choice** (2026-11-29): UI prototypes in Slint, Dioxus and Tauri + Leptos, measured on Android by the halite-app-dev session; the owner is choosing between Tauri + Leptos and Slint (whose Android accessibility is arriving upstream) ([phase0-prototypes.md](phase0-prototypes.md)). Decisions: [../suite/decisions.md](../suite/decisions.md), D19–D23.
+The suite's mobile app: Android and iOS, fully in Rust (repository `halite-app`, local only so far). **Phase 0 done; Slint chosen** (2026-11-29, decision D28) after measuring Slint, Dioxus and Tauri + Leptos on Android ([phase0-prototypes.md](phase0-prototypes.md)). **M1 planned (draft):** [04-roadmap-and-stories.md](04-roadmap-and-stories.md). Decisions: [../suite/decisions.md](../suite/decisions.md), D19–D23.
 
 ## What it is (D19)
 An authenticator, a dashboard and a management tool for the whole suite, designed for mobile.
@@ -18,6 +18,6 @@ An authenticator, a dashboard and a management tool for the whole suite, designe
 - **Order (D23):** after Halite ID: prototypes → M1 → M2 → M3.
 
 ## Open
-- The UI stack: Tauri + Leptos or Slint (re-deciding; see the phase 0 update).
+- M1's open questions: PIN fallback, behaviour when new biometrics are enrolled, auto-lock timing, backup destination, minimum Android version ([04-roadmap-and-stories.md](04-roadmap-and-stories.md)).
 - Whether to use the local Linux iOS build path (Apple SDK licence terms; the owner's call).
 - The app's position relative to Halite Projects and Halite Watch.
