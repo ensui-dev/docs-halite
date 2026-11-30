@@ -8,6 +8,7 @@ Single sign-on for the Halite suite. **In progress** (phase 2): epic E1 (foundat
 - [Security model](03-security-model.md) (started)
 - [Roadmap and stories](04-roadmap-and-stories.md) (draft)
 - [Installing Halite ID](install.md)
+- [Forgejo signing in through Halite ID](forgejo.md) (prepared, not applied)
 - [Security review, first pass](security-review-2026-11-29.md)
 
 ## Decided so far ([../suite/decisions.md](../suite/decisions.md))
