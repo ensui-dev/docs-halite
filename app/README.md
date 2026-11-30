@@ -1,6 +1,6 @@
 # Halite app
 
-The suite's mobile app: Android and iOS, fully in Rust (repository `halite-app`, local only so far). **Phase 0 done; Slint chosen** (2026-11-29, decision D28) after measuring Slint, Dioxus and Tauri + Leptos on Android ([phase0-prototypes.md](phase0-prototypes.md)). **M1 in progress:** [04-roadmap-and-stories.md](04-roadmap-and-stories.md). Decisions: [../suite/decisions.md](../suite/decisions.md), D19–D23.
+The suite's mobile app: Android and iOS, fully in Rust (repository `halite-app`, local only so far). **Phase 0 done; Slint chosen** (2026-11-29, decision D28) after measuring Slint, Dioxus and Tauri + Leptos on Android ([phase0-prototypes.md](phase0-prototypes.md)). **M1 in progress:** [04-roadmap-and-stories.md](04-roadmap-and-stories.md); design: [02-design.md](02-design.md). Decisions: [../suite/decisions.md](../suite/decisions.md), D19–D23.
 
 ## What it is (D19)
 An authenticator, a dashboard and a management tool for the whole suite, designed for mobile.
