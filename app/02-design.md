@@ -82,6 +82,19 @@ Built in halite-app PR #5. **Not yet tested on the device** (like S4).
 - **Screens:** the backup page (passphrase twice, then "Save to a file" or "Share…"; Argon2 runs on a background thread) appears **with no way out right after the first account is added**: that's how "setup requires the backup" (D30) is implemented, since a backup of an empty vault would be pointless. A banner on the codes screen when the backup is stale, and "Back up now" in Settings. The restore page (choose the file, its header checked at once, then the passphrase; decryption off the UI thread) is reachable from setup and from the "key lost" screen, where it replaces the lost vault. Passphrases and the chosen file are cleared on lock. Files are named `halite-backup-YYYY-MM-DD.halb`.
 - **Limit:** Share can't confirm the file actually reached a destination, so a backup counts as made once the share sheet opens.
 
+## Continuous integration
+GitHub Actions workflow (`.github/workflows/ci.yml`, halite-app PR #7; green since 2026-11-30), four jobs on every pull request:
+- format, clippy and tests on the desktop;
+- Android: clippy and the APK build (NDK r30 installed with `sdkmanager` on the runner);
+- cargo-deny: licences, advisories, sources;
+- the fuzz targets for the parsers (vault, backup, `otpauth`).
+
+The private `halite-common` dependency is fetched with the `HALITE_COMMON_TOKEN` repository secret, a fine-grained read-only token for that repository only. Pull requests #1–#6 predate the workflow, so CI runs from #7 on.
+
+## Hardening (M1-S8, in progress)
+- The "200 demo accounts" switch in Settings exists only in debug and measurement builds (`DEV_TOOLS` = debug assertions or `START_WITH_DEMO`); release builds never show it (built; not yet in a pull request).
+- Still to come: the TalkBack pass on the device.
+
 ## Licences (cargo-deny)
 Slint's 12 crates are allowed only under `LicenseRef-Slint-Royalty-free-2.0`, never under GPL-3.0 (the royalty-free licence requires showing Slint's `AboutSlint` badge). BSL-1.0 is allowed (`clipboard-win` and `error-code`, through `arboard` on desktop); `fidderr/slint` is an allowed git source.
 
