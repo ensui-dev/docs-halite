@@ -17,3 +17,8 @@ Single sign-on for the Halite suite. **In production since 2026-11-29** (v0.1.0 
 - **Factors v1 (D18):** authenticator codes (TOTP), passkeys and security keys (WebAuthn), recovery codes.
 - **Fallback (D17):** Halite CI/CD keeps one local admin sign-in that works when Halite ID is down.
 - **Starting point:** it reuses the account code built for Halite CI/CD (the halite-auth crate, which moves to halite-common when ID starts; suite decision D10 note).
+
+## Releases
+| Tag | Contents |
+|---|---|
+| `v0.1.0` | the first release, in production since 2026-11-29: accounts, OpenID Connect provider, passkeys, app access, `amr`, production packaging (PRs #1–#4, #6, #7), the security review fixes (#8) and passkey re-authentication (#9). The installer fix (#10) came after the tag |

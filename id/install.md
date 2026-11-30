@@ -1,6 +1,6 @@
 # Installing Halite ID
 
-How to put Halite ID on its server: the same OVH VPS as the Halite CI/CD control plane (decision D16), published as `halite-id.ensui.dev` through the same Cloudflare Tunnel. Matches halite-id's `packaging/` from story E5-S6 (halite-id PR #7, not yet merged on 2026-11-29). Each step that touches production needs the owner.
+How to put Halite ID on its server: the same OVH VPS as the Halite CI/CD control plane (decision D16), published as `halite-id.ensui.dev` through the same Cloudflare Tunnel. Matches halite-id's `packaging/` from story E5-S6 (halite-id PR #7, released in v0.1.0). Each step that touches production needs the owner.
 
 ## 1. Get a release
 A tag `vX.Y.Z` builds static musl tarballs for x86-64 and arm64 with `SHA256SUMS`. Download the one for the server and check it against `SHA256SUMS`.
