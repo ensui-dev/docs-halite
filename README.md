@@ -9,9 +9,9 @@ Documentation for the Halite suite: separate, self-hosted Rust apps for CI/CD, G
 ## Apps and shared code
 | Folder | App | Code repository | Status |
 |---|---|---|---|
-| [cicd/](cicd/) | Halite CI/CD: deploys with rollback through agents; pipelines later | halite-cicd | epics E1–E5 merged; control plane and agent in production; first real deploy and rollback of Virtual Clubroom on 2026-11-28; next: signing in through Halite ID |
+| [cicd/](cicd/) | Halite CI/CD: deploys with rollback through agents; pipelines later | halite-cicd | epics E1–E5 merged; control plane and agent in production; first real deploy and rollback of Virtual Clubroom on 2026-11-28; v0.2.0 in production, signing in through Halite ID since 2026-11-29 |
 | [common/](common/) | Shared crates used by every app | halite-common | halite-core, halite-auth, halite-ui, halite-audit (`v0.2.0`), halite-oidc (`v0.3.0`) |
-| [id/](id/) | Halite ID: single sign-on for the Halite apps and Forgejo | halite-id (private) | **in production** since 2026-11-29 (v0.1.0, `halite-id.ensui.dev`); next: Halite CI/CD and Forgejo signing in through it |
+| [id/](id/) | Halite ID: single sign-on for the Halite apps and Forgejo | halite-id (private) | **in production** since 2026-11-29 (v0.1.0, `halite-id.ensui.dev`), Halite CI/CD signs in through it; next: Forgejo |
 | [app/](app/) | Halite app: mobile authenticator, dashboard and management (Android, iOS) | halite-app (private) | Slint chosen; M1 (encrypted authenticator with biometrics) started |
 | projects/ | Halite Projects: tickets, kanban, planning | — | not started (phase 3) |
 | watch/ | Halite Watch: monitoring, logs, statuses | — | not started (phase 4) |

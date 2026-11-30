@@ -5,7 +5,7 @@ The owner's live installation. Specific to this deployment; the general procedur
 | | |
 |---|---|
 | Server | OVH VPS-1 (decision D4), Debian 13, x86-64 |
-| Build | first installed from static binaries built locally from the work that became halite-cicd PR #23 (before the code was on GitHub). CI release builds exist since **v0.2.0** (the first tagged release, which also adds signing in through Halite ID); whether production runs v0.2.0 yet isn't recorded here |
+| Build | first installed from static binaries built locally from the work that became halite-cicd PR #23 (before the code was on GitHub). CI release builds exist since **v0.2.0** (the first tagged release, which also adds signing in through Halite ID); production runs **v0.2.0** since 2026-11-29 (below) |
 | Dashboard | `https://halite-cicd.ensui.dev`, through a Cloudflare Tunnel: `cloudflared` runs as a service; the route is a "Published application" to `http://127.0.0.1:8080`; Cloudflare created the CNAME to `<id>.cfargotunnel.com` |
 | Cloudflare Access | **not used** (see below) |
 | Agent port | `halite-agents.ensui.dev:7443`; A and AAAA records set to DNS only (Cloudflare's proxy can't carry the mutual-TLS connection); `[agents] listen = "[::]:7443"` (IPv4 and IPv6) |
@@ -50,4 +50,14 @@ As reported by the developer; both started by `ensui` from the dashboard:
 
 Afterwards `deploy.sh status --json` reports live `v1.1.0`, previous `v1.1.1`, healthy; the backends and the proxy run the `:v1.1.0` images. The script's history shows none → v1.1.0, v1.1.0 → v1.1.1, v1.1.1 → v1.1.0, all ok. `deploy.sh` is still 755 (v1.1.1's `chmod go-w` keeps it that way) and `changelog.json` is 644. The audit log has `job.start` and `job.finish` for both jobs.
 
-**Not yet:** copying backups off the server (backup-restore.md), an operations task for the owner.
+## v0.2.0 and signing in through Halite ID (2026-11-29)
+Done by the developer with the owner's OK:
+- **Upgrade:** v0.2.0 installed from the GitHub release at 06:32 UTC with `install-cicd.sh`, after a backup (`20261129T063256Z`); the systemd unit was unchanged; migration 0009 applied; the agent `vclubroom-prod` reconnected within about a second.
+- **Registered at Halite ID:** client `halite-cicd` (confidential, first-party), redirect `https://halite-cicd.ensui.dev/auth/callback`; the client secret written straight from the command's output to `/etc/halite-cicd/halite-id-secret` (0600, `halite-cicd`) without being displayed; groups `cicd-admins` (member `ensui`), `cicd-deployers`, `cicd-viewers` granting the app roles admin, deployer and viewer, all with automatic approval.
+- **Enabled:** `[halite_id]` in `/etc/halite-cicd/config.toml` (issuer `https://halite-id.ensui.dev`, `local_admin = "ensui"`); the previous file kept as `config.toml.before-halite-id`; `check` passed; after the restart the log reports signing in through Halite ID with local admin `ensui`.
+- **Checked from outside** (by the developer, and again by the documentation session): `/healthz` reports v0.2.0 ok; the sign-in page offers "Sign in with Halite ID" with "Local admin sign-in" below; `/auth/start` redirects to Halite ID's `/authorize` with `client_id`, `redirect_uri`, scope `openid profile`, `state`, `nonce` and an S256 challenge; the `halite_sso` cookie is `HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/auth`, 10 minutes.
+- **First sign-in:** the owner's first sign-in through Halite ID links the existing local account `ensui` (D26).
+
+**Not yet:**
+- The agent on Virtual Clubroom's server still runs the earlier build; v0.2.0's agent adds the busy-race fix. Upgrading it is a separate change on that server and needs the owner's OK ([../runbook.md](../runbook.md), "Upgrade an agent").
+- Copying backups off the server (backup-restore.md), an operations task for the owner.
