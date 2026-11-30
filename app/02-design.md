@@ -7,7 +7,7 @@ Status: started 2026-11-29, written as the app is built. UI stack: Slint (decisi
 |---|---|
 | `crates/halite-app-core` | shared logic: `otpauth://` import, accounts, codes (phase 0) |
 | `crates/halite-app` | the app (Slint interface); app ID `dev.ensui.halite` (M1-S1) |
-| `crates/halite-app-platform` | all JNI (clipboard, Keystore, BiometricPrompt, `FLAG_SECURE`), the only crate allowed `unsafe` (M1-S2, planned) |
+| `crates/halite-app-platform` | all JNI (clipboard, Keystore, BiometricPrompt, `FLAG_SECURE`), the only crate allowed `unsafe` (M1-S2) |
 | `android/` | the Android packaging (Gradle project) |
 | `prototypes/` | the phase 0 prototypes and their measurements |
 
@@ -24,6 +24,26 @@ Built on halite-app commit 30062a0 (local; the repository isn't on GitHub yet).
 - `android/build.sh`: cargo-ndk builds the library, then Gradle builds the APK; release APKs are signed with a test key for now. `ANDROID_JAR=android-36` is needed because Slint's build script can't parse newer platform names (e.g. `android-37.0`).
 - The APK is 16 MB because the Android Gradle Plugin stores the native library uncompressed (Google's default, which gives a smaller installed size).
 - Possible simplification for M1-S2: Slint's Android backend compiles its own Java helper in its build script and loads it at runtime without Gradle; the BiometricPrompt callback class could ship the same way, and Gradle could go.
+
+## Platform layer (M1-S2)
+Built on halite-app commit a375707 (local). `halite-app-platform`:
+- **Keystore key:** `create_key`, `key_exists`, `delete_key`: a hardware-backed AES-256-GCM key in the Android Keystore that needs the user's authentication **on every use**; accepted authentication is strong biometrics **or** the device PIN/pattern on Android 11 and later (D29), but **strong biometrics only on Android 9–10**, which can't bind a key to the device credential per use. Invalidated when new biometrics are enrolled (D30). StrongBox when the device has it, otherwise the TEE.
+- **`seal` / `open`:** encrypt or decrypt the vault's 32-byte data key behind `BiometricPrompt` with a `CryptoObject`; the result comes back on the UI thread through a callback; errors `Cancelled`, `KeyInvalidated`, `NoKey`, `NotSecure`, `Failed`.
+- **`availability()`:** ready, no screen lock, or unavailable.
+- **`copy_sensitive`** (marks the clipboard entry sensitive, `EXTRA_IS_SENSITIVE`) and **`set_secure`** (`FLAG_SECURE`: no screenshots, no preview in Recents).
+- **The Android side:** JNI to a small Java class, `Bridge.java` (about 200 lines; it never sees the vault), loaded through the app's class loader; prompt results come back through a native method registered with `RegisterNatives`, matched to callbacks by request ID. `unsafe` is used only for the VM and activity pointers.
+- **Desktop stand-in** for development and tests; it protects nothing.
+- **In the app:** copying goes through the platform; screenshots are blocked from the start; a temporary Settings → "Developer check" seals and opens a test secret (to be removed before release).
+- **On the test device:** the window is secure (a screen capture returns 0 bytes, so UI state is read through the accessibility tree); the check says "Set a screen lock…" because the device only has a swipe lock, so the full seal/open flow waits for the owner to set a PIN. The M500 has a TEE keystore (KeyMint 2.0), no StrongBox and no biometric sensor, so only the PIN path can be tested on it.
+
+## Vault (M1-S3)
+Built on halite-app commit bc3cfe9 (local). `halite-app-core::vault`:
+- **Data key:** 32 random bytes in zeroizing memory, redacted in debug output, never stored in the clear (the platform seals it).
+- **File format:** magic `HALV`, version 1, a fresh random 96-bit nonce on every save, ChaCha20-Poly1305 with the 8-byte header as associated data.
+- **Contents:** length-prefixed issuer, account and secret; at most 10,000 accounts, 1 KB per name, 256 bytes per secret; trailing bytes and duplicates refused.
+- **Saving:** atomic replace (temporary file, fsync, rename, directory fsync). On disk: `vault.hal` (the encrypted accounts) and `vault.key` (the sealed data key) in a 0700 directory.
+- **Memory:** account secrets are held in zeroizing memory.
+- **Tests:** 10, including that every single-byte change is detected and that truncation at every offset is refused. **Fuzzing:** targets `vault_contents`, `vault_file` and `otpauth`; 60 s each locally, 1.9 / 2.9 / 9.1 million runs, no crashes.
 
 ## Licences (cargo-deny)
 Slint's 12 crates are allowed only under `LicenseRef-Slint-Royalty-free-2.0`, never under GPL-3.0 (the royalty-free licence requires showing Slint's `AboutSlint` badge). BSL-1.0 is allowed (`clipboard-win` and `error-code`, through `arboard` on desktop); `fidderr/slint` is an allowed git source.
