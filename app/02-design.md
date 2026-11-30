@@ -66,6 +66,15 @@ Built on halite-app commit 34b68c6 (local). **Not yet tested on the device** (li
 - **Interface:** a search box ("No accounts match …" when a search finds nothing; the empty state only when there are no accounts at all); an Edit/Done toggle in the top bar, after which tapping an account opens its editor (screen readers say "Edit …"); the editor with service and account fields, Save, and Delete behind a confirmation; a Paste button on the Add page. Demo accounts can't be edited. Locking clears the search, the link field and the editor, so no account names stay on screen behind the lock.
 - 14 tests pass; clippy clean on desktop and Android; cargo-deny clean. Interface tests with Slint's testing backend are deferred to S8 (prompt answers go through the event loop).
 
+## Encrypted backup (M1-S7, in progress)
+**Format** (built on halite-app commit c6297ad, `halite-app-core::backup`; 17 tests):
+- Header (36 bytes, all of it authenticated as associated data): magic `HALB`, version 1, 3 reserved bytes, the Argon2id parameters (memory in KiB, passes, lanes) and a random 16-byte salt. Then a random 96-bit nonce and the ChaCha20-Poly1305 ciphertext of the vault's own contents format (shared with the vault).
+- Key: Argon2id from the passphrase, with 64 MiB, 3 passes, 1 lane (about a second on an entry-level phone).
+- Restore refuses files asking for more than 256 MiB, 10 passes or 4 lanes, so a crafted file can't exhaust the phone.
+- Passphrases need at least 12 characters (counted as characters, not bytes).
+
+**Still to come in S7:** saving and restoring through the system file picker and sharing (D33), which needs a small Java activity for the picker's results and a read-only content provider; and the screens, including making a backup part of setup (D30).
+
 ## Licences (cargo-deny)
 Slint's 12 crates are allowed only under `LicenseRef-Slint-Royalty-free-2.0`, never under GPL-3.0 (the royalty-free licence requires showing Slint's `AboutSlint` badge). BSL-1.0 is allowed (`clipboard-win` and `error-code`, through `arboard` on desktop); `fidderr/slint` is an allowed git source.
 
