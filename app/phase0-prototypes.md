@@ -1,6 +1,6 @@
 # Halite app: phase 0, UI prototypes
 
-Status: done, 2026-11-29. **Slint chosen** (decision D28). Owned by the **halite-app-dev** session (the app only; Halite ID, CI/CD and halite-common stay with halite-dev). Repository `~/halite/halite-app`, local only so far (`main` 3c4ef13); not on GitHub yet. Full write-up with method: `prototypes/RESULTS.md` in that repository; raw measurements in `prototypes/results/`.
+Status: done, 2026-11-29. **Slint chosen** (decision D28). Owned by the **halite-app-dev** session (the app only; Halite ID, CI/CD and halite-common stay with halite-dev). Repository `ensui-dev/halite-app` (private; phase 0 is on its `main`). Full write-up with method: `prototypes/RESULTS.md` in that repository; raw measurements in `prototypes/results/`.
 
 ## Goal
 Decide the app's UI stack (suite decision D21) before milestone M1: build **the same small authenticator in Slint, in Dioxus, and (added at the owner's request) in Tauri 2.13 with a Leptos 0.8.23 WebAssembly interface** (the native Rust core sits behind IPC; the page only ever receives codes, never secrets), measure both on Android (APK size, cold start, memory, scrolling smoothness), check what each needs for iOS, compare, and let the owner choose.
