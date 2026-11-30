@@ -12,3 +12,12 @@ Rust crates every Halite app uses. Code: the halite-common repository; apps depe
 | **halite-events** | signed event format shared between apps | planned |
 
 `v0.1.0` (PR #1, 429df9e) has halite-core and the first halite-ui skeleton. PR #2 (halite-auth and the full halite-ui) and PR #3 (halite-audit) are released as **`v0.2.0`** (tagged on abd47b5); PR #4 (halite-oidc) as **`v0.3.0`** (tagged on 119294d).
+
+## Releases
+| Tag | Contents |
+|---|---|
+| `v0.1.0` | halite-core and the first halite-ui skeleton (PR #1) |
+| `v0.2.0` | halite-auth and the full halite-ui (PR #2), halite-audit (PR #3) |
+| `v0.3.0` | halite-oidc (PR #4) |
+
+**How to release:** bump `[workspace.package] version` in `Cargo.toml`, merge, then tag `vX.Y.Z` with the same version; a CI job fails any tag whose version doesn't match (added in halite-common PR #6). Before that, the crates' version stayed `0.1.0` through `v0.2.0` and `v0.3.0`, so apps built on those tags report `core_version` 0.1.0 in their health reports (production Halite ID does); the next tag they pin will report correctly.
