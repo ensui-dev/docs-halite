@@ -14,7 +14,7 @@ Slint, Dioxus and Tauri + Leptos measured on Android; Slint chosen: [phase0-prot
 | **S4 Unlock and lock** (done 2026-11-29, c80da9f; not yet tested on the device) | Unlock with biometrics or the device PIN/pattern (D29); lock 1 minute after leaving the app, configurable later (D31). |
 | **S5 Accounts** (done 2026-11-29, 34b68c6; not yet tested on the device) | Add by pasting or opening an `otpauth://` link; an in-app Paste button (Slint has no long-press paste menu); edit issuer and name; delete with confirmation; search. |
 | **S6 QR scanning** | Decoding with rqrr 0.11 (pure Rust); camera frames either from the NDK camera (unsafe FFI) or from a small CameraX screen in Kotlin, decided in the story. |
-| **S7 Encrypted backup** | Export and import protected by a passphrase: Argon2id, then ChaCha20-Poly1305. Required at setup, because enrolling new biometrics invalidates the vault key (D30) and recovery is a restore from the backup. Where backups go is asked in this story. |
+| **S7 Encrypted backup** | Export and import protected by a passphrase: Argon2id, then ChaCha20-Poly1305. Required at setup, because enrolling new biometrics invalidates the vault key (D30) and recovery is a restore from the backup. Destination (D33): the system file picker to save and restore, plus a Share option; this needs a small Java activity for the picker's results (`NativeActivity` can't receive them) and a tiny read-only content provider for sharing. *In progress* (2026-11-29). |
 | **S8 Hardening** | A TalkBack pass (the owner installs TalkBack); fuzzing in CI. Minimum Android version API 30 (D32, amended; applied in S4). |
 
 **Order:** S7 (encrypted backup) comes before S6 (QR scanning): backups are part of the security model, since a new fingerprint makes the vault key unusable (D30), and S6 needs a camera, which the test device may not have.
@@ -26,7 +26,7 @@ Slint, Dioxus and Tauri + Leptos measured on Android; Slint chosen: [phase0-prot
 - New biometric enrolment invalidates the vault key; setup requires the encrypted backup (D30).
 - Lock 1 minute after leaving the app, configurable later (D31).
 - Minimum Android 11, API 30 (D32, amended from Android 9 so that unlocking with the PIN works on every supported device).
-- **Still open:** where encrypted backups go (asked in S7).
+- Backups go wherever the user picks through the system file picker, and can also be shared (D33).
 
 ## Later
 M2 (dashboard through Halite ID) and M3 (push): suite decision D19. iOS VoiceOver: wiring `accesskit_ios` into Slint, an upstream contribution (D28).
