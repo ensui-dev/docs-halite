@@ -32,6 +32,7 @@ Decisions that apply to every Halite app. Numbers are shared with the per-app de
 | D31 | **The Halite app locks 1 minute after you leave it** (configurable later) | owner's decision on 2026-11-29, relayed by halite-app-dev |
 | D32 | **Minimum Android version: API 30 (Android 11)** (amended 2026-11-29 from API 28, Android 9) | owner's decisions on 2026-11-29, relayed by halite-app-dev. Raised because Android 9–10 can't bind a Keystore key to the device PIN per use, so there the vault could only unlock with strong biometrics, and a device without a sensor couldn't use it at all; from Android 11 every supported device gets biometrics **or** the PIN (D29) |
 | D33 | **Halite app backups go wherever the user picks, each time,** through Android's system file picker (save and restore; e.g. Downloads, a USB drive, Google Drive; no storage permissions), **and can also be shared** with Android's Share option | owner's decision on 2026-11-29, relayed by halite-app-dev |
+| D34 | **An owner role above the admins**, in both Halite ID and Halite CI/CD: one owner per app; only the owner makes someone an admin or changes, resets or disables an admin; the owner can't be demoted or disabled until ownership is handed to another admin; the server's command line can do the same, including recovering ownership if the owner's account is lost | owner's decision on 2026-11-29, relayed by halite-dev, after the owner noticed that any admin could demote, disable or reset another admin (a reset hands over a setup link for that admin's account) |
 
 ## Open
 | # | Question | Notes |
