@@ -19,7 +19,7 @@ Built on halite-app commit 30062a0 (local; the repository isn't on GitHub yet).
 - **Clipboard:** the sensitive-clipboard JNI code stays in the app crate until M1-S2 moves it to `halite-app-platform`.
 
 ## Android packaging
-- A Gradle project (Android Gradle Plugin 9.5.2, Gradle 9.9.2, Java only); `NativeActivity` loads `libhalite_app.so`; minimum API 28 (D32), target 36, arm64.
+- A Gradle project (Android Gradle Plugin 9.5.2, Gradle 9.9.2, Java only); `NativeActivity` loads `libhalite_app.so`; minimum API 30 (Android 11; D32, amended from 28, applied in S4), target 36, arm64.
 - **No Android backup:** `allowBackup="false"`, and data-extraction rules exclude every domain from both cloud backup and device-to-device transfer, so the vault never leaves the device that way; the encrypted export (M1-S7) is the only backup.
 - `android/build.sh`: cargo-ndk builds the library, then Gradle builds the APK; release APKs are signed with a test key for now. `ANDROID_JAR=android-36` is needed because Slint's build script can't parse newer platform names (e.g. `android-37.0`).
 - The APK is 16 MB because the Android Gradle Plugin stores the native library uncompressed (Google's default, which gives a smaller installed size).
@@ -27,7 +27,7 @@ Built on halite-app commit 30062a0 (local; the repository isn't on GitHub yet).
 
 ## Platform layer (M1-S2)
 Built on halite-app commit a375707 (local). `halite-app-platform`:
-- **Keystore key:** `create_key`, `key_exists`, `delete_key`: a hardware-backed AES-256-GCM key in the Android Keystore that needs the user's authentication **on every use**; accepted authentication is strong biometrics **or** the device PIN/pattern on Android 11 and later (D29), but **strong biometrics only on Android 9–10**, which can't bind a key to the device credential per use. Invalidated when new biometrics are enrolled (D30). StrongBox when the device has it, otherwise the TEE.
+- **Keystore key:** `create_key`, `key_exists`, `delete_key`: a hardware-backed AES-256-GCM key in the Android Keystore that needs the user's authentication **on every use**; accepted authentication is strong biometrics **or** the device PIN/pattern (D29). As built in S2 it fell back to strong biometrics only on Android 9–10, which can't bind a key to the device credential per use; since the minimum became Android 11 (D32, amended), those branches are removed in S4 (always `setUserAuthenticationParameters(0, BIOMETRIC_STRONG | DEVICE_CREDENTIAL)` and `setAllowedAuthenticators(…)`, no negative-button path). Invalidated when new biometrics are enrolled (D30). StrongBox when the device has it, otherwise the TEE.
 - **`seal` / `open`:** encrypt or decrypt the vault's 32-byte data key behind `BiometricPrompt` with a `CryptoObject`; the result comes back on the UI thread through a callback; errors `Cancelled`, `KeyInvalidated`, `NoKey`, `NotSecure`, `Failed`.
 - **`availability()`:** ready, no screen lock, or unavailable.
 - **`copy_sensitive`** (marks the clipboard entry sensitive, `EXTRA_IS_SENSITIVE`) and **`set_secure`** (`FLAG_SECURE`: no screenshots, no preview in Recents).
