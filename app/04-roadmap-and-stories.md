@@ -15,11 +15,13 @@ Slint, Dioxus and Tauri + Leptos measured on Android; Slint chosen: [phase0-prot
 | **S5 Accounts** (done 2026-11-29, halite-app PR #5; not yet tested on the device) | Add by pasting or opening an `otpauth://` link; an in-app Paste button (Slint has no long-press paste menu); edit issuer and name; delete with confirmation; search. |
 | **S6 QR scanning** | Decoding with rqrr 0.11 (pure Rust); camera frames either from the NDK camera (unsafe FFI) or from a small CameraX screen in Kotlin, decided in the story. |
 | **S7 Encrypted backup** | Export and import protected by a passphrase: Argon2id, then ChaCha20-Poly1305. Required at setup, because enrolling new biometrics invalidates the vault key (D30) and recovery is a restore from the backup. Destination (D33): the system file picker to save and restore, plus a Share option, through a small Java activity for the picker's results and a read-only content provider. *Done* (2026-11-29; not yet tested on the device); the required backup comes right after the first account is added, since an empty vault has nothing to back up. |
-| **S8 Hardening** | A TalkBack pass (the owner installs TalkBack); fuzzing in CI. Minimum Android version API 30 (D32, amended; applied in S4). |
+| **S8 Hardening** (*in progress*, 2026-11-30) | A TalkBack pass (the owner installs TalkBack); fuzzing in CI (*done*: halite-app PR #7, with checks, the Android build and cargo-deny); demo accounts only in debug and measurement builds (*done*, not yet pushed). Minimum Android version API 30 (D32, amended; applied in S4). |
 
 **Order:** S7 (encrypted backup) comes before S6 (QR scanning): backups are part of the security model, since a new fingerprint makes the vault key unusable (D30), and S6 needs a camera, which the test device may not have.
 
-**Prerequisites:** CI needs the `halite-app` repository on GitHub (the owner's OK, through halite-git). iOS work waits until the owner's MacBook is available.
+**Status of the code:** S1–S5 and S7 are merged (halite-app PRs #1–#6), and CI runs on every pull request since PR #7 (merged). All of S2, S4, S5 and S7 still await testing on the device (the M500 needs a screen lock first), as does the TalkBack pass.
+
+**Prerequisites:** iOS work waits until the owner's MacBook is available.
 
 ## Owner's answers (2026-11-29)
 - Unlock with biometrics or the device PIN/pattern (D29).
