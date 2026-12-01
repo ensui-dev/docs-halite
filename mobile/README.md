@@ -16,6 +16,7 @@ A suite of native mobile apps, one for each Halite web app, decided by the owner
 | 2 | **Halite ID mobile** | `halite-id-mobile` | Approving sign-ins by push, passkeys, recovery codes, sessions. |
 | 3 | **Halite CI/CD mobile** | `halite-cicd-mobile` | Deploys, job alerts and widgets: the old app's M2 (sign-in, dashboard, device key, deploy). |
 | later | Projects, Watch, Forge and Docs mobile | — | Each follows its web app. |
+| to plan | **Halite Dash mobile** | — | The dashboard and control panel (D56), with web parity plus phone features (D51). |
 
 Each app does everything its web app can, plus what a phone does well: push notifications and alerts, biometric confirmation, widgets, the camera, passkeys, being always at hand. Each needs a JSON API from its web app.
 

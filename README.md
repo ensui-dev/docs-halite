@@ -1,6 +1,6 @@
 # Halite documentation
 
-Documentation for the Halite suite: separate, self-hosted Rust apps for CI/CD, Git hosting, project management, documentation, monitoring and support. Each app works on its own; single sign-on and the links between apps are optional (D44). One folder per app; the code lives in each app's own repository.
+Documentation for the Halite suite: separate, self-hosted Rust apps for CI/CD, Git hosting, project management, documentation, monitoring, support and a suite dashboard. Each app works on its own; single sign-on and the links between apps are optional (D44). One folder per app; the code lives in each app's own repository.
 
 ## Suite
 - [Vision](suite/vision.md): the apps, shared crates, how they integrate, order of work
@@ -19,6 +19,7 @@ Documentation for the Halite suite: separate, self-hosted Rust apps for CI/CD, G
 | watch/ | Halite Watch: monitoring, logs, statuses | — | not started (phase 4) |
 | forge/ | Halite Forge: Git hosting, pull requests, registry | — | not started (phase 6) |
 | docs/ | Halite Docs: documentation app | — | not started (phase 7) |
+| dash/ | Halite Dash: dashboards for every user, and the suite's control panel for admins (web and mobile) | — | added to the suite 2026-12-01 (D56); not started, place in the order to plan |
 | desk/ | Halite Desk: help desk for feedback, reports and support | — | added to the suite 2026-12-01 (D43); not started, place in the order to confirm |
 
 Folders for apps that haven't started are created when their planning begins.
