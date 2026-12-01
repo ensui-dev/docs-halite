@@ -1,6 +1,6 @@
 # N0: the shared mobile core (plan)
 
-Status: **draft plan**, 2026-12-01, by the app's developer, following D49–D55. Nothing is built yet. **Waiting on the owner's choice of distribution** (point 5). It lives in `halite-mobile-core`, today's `halite-app` repository, which is renamed later (D53).
+Status: **draft plan**, 2026-12-01, by the app's developer, following D49–D55. Nothing is built yet. Distribution (point 5) was decided by the owner on 2026-12-01 (D58). It lives in `halite-mobile-core`, today's `halite-app` repository, which is renamed later (D53).
 
 ## 1. Who does what
 - **Native side:** the biometric prompt and the Keystore or Keychain.
@@ -36,12 +36,13 @@ The names match the `halite-mobile-core` repository and avoid halite-common's `h
   - `HaliteCore`, a Swift package around an XCFramework for `aarch64-apple-ios`, `aarch64-apple-ios-sim` and `x86_64-apple-ios-sim` (the last for the owner's Intel Mac);
   - `HaliteUI`, SwiftUI design tokens.
 
-## 5. How the app repositories get the core (**the owner's choice, pending**)
-- **Recommended:**
+## 5. How the app repositories get the core (**decided, D58**)
+- **Chosen for now:**
   - the AAR from a private GitHub Packages Maven feed;
   - the XCFramework as a release asset that SwiftPM fetches by checksum;
   - each app repository reads them with its own read-only token.
-- **Alternative:** a git submodule of the core in each app repository.
+- **Later:** Halite Forge's own package registry replaces GitHub Packages once Forge exists.
+- *Not chosen:* a git submodule of the core in each app repository.
 
 ## 6. Tests and CI
 - The Rust tests and fuzz targets carry over.
