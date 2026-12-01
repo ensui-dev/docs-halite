@@ -8,6 +8,7 @@ Single sign-on for the Halite suite. **In production since 2026-11-29** (v0.1.0 
 - [Security model](03-security-model.md) (started)
 - [Roadmap and stories](04-roadmap-and-stories.md) (draft)
 - [Installing Halite ID](install.md)
+- [Runbook](runbook.md): upgrades, accounts, the owner, app access, keys, backups and restore
 - [Forgejo signing in through Halite ID](forgejo.md) (prepared, not applied)
 - [Security review, first pass](security-review-2026-11-29.md)
 

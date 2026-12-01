@@ -50,3 +50,5 @@ Decisions D24 (app access) and D25 (Forgejo) apply.
 A security review against a threat table of its own, backups, a runbook.
 
 *Status (2026-11-29):* first review pass done ([security-review-2026-11-29.md](security-review-2026-11-29.md)): four findings fixed, two open; later passes listed there. Backups are built (E5-S6).
+
+*Status (2026-12-01):* the headers and CSP pass is done (finding 9, fixed in halite-id PR #12; finding 10 open for the owner), so no review passes are left; the runbook is written ([runbook.md](runbook.md)), every procedure tried on a scratch instance of the coming v0.2.0. Still to do in production: copying backups off the server.
