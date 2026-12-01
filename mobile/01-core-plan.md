@@ -1,6 +1,6 @@
 # N0: the shared mobile core (plan)
 
-Status: **draft plan**, 2026-12-01, by the app's developer, following D49–D55. Nothing is built yet. Distribution (point 5) was decided by the owner on 2026-12-01 (D58). It lives in `halite-mobile-core`, today's `halite-app` repository, which is renamed later (D53).
+Status: **built** on 2026-12-01 (halite-app PR #17; see "As built" below), from the plan by the app's developer that followed D49–D55. Distribution (point 5) was decided by the owner on 2026-12-01 (D58). It lives in `halite-mobile-core`, today's `halite-app` repository, which is renamed later (D53).
 
 ## 1. Who does what
 - **Native side:** the biometric prompt and the Keystore or Keychain.
@@ -53,13 +53,48 @@ The names match the `halite-mobile-core` repository and avoid halite-common's `h
 - **No app screens.**
 - **N1** is the Halite Authenticator for Android (repository `halite-authenticator`), matching the Slint app's M1. It needs that repository created, with the owner's OK.
 
+## As built (2026-12-01, halite-app PR #17)
+- **Crates:**
+  - `halite-mobile`: the vault, store, `OpenVault` session, accounts, `otpauth`, backups, QR decoding;
+  - `halite-mobile-net`: sign-in, the Halite CI/CD client, the fake suite;
+  - `halite-mobile-ffi`: the UniFFI 0.33 exports, plus the `uniffi-bindgen` binary.
+  - The Slint app and the phase 0 prototypes are in `legacy/`, not built (D55).
+- **Exported API:**
+  - `VaultStore`: `exists`, `wrapped_key`, `create`, `create_restored`, `open`, `delete`.
+  - `Vault`: `accounts`, `codes`, `add_link`, `add_from_frame`, `edit`, `remove`, `backup_need`, `backup`, `backup_done`, `lock`, `is_locked`.
+  - `BackupContents` (`count`), `new_data_key` and `open_backup`.
+  - **Secrets cross as bytes, not strings:** `add_link`, `backup` and `open_backup` take UTF-8 bytes (`ByteArray` in Kotlin, `Data` in Swift), so the native side can wipe its copy, and Rust moves them into wiped memory at once.
+  - **Scanning adds in Rust:** `add_from_frame(luma, width, height, row_stride)` gives a camera frame to the unlocked vault, which decodes the QR code and adds the account, so the scanned link never reaches Kotlin or Swift. That's the same guarantee as the Slint app. It replaced an earlier `find_otpauth`, after the documentation review.
+  - Errors are one `CoreError`; in Kotlin and Swift each case is its own exception type, whose message is the text to show.
+  - Every call is synchronous. `backup` and `open_backup` run Argon2id for about a second, so they're called off the UI thread.
+  - The Kotlin package is `dev.ensui.halite.core`; the Swift module is `HaliteCore`, over the FFI module `HaliteCoreFFI`.
+- **Android:** the AAR `halite-core-android` (minSdk 30), with `.so` files for `arm64-v8a` and `x86_64`, JNA, and consumer ProGuard rules. It's published to GitHub Packages as `dev.ensui.halite:halite-core-android` (D58). Kotlin JVM tests run the bindings against the desktop build of the library. The release AAR is 820 KB.
+- **iOS:** `scripts/build-apple.sh` builds `HaliteCoreFFI.xcframework`, with slices for `ios-arm64`, `ios-arm64_x86_64-simulator` and `macos-arm64_x86_64` (macOS only for `swift test`). `apple/` is the Swift package, with XCTest tests. It was built and tested on the development Mac (Intel, Xcode 26.3): 2 Swift tests pass, with no linker warnings. **iOS 17 in `Package.swift` is a placeholder until the owner picks the minimum iOS version.**
+- **CI:**
+  - An Android job: Clippy for Android, the Kotlin tests and the AAR.
+  - A macOS job: the XCFramework and the Swift tests. It runs only on pushes to main and by hand, not on pull requests, because macOS minutes are billed (D59).
+  - On a `v*` tag, the release workflow publishes the AAR to GitHub Packages and attaches the zipped XCFramework, its SwiftPM checksum and the Swift bindings to the release (D58).
+- **Licences:** `deny.toml` allows MPL-2.0 for UniFFI's crates only, which are used unmodified (accepted by the owner, D59).
+- **The CI/CD client follows the real CICD-A and CICD-B API** as agreed for M2:
+  - versions carry a `v` prefix and no publish date;
+  - `Job.message` and `phase()`, `rollback_target()`, and `can_abandon(admin)` for lost jobs;
+  - `prepare_again` for retries (the same idempotency key, a fresh nonce);
+  - paging with `?before=`.
+- **Tests:** 22 in the core, 3 FFI, 30 network, 2 Kotlin and 2 Swift, plus a real QR frame scanned into a vault (Rust).
+- **Still open:**
+  - how the app repositories consume the XCFramework (a `Package.swift` with URL and checksum), settled at N3;
+  - the minimum iOS version (the owner's choice).
+  - *Decided:* the cost of GitHub's macOS runners (D59). The owner approved renaming the repository to `halite-mobile-core` and creating `halite-authenticator`, `halite-id-mobile` and `halite-cicd-mobile` (D53); done after halite-app PRs #16, #13 and #15 merge.
+
 ## The data key outside Rust (a known limit)
 N0 keeps the copies of the data key outside Rust few and short-lived:
 - **Android:** the key is unwrapped with `Cipher.doFinal` into an output array the app allocates. That array goes to Rust in one call and is filled with zeros right after.
 - **Rust** takes the key as a `Vec<u8>` and moves it at once into a zeroizing `DataKey`, so UniFFI's buffer copy is wiped when dropped.
-- **Generating a key:** Rust makes the data key and returns it once, for the native side to wrap; it's wiped the same way.
+- **Generating a key:** Rust makes the data key and returns it once, for the native side to wrap; the native side wipes its own array.
 
 **What can't be wiped:**
+- The key returned by `new_data_key`: for a moment it exists unwiped in Rust's freed buffer (UniFFI frees its buffer without wiping it, and wrapping the key in a zeroizing type doesn't help once it's handed over) and in the JVM or Swift copy.
+- A link pasted from the clipboard, or a passphrase typed into a text field, exists as a platform string before the app converts it to bytes. Those strings can't be wiped. Scanned links never leave Rust.
 - On the JVM, UniFFI copies the bytes into a direct (off-heap) buffer. The garbage collector doesn't move it, but it can't be wiped, and the garbage collector may have copied the original `byte[]`.
 - On iOS, `SecKeyCreateDecryptedData` returns `CFData`, which can't be reliably wiped.
 
