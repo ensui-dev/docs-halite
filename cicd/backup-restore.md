@@ -2,9 +2,9 @@
 
 Built in story E5-S2 (halite-cicd PR #23, merged). Agents keep no state that needs backing up: their key and certificate can be re-issued by enrolling again, and job results live on the control plane.
 
-**Two formats.** Up to 0.2.x (in production today) the database is SQLite and backups use format 1, described from "What a backup contains" below. **From 0.3.0 the database is PostgreSQL** (D38, D47; built in halite-cicd PR #38 (draft, not merged), on halite-db from halite-common PR #8): backups use format 2, described in the next section. Version 0.3.0 refuses format 1 backups, saying they come from before the move to PostgreSQL and pointing to `halite-cicd migrate-from-sqlite`.
+**Two formats.** Up to 0.2.x (in production until 2026-12-01) the database is SQLite and backups use format 1, described from "What a backup contains" below. **From 0.3.0 the database is PostgreSQL** (D38, D47; halite-cicd PR #38, released in v0.3.0 and in production since 2026-12-01, on halite-db from halite-common PR #8, `v0.4.0`): backups use format 2, described in the next section. Version 0.3.0 refuses format 1 backups, saying they come from before the move to PostgreSQL and pointing to `halite-cicd migrate-from-sqlite`.
 
-## From 0.3.0: PostgreSQL (built, not merged)
+## From 0.3.0: PostgreSQL (in production since 2026-12-01)
 **What a backup contains.** It's still a folder named after the time, with `-002`, `-003` and so on when several are made in the same second:
 - `database.dump`: `pg_dump --format=custom --no-owner --no-privileges`. It's a consistent snapshot, safe to take while the control plane serves.
 - `ca/ca.key`, `ca/ca.pem`, `ca/server.key`, `ca/server.pem`, and `secret.key`, as before.
@@ -33,7 +33,7 @@ Audit entries written between the backup and the restore exist only in the kept 
 
 Checked against halite-common PR #8, halite-cicd PR #38 and halite-id PR #15 on 2026-12-01.
 
-## Up to 0.2.x: SQLite (in production)
+## Up to 0.2.x: SQLite (in production until 2026-12-01)
 ### What a backup contains
 `halite-cicd backup` writes a folder named after the time (`<YYYYMMDDTHHMMSSZ>`, with `-002`, `-003`, … for several in the same second) containing:
 - `halite.db`: a consistent copy of the database made with SQLite's `VACUUM INTO`, safe while the control plane is running;

@@ -6,7 +6,7 @@ Status: started 2026-11-28 from what's built (E2, E3); a full threat table and r
 | Asset | Why it matters | Protection |
 |---|---|---|
 | Signing keys | whoever has one can sign in as anyone to every app | ES256 private keys sealed with `secret.key` in the database; rotation with `halite-id keys rotate` |
-| Database (from 0.3.0) | accounts, keys (sealed), tokens, audit | local PostgreSQL, database `halite_id`, peer authentication over the Unix socket as the `halite-id` system user, so there's no database password; the audit log keeps halite-audit's triggers, which refuse UPDATE, DELETE and TRUNCATE (halite-id PR #15, a draft, 0.3.0) |
+| Database (from 0.3.0) | accounts, keys (sealed), tokens, audit | local PostgreSQL, database `halite_id`, peer authentication over the Unix socket as the `halite-id` system user, so there's no database password; the audit log keeps halite-audit's triggers, which refuse UPDATE, DELETE and TRUNCATE (halite-id PR #15, v0.3.0, in production since 2026-12-01) |
 | `secret.key` | opens the signing keys | 0600 in the data directory; back up the whole data directory, encrypted |
 | Client secrets | let an app exchange codes for tokens | shown once, stored as SHA-256, compared in constant time |
 | Codes and tokens | grant access to apps | stored hashed; short-lived (codes 60 s, access and ID tokens 10 min); refresh tokens rotate, and any reuse revokes the whole family |

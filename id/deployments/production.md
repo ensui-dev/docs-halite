@@ -5,7 +5,7 @@ The owner's live installation. Specific to this deployment; the general procedur
 | | |
 |---|---|
 | Live since | 2026-11-29, installed by the developer with the owner's approval |
-| Version | v0.1.0, from the x86_64 release tarball (checksum verified locally and on the server; packaging files identical to the tag) |
+| Version | **v0.3.0** since 2026-12-01 (PostgreSQL; below), from the release; before that, v0.1.0 from the x86_64 release tarball (checksum verified locally and on the server; packaging files identical to the tag) |
 | Server | the same OVH VPS-1 as the Halite CI/CD control plane (decision D16) |
 | Service | `halite-id`, on `127.0.0.1:8081`, as the system user `halite-id`; daily `halite-id-backup.timer` |
 | Address | `https://halite-id.ensui.dev` (the issuer), a tunnel route to `http://127.0.0.1:8081` added by the owner in Cloudflare |
@@ -19,10 +19,21 @@ The owner's live installation. Specific to this deployment; the general procedur
 - The owner completed setting up the admin account `ensui` (from a reissued link; the first expired unused).
 - Halite CI/CD is connected: client `halite-cicd`, groups `cicd-admins`, `cicd-deployers`, `cicd-viewers` mapped to its roles, and Halite CI/CD v0.2.0 signing in through Halite ID ([../../cicd/deployments/production.md](../../cicd/deployments/production.md)).
 
-## Known issues in v0.1.0 (fixed in the code, not yet deployed)
+## Known issues in v0.1.0 (fixed in production by v0.3.0 on 2026-12-01)
 - **Signing in to an app from scratch fails in Chromium-based browsers** (Chrome, Edge, Brave…; Firefox not checked): if you aren't already signed in to Halite ID, the redirect back to the app after the sign-in form is blocked by the browser. *Workaround:* sign in at `https://halite-id.ensui.dev` first, then use "Sign in with Halite ID" in the app. Consent pages (third-party apps only; none registered yet) are affected the same way. Fixed by halite-id PR #12.
 - **Any admin can demote, disable or reset another admin.** Fixed by the owner role (D34, halite-id PR #11).
 
 ## Next
 - Later, with the owner's OK: Forgejo ([../forgejo.md](../forgejo.md)).
-- Release and deploy the next Halite ID version, with the installer fix (#10), the owner role (#11) and the sign-in redirect fix (#12); the owner's OK is needed.
+- *Done 2026-12-01:* v0.3.0 is deployed, with the installer fix (#10), the owner role (#11), the sign-in redirect fix (#12) and the reset fix (#14), on PostgreSQL.
+- Next: ID-A (tokens for the Halite app), once its pull request is merged and released.
+
+## v0.3.0 and PostgreSQL (2026-12-01)
+- **Moved:** both apps upgraded to v0.3.0 from the GitHub releases, on halite-common `v0.4.0`. Halite CI/CD and Halite ID moved between 19:33 and 19:35 UTC.
+- **PostgreSQL 17** on the same server, listening on localhost only (as reported). The apps connect over its Unix socket with peer authentication, so there's no database password.
+- **Data:** copied over from SQLite by the installer's one-time move. The old file is kept as `halite.db.pre-postgres`; it can be deleted once everything is confirmed well.
+- **Audit log protected (D48):** it's owned by `halite_id_owner` and the app can only add rows.
+- **Backups:** the daily backup now writes a PostgreSQL dump (format 2). Restores run as root ([../../cicd/backup-restore.md](../../cicd/backup-restore.md), "From 0.3.0").
+- **Checked from outside** (by the documentation review, 2026-12-01): `/healthz` reports `halite-id` 0.3.0, `core_version` 0.4.0, status ok, with the `database` check ok.
+- *Not recorded here:* the owner's OK for this production change, and which account became the owner on upgrade.
+- The two known issues above are gone: fresh app sign-ins work in Chromium-based browsers (#12), and only the owner can change admins (#11).

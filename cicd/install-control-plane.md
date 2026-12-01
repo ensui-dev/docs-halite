@@ -3,7 +3,7 @@
 How to set up `halite-cicd` on its own server (decision D4: a small VPS). Matches halite-cicd's README and `packaging/` (merged in halite-cicd PR #15). The full operations runbook comes in story E5-S3.
 
 ## Before you start
-- **From 0.3.0: PostgreSQL on the same server** (Debian: `apt install postgresql`). Built in halite-cicd PR #38 (draft, not merged); up to 0.2.x the database is an SQLite file and this isn't needed. With the default `database_url` (`postgres:///halite_cicd?host=/run/postgresql`), the installer sets up two PostgreSQL roles (D48). `halite-cicd` is the app's login role: it owns the app's tables and can create new ones. `halite_cicd_owner` can't log in: it owns the database `halite_cicd`, the `public` schema and the audit log, of which the app may only read and add rows. As root, the installer runs:
+- **From 0.3.0: PostgreSQL on the same server** (Debian: `apt install postgresql`). Since v0.3.0 (halite-cicd PR #38); up to 0.2.x the database is an SQLite file and this isn't needed. With the default `database_url` (`postgres:///halite_cicd?host=/run/postgresql`), the installer sets up two PostgreSQL roles (D48). `halite-cicd` is the app's login role: it owns the app's tables and can create new ones. `halite_cicd_owner` can't log in: it owns the database `halite_cicd`, the `public` schema and the audit log, of which the app may only read and add rows. As root, the installer runs:
   1. `halite-cicd db-setup-sql | runuser -u postgres -- psql` (the roles and the database);
   2. `halite-cicd check` as the service user (it stops here, without error, if the configuration isn't usable yet);
   3. the one-time move from SQLite (`migrate-from-sqlite`), if `halite.db` is there;
@@ -97,7 +97,7 @@ For Halite ID it's the same with `halite-id`, the database `halite_id` and the o
 ## Upgrading
 Run `install-cicd.sh` from the newer release package again; it keeps the configuration and restarts the service.
 
-**Upgrading to 0.3.0 (the move to PostgreSQL, in the draft halite-cicd PR #38):**
+**Upgrading to 0.3.0 (the move to PostgreSQL, halite-cicd PR #38; done in production on 2026-12-01):**
 1. Install PostgreSQL first: `apt install postgresql`.
 2. Take a backup with the old version: `HC backup` ([runbook.md](runbook.md)).
 3. Run the new `install-cicd.sh`. Seeing `/var/lib/halite-cicd/halite.db`, it:

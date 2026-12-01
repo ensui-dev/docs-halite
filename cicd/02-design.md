@@ -3,7 +3,7 @@
 Status: draft for review, 2026-11-28. Crate versions are the latest stable on that date and get re-checked when each story starts.
 
 ## 2.1 Overview
-**From 0.3.0 the control plane uses PostgreSQL** (D38, D47; built in halite-cicd PR #38 (draft), on halite-common's halite-db, PR #8). `database_url` defaults to `postgres:///halite_cicd?host=/run/postgresql`: peer authentication, no password. `data_dir` keeps `ca/` and `secret.key`. `halite-cicd migrate-from-sqlite <halite.db>` copies the 13 tables of an old installation once. The audit log is now the shared halite-audit. Backups are `pg_dump` plus the CA and `secret.key` ([backup-restore.md](backup-restore.md)). The units start after `postgresql.service`. The SQLite details below describe 0.2.x, which is in production.
+**From 0.3.0 the control plane uses PostgreSQL** (D38, D47; halite-cicd PR #38, released in v0.3.0, in production since 2026-12-01; on halite-common's halite-db, PR #8, `v0.4.0`). `database_url` defaults to `postgres:///halite_cicd?host=/run/postgresql`: peer authentication, no password. `data_dir` keeps `ca/` and `secret.key`. `halite-cicd migrate-from-sqlite <halite.db>` copies the 13 tables of an old installation once. The audit log is now the shared halite-audit. Backups are `pg_dump` plus the CA and `secret.key` ([backup-restore.md](backup-restore.md)). The units start after `postgresql.service`. The SQLite details below describe 0.2.x and earlier, which ran in production until 2026-12-01.
 
 ```
             browser (optionally behind Cloudflare Access)
