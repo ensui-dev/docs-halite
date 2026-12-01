@@ -1,6 +1,6 @@
 # Halite mobile apps
 
-A suite of native mobile apps, one for each Halite web app, decided by the owner on 2026-12-01 (D49–D55 in [../suite/decisions.md](../suite/decisions.md)). It replaces the single, all-Rust Halite app, whose Slint version is kept as a frozen reference in [../app/](../app/) (D55). **Plan:** [01-core-plan.md](01-core-plan.md) covers N0, the shared core (a draft; distribution decided, D58); then N1, the Authenticator on Android.
+A suite of native mobile apps, one for each Halite web app, decided by the owner on 2026-12-01 (D49–D55 in [../suite/decisions.md](../suite/decisions.md)). It replaces the single, all-Rust Halite app, whose Slint version is kept as a frozen reference in [../app/](../app/) (D55). **N0, the shared core, is built** (built, not yet in a pull request): [01-core-plan.md](01-core-plan.md). Next is N1, the Authenticator on Android.
 
 ## How they're built (D49, D50)
 - **Native interface:**
