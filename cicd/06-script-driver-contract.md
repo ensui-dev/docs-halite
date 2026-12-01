@@ -64,6 +64,8 @@ timeout = "20m"                       # optional; default "30m"
 ```
 A script that follows this contract needs only `name`, `driver` and `script` (plus `env` for anything it needs, such as `HOME`). Only the two flag names can be adapted here; a script with other commands or exit codes needs a small wrapper script that translates them.
 
+**Planned, not built** (epic E7, D64; to review): two optional additions. A declaration that the script **accepts release candidates** (`vX.Y.Z-rc.N`, deployed on QA projects only), and an optional **`refresh-data`** command (back up on production, restore on QA, optionally scrubbing personal data), called only for chains where it's enabled. Projects that don't declare them keep working unchanged. Virtual Clubroom's deploy script needs an update to use them.
+
 **Planned, not built** (story E2-S7, later): per-project `commands` (the words for rollback and status) and `exit_codes` (e.g. `5 = "busy"`) in the agent config, so a script with different words or codes fits without a wrapper.
 
 The agent refuses a script that isn't an absolute path to an executable regular file, that group or others can modify, or that sits under any directory (at every level up to `/`) that isn't owned by root or the script's owner, or that everyone can write to without the sticky bit (group-writable is allowed; every level checked since E5-S1). `env` keys are upper-case letters, digits and `_`; flags look like `--flag`; `timeout` is a whole number with `s`, `m` or `h`. Full field rules: design §2.4.
