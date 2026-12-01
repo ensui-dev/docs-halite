@@ -2,7 +2,7 @@
 
 The one design system for the Halite web frontends and mobile apps, made before the engineering plan (D57). The full record lives in the design workspace, `~/halite/halite-design` (a local repository with no remote yet), in `DECISIONS.md`. This page lists the decisions the owner has approved. They're numbered DS1, DS2, … here, which are D1, D2, … in that file, so they don't clash with the suite's D numbers.
 
-**Status:** the first step was approved on 2026-12-01 (DS1–DS8), then DS9 the same day. They're on the workspace's web branch and not yet merged into its main branch; the owner merges it.
+**Status:** the first step was approved on 2026-12-01 (DS1–DS8), then DS9–DS13 the same day. They're on the workspace's web branch and not yet merged into its main branch; the owner merges it.
 
 | # | Decision |
 |---|---|
@@ -15,5 +15,9 @@ The one design system for the Halite web frontends and mobile apps, made before 
 | DS7 | **The mark and colours start from scratch:** neither the crystal mark nor the purple carry over. |
 | DS8 | **The record is Markdown in the design repository;** artifacts are optional presentation. |
 | DS9 | **Design tool: FigCraft** (ArtCraft's open-source interface design app, Apache-2.0), pinned for each design step (0.19.0 now) and driven by script and MCP. The `.figcraft` files live in the design repository. `tokens/*.json` stays the source of truth, including composites and modes, and is pushed into FigCraft by script; the trial script serves as the regression test after upgrades. Penpot is the fallback. The owner: "FigCraft is great, I like it better than the experience I had with Penpot". |
+| DS10 | **Principles** (`foundations/principles.md`): say exactly what will happen; calm under failure; dense where you scan, roomy where you decide, readable at any size; every state is designed, including the app that isn't there; precise first, playful in the gaps. |
+| DS11 | **Voice, tone and glossary** (`foundations/voice.md`): sentence case everywhere, iOS included; verbs on buttons; one name through a flow; errors with a next step and no raw system text; identifiers unchanged (monospace where they can be copied); one verb per kind of removal; one glossary for web and mobile. |
+| DS12 | **One app-icon family** for every Halite app, phone and web: a shared Halite shape with each app's mark and accent (follows DS1 and DS7). |
+| DS13 | **Halite Authenticator is renamed Halite Vault** (the suite's standalone code app, D51; see D62). The glossary is updated, and the lowercase word "vault" isn't used for anything else. |
 
 All approved by the owner on 2026-12-01.

@@ -1,4 +1,6 @@
-# Halite Authenticator
+# Halite Vault
+
+**Renamed from Halite Authenticator on 2026-12-01** (D62, DS13). The code still uses the old name for now: the package `dev.ensui.halite.authenticator`, the local repository `~/halite/halite-authenticator`, and names such as `AuthenticatorModel`. Whether they change is open.
 
 A standalone authenticator for Android (iOS later): no server, no network, its own encrypted vault (D51, D52). It's the first native mobile app, N1, matching the Slint app's M1 ([../../app/](../../app/)), on the shared Rust core ([../01-core-plan.md](../01-core-plan.md)).
 
@@ -35,7 +37,7 @@ A standalone authenticator for Android (iOS later): no server, no network, its o
 
 ## Security choices
 - **Screenshots and the Recents preview are blocked** (`FLAG_SECURE`).
-- **No `INTERNET` permission:** the Authenticator never goes online.
+- **No `INTERNET` permission:** Halite Vault never goes online.
 - **Nothing leaves through Android's backups or device transfer** (`allowBackup="false"` and `data_extraction_rules`). The encrypted export is the only backup.
 - **Permissions:** `USE_BIOMETRIC` is declared (the Slint app's first device test found it missing, halite-app PR #16). `CAMERA` is asked for only when the scanner opens, and the camera is optional.
 - **The core's limits apply:** see [../01-core-plan.md](../01-core-plan.md), "The data key outside Rust".

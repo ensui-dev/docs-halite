@@ -16,7 +16,7 @@ Status: **built** on 2026-12-01 (halite-app PR #17; see "As built" below), from 
 The names match the `halite-mobile-core` repository and avoid halite-common's `halite-core`.
 - The Slint app moves to `legacy/`, outside the build (D55).
 
-## 3. Exported API (the Authenticator's scope)
+## 3. Exported API (Halite Vault's scope)
 - **`VaultStore`:** whether a vault exists, reading and saving the wrapped key, making a new data key, `open(data key)`.
 - **`Vault`** (unlocked):
   - the accounts, with search and the current codes;
@@ -51,7 +51,7 @@ The names match the `halite-mobile-core` repository and avoid halite-common's `h
 
 ## 7. Not in N0
 - **No app screens.**
-- **N1** is the Halite Authenticator for Android (repository `halite-authenticator`), matching the Slint app's M1. It needs that repository created, with the owner's OK.
+- **N1** is Halite Vault (formerly Halite Authenticator, D62) for Android (repository planned as `halite-authenticator`), matching the Slint app's M1. It needs that repository created, with the owner's OK.
 
 ## As built (2026-12-01, halite-app PR #17)
 - **Crates:**
