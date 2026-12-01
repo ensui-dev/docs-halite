@@ -1,4 +1,4 @@
-# Halite ID security review, first pass (2026-11-29)
+# Halite ID security review (2026-11-29, passes to 2026-12-01)
 
 Story E6. Done by the developer, covering Halite ID's OpenID Connect flow and Halite CI/CD's new sign-in through it. Recorded here as reported; the fixes were checked against their commits by the documentation session.
 
@@ -31,10 +31,20 @@ Reviewed and found sound:
 
 Finding 6 was refined and finding 7 added (table above).
 
-## Found later (2026-11-29)
+## Found later (2026-11-29 to 2026-12-01)
 | # | Severity | Finding | Fix | Status |
 |---|---|---|---|---|
 | 8 | medium | **Any admin could demote, disable or reset another admin** (a reset hands over a setup link for that admin's account), in Halite ID and in Halite CI/CD. Reported by the owner; the second pass had checked only self-protection and the last admin | an owner role above the admins (decision D34) | fixed in the code (halite-id PR #11, halite-cicd PR #36, both merged 2026-11-30); production still behaves the old way until releases with them are deployed |
+| 9 | medium | **CSP `form-action 'self'` blocked form posts that redirect to another site** in Chromium, directly or through a same-site hop: the consent page's Allow/Deny and a fresh sign-in started by an app (code form, `/authorize`, the app) failed | redirects after form posts that leave the site, or go to `/authorize`, answered with a page that moves on by itself ([02-design.md](02-design.md)) | fixed in the code (halite-id PR #12); production fixed once the next release is deployed (workaround in [deployments/production.md](deployments/production.md)) |
+| 10 | low | **An admin reset leaves the person's passkeys registered**, and only the person can remove one. If a device was lost, its passkey could serve as the second factor again once a new password is set (the password is still needed first) | the runbook asks the person to remove it after setting up again; whether a reset (or an admin) should remove passkeys is for the owner to decide | open |
+
+## Headers and CSP pass (2026-12-01)
+Done by the developer, closing the last "still to review" item:
+- Live headers on both apps are as intended: CSP, `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: same-origin`, COOP and CORP `same-origin`, `Permissions-Policy`, and HSTS (without `includeSubDomains`, on purpose).
+- No template in `halite-ui`, Halite ID or Halite CI/CD uses inline `style=`, `on…` handlers, inline scripts or `javascript:` URLs; both apps' layout tests assert this. The htmx configuration turns off eval, script tags and indicator styles, and allows only requests to the same site.
+- Headless Chromium shows no CSP violations on the live sign-in pages.
+- Forms boosted by htmx are sent as background requests, which `form-action` doesn't cover. Halite CI/CD's "Sign in with Halite ID" is a plain link, so CI/CD needed no change.
+- Found: finding 9 above. Firefox wasn't checked (only headless Chromium was available).
 
 ## Still to review (later passes)
-Headers and CSP across the apps. (Halite CI/CD's admin pages were covered by its own review, [../cicd/security-review-2026-11-28.md](../cicd/security-review-2026-11-28.md).)
+Nothing at the moment.
