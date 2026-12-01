@@ -5,7 +5,7 @@ Documentation for the Halite suite: separate, self-hosted Rust apps for CI/CD, G
 ## Suite
 - [Vision](suite/vision.md): the apps, shared crates, how they integrate, order of work
 - [Suite decisions](suite/decisions.md): decisions that apply to every app
-- [Design system](suite/design-system.md): the shared look for web and mobile (D57; approved decisions DS1–DS8)
+- [Design system](suite/design-system.md): the shared look for web and mobile (D57; approved decisions DS1–DS9)
 - [PostgreSQL for the whole suite](suite/postgresql.md): the move from SQLite (D38; in production since 2026-12-01)
 
 ## Apps and shared code
