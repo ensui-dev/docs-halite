@@ -1,0 +1,41 @@
+# Halite Authenticator
+
+A standalone authenticator for Android (iOS later): no server, no network, its own encrypted vault (D51, D52). It's the first native mobile app, N1, matching the Slint app's M1 ([../../app/](../../app/)), on the shared Rust core ([../01-core-plan.md](../01-core-plan.md)).
+
+**Status (2026-12-01): started.** The first commit is in a local repository, `~/halite/halite-authenticator`. The GitHub repository `ensui-dev/halite-authenticator` is created after halite-app PRs #16, #13 and #15 merge (D53), so there's no pull request yet. 4 unit tests. It installs and runs on the M500 (Android 14) and shows the setup screen with the core loaded. **Not yet tested on the device** through setup, unlock and the rest, because that needs the owner at the phone for the PIN prompts.
+
+## Build
+- A native Jetpack Compose app, package `dev.ensui.halite.authenticator`, minSdk 30 (D32), targetSdk 36.
+- It depends on `halite-core-android` 0.1.0-dev, built locally into `~/.m2` until the core's first release tag (then from GitHub Packages, D58).
+- A placeholder Material 3 theme until the design system's tokens are agreed (DS1–DS9, [../../suite/design-system.md](../../suite/design-system.md)).
+
+## Design
+- **`KeyGuard`:** the vault key is in the Android Keystore under the alias `halite-authenticator-vault-key`.
+  - It's AES-256-GCM and needs authentication on every use, by strong biometrics or the device PIN (D29).
+  - New biometrics invalidate it (D30). It lives in StrongBox when the device has it, else in the TEE.
+  - The wrapped data key is stored as a 12-byte nonce, then the ciphertext and tag.
+- **`Prompter`:** androidx.biometric's `BiometricPrompt` with a `CryptoObject` around the `Cipher`.
+- **`AuthenticatorModel`:** no interface code, unit-tested with fakes.
+  - **Phases:** setup, locked, key lost and unlocked, plus restore and start over.
+  - **Adding accounts:** from a pasted link, passed as bytes and wiped afterwards, or from camera frames, decoded in Rust so the link never reaches Kotlin. Editing and deleting.
+  - **Backups:** the required first backup (D30) and the stale-backup banner.
+  - **Auto-lock** 60 seconds after the whole app goes to the background (`ProcessLifecycleOwner`, D31).
+  - **The data key:** the unwrapped data key is copied out of an array the app allocates, and both are wiped.
+- **Screens:**
+  - setup;
+  - locked (asks at once);
+  - key lost (restore or start over);
+  - restore;
+  - codes: search, copying marked sensitive, a 30-second countdown, and an edit mode;
+  - add: paste, or scan with CameraX at about 1280×720;
+  - edit and delete;
+  - backup: through the system file picker (D33), or shared through a `FileProvider` (not exported; temporary grants only);
+  - settings.
+  - Predictive back is on.
+
+## Security choices
+- **Screenshots and the Recents preview are blocked** (`FLAG_SECURE`).
+- **No `INTERNET` permission:** the Authenticator never goes online.
+- **Nothing leaves through Android's backups or device transfer** (`allowBackup="false"` and `data_extraction_rules`). The encrypted export is the only backup.
+- **Permissions:** `USE_BIOMETRIC` is declared (the Slint app's first device test found it missing, halite-app PR #16). `CAMERA` is asked for only when the scanner opens, and the camera is optional.
+- **The core's limits apply:** see [../01-core-plan.md](../01-core-plan.md), "The data key outside Rust".
