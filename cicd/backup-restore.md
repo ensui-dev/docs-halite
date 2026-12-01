@@ -10,17 +10,17 @@ Built in story E5-S2 (halite-cicd PR #23, merged). Agents keep no state that nee
 - `ca/ca.key`, `ca/ca.pem`, `ca/server.key`, `ca/server.pem`, and `secret.key`, as before.
 - `MANIFEST`: the format (`halite-cicd-backup 2`), the app and its version, and a SHA-256 of every file.
 
-Folders are still 0700 and files 0600. A backup is still built in a hidden `.partial` folder, `--keep` still defaults to 14, and `backup.create` and the "Copy it off this server too" reminder are unchanged. The timer, the unit and the manual command stay the same. The backup unit now also starts after `postgresql.service`.
+Folders are still 0700 and files 0600. A backup is still built in a hidden `.partial` folder, `--keep` still defaults to 14, and `backup.create` and the "Copy it off this server too" reminder are unchanged. The timer, the unit and the manual command stay the same. If the CA or `secret.key` doesn't exist yet (right after installing, before the control plane has served), `backup` creates them, as serving would, so a first backup works. The backup unit now also starts after `postgresql.service`.
 
 `pg_dump`, `pg_restore` and `psql` are taken from the `PATH`, or from `PG_BIN` if it's set. They must be at least as new as the server's version. With the default peer authentication there's no password. If `database_url` contains one, it's passed in `PGPASSWORD`, never on the command line.
 
-**Restoring.** PostgreSQL must be running. The control plane must be stopped, because restore refuses while `<data_dir>/halite-cicd.lock` is held. **Restore runs as root**: the audit log is protected from the app's own database role (D48), so only PostgreSQL's superuser can replace the database. Run as the service user, it refuses with "… run the restore as root (sudo halite-cicd restore …)".
+**Restoring.** PostgreSQL must be running. The control plane must be stopped, because restore refuses while `<data_dir>/halite-cicd.lock` is held. **Restore runs as root** (with the default `database_url`): the audit log is protected from the app's own database role (D48), so only PostgreSQL's superuser can replace the database. Run as the service user, it refuses with "… run the restore as root (sudo halite-cicd restore …)".
 1. `sudo systemctl stop halite-cicd`
 2. `sudo halite-cicd restore /var/lib/halite-cicd/backups/<backup> --config /etc/halite-cicd/config.toml`
    1. It checks the backup: the format, every file against its checksum, and that `pg_restore --list` can read the dump.
    2. It sets the current state aside in `<data_dir>/pre-restore-<time>/`: a `database.dump` of the current database, the files it replaces, and a `MANIFEST`. That folder is a backup in its own right.
    3. It builds the restored database next to the live one, as `halite_cicd_restoring`. The superuser creates it. **The dump is loaded over a connection that logs in as the app**, so a dump planted in the app's directory can't do more than the app could. Then, as the superuser, it rebuilds the audit log's guard from the program's own SQL (nothing the dump defined is kept), sets ownership and grants, and records `backup.restore` as the app.
-   4. It swaps the databases by renaming. The previous database is kept as `halite_cicd_pre_restore_<time>`, and the command prints how to drop it once you're sure (`sudo -u postgres dropdb …`). Until then it takes up disk space.
+   4. It swaps the databases by renaming. The previous database is kept as `halite_cicd_pre_restore_<time>`, and the command prints how to drop it once all is well: `sudo -u postgres dropdb halite_cicd_pre_restore_<time>`. Until then it takes up disk space.
    5. It renames the backup's staged files into place, owned by the service user. A failure before the swap leaves the live database and the files untouched.
    6. Run as root, it refuses to follow symlinks in the data directory, and it opens the lock file with `O_NOFOLLOW`.
 3. `sudo systemctl start halite-cicd`
@@ -31,7 +31,7 @@ Audit entries written between the backup and the restore exist only in the kept 
 
 **Only restore backups you trust.** A restore rebuilds the guard and the permissions, but the **data** is whatever the backup holds. A compromised control plane could write a backup with fabricated or missing audit entries. Restore from copies kept off the server, or from backups you otherwise trust.
 
-*The app-side pieces (the `db-setup-sql` and `db-protect-sql` commands, the installer steps, the root-run restore command) are described as the developer reported them on 2026-12-01; they weren't on origin when this was written, so they're not yet checked against the code.*
+Checked against halite-common PR #8, halite-cicd PR #38 and halite-id PR #15 on 2026-12-01.
 
 ## Up to 0.2.x: SQLite (in production)
 ### What a backup contains

@@ -5,11 +5,12 @@ How to set up `halite-cicd` on its own server (decision D4: a small VPS). Matche
 ## Before you start
 - **From 0.3.0: PostgreSQL on the same server** (Debian: `apt install postgresql`). Built in halite-cicd PR #38 (draft, not merged); up to 0.2.x the database is an SQLite file and this isn't needed. With the default `database_url` (`postgres:///halite_cicd?host=/run/postgresql`), the installer sets up two PostgreSQL roles (D48). `halite-cicd` is the app's login role: it owns the app's tables and can create new ones. `halite_cicd_owner` can't log in: it owns the database `halite_cicd`, the `public` schema and the audit log, of which the app may only read and add rows. As root, the installer runs:
   1. `halite-cicd db-setup-sql | runuser -u postgres -- psql` (the roles and the database);
-  2. the migrations as the service user;
-  3. the one-time move from SQLite, if there is one;
-  4. `halite-cicd db-protect-sql | runuser -u postgres -- psql`, which hands the audit log and its guard to the owner role and leaves the app only `SELECT` and `INSERT` on it.
+  2. `halite-cicd check` as the service user (it stops here, without error, if the configuration isn't usable yet);
+  3. the one-time move from SQLite (`migrate-from-sqlite`), if `halite.db` is there;
+  4. `halite-cicd migrate` as the service user (the migrations, before the service starts);
+  5. `halite-cicd db-protect-sql | runuser -u postgres -- psql`, which hands the audit log and its guard to the owner role and leaves the app only `SELECT` and `INSERT` on it.
 
-  *The installer steps are as the developer reported them; not yet checked against the code.* The app connects over the Unix socket with peer authentication, so no password exists anywhere. If `database_url` is set to something else, the installer leaves the database alone and you create it beforehand. Without PostgreSQL, the installer stops with "PostgreSQL isn't installed: install it first …".
+  `halite-cicd db-setup-sql` and `db-protect-sql` only print the SQL, so you can read it first. The app connects over the Unix socket with peer authentication, so no password exists anywhere. **If `database_url` is set to something else**, the installer leaves the database alone: you create it beforehand, the installer **doesn't protect the audit log**, and restores run as the service user (as root, `restore` refuses any database but the default one). Without PostgreSQL, the installer stops with "PostgreSQL isn't installed: install it first …".
 - A server with systemd and the `ca-certificates` package (needed to reach container registries), and root access.
 - A DNS name for the agent port (agents connect to it; it goes into the listener's certificate), set to **DNS only** if it's on Cloudflare (its proxy can't carry the mutual-TLS connection), and for the dashboard a Cloudflare Tunnel (a "Published application" to `http://127.0.0.1:8080`). Cloudflare Access in front of the dashboard is optional; if you use it, leave `/hooks/` open for registry webhooks (decision D3 and design §2.5).
 
