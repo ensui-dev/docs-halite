@@ -42,7 +42,7 @@ All documentation for the suite and every app lives in one more repository, **do
 
 
 - **One sign-in** through Halite ID when it's set up (the default across the suite, D11; optional under D44); each app checks permissions itself. Forgejo signs in through it too (its built-in OpenID Connect support). Halite CI/CD keeps one local admin sign-in for when ID is down (D17).
-- **The mobile apps** (D51) sign in through Halite ID, through the system browser by default (D54). *Before 2026-12-01 this was one Halite app, which* signed in through Halite ID and uses each app's JSON API (starting with Halite CI/CD's, needed for M2); push notifications go through APNs and FCM and never carry secrets (D20).
+- **The mobile apps** (D51) sign in through Halite ID, through the system browser by default (D54), and use their web app's JSON API (starting with Halite CI/CD's); push notifications go through APNs and FCM and never carry secrets (D20).
 - **Events** (signed): Forge emits push, tag and pull-request events → CI/CD runs pipelines and deploys; CI/CD emits pipeline and deploy results → Forge shows checks, Projects moves tickets ("deployed in v1.2.0"); Projects and Docs link to commits, PRs and releases.
 - **Monitoring** through Halite Watch: it checks every app's health endpoint, collects metrics and logs, and shows statuses suite-wide; deploys from CI/CD appear as markers on its timelines, and its alerts can open tickets in Projects. On application servers, the existing `halite-agent` can also report host and container metrics and ship logs, so servers don't need a second agent (to be decided when Watch is designed).
 - **Public APIs** for everything the dashboards can do.
