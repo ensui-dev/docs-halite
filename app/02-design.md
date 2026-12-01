@@ -121,12 +121,36 @@ The private `halite-common` dependency is fetched with the `HALITE_COMMON_TOKEN`
   - 18 tests.
 - **App:** Settings has a "Halite ID" row with Sign in, Cancel sign-in and Sign out. It shows "Signed in as <name>", or the reason a sign-in failed. Discovery and the code exchange run on worker threads, off the UI.
 - **Storage:** the sign-in is kept in `signin.hal`, sealed with ChaCha20-Poly1305 under the vault's data key, so it can only be read while the vault is unlocked. The file has its own magic, `HALS`, so a sign-in file and a vault file can't be swapped. It's never included in a backup, so a restored vault starts signed out. When the data key changes (a restore or starting over), the file is deleted, and a file that won't open is deleted too. Tokens in memory are wiped when dropped. A sign-in can't finish into a locked vault: locking cancels it, and an answer that arrives afterwards is revoked.
-- **Android:** `Bridge.signIn` opens the browser. `SignInActivity` has an auto-verified App Link filter for `https://halite-id.ensui.dev/app/callback` (D41). It hands the URL to Rust and brings the app back; a link that arrives with no sign-in waiting is ignored. The manifest adds `INTERNET` and sets `usesCleartextTraffic="false"`.
+- **Android:** `Bridge.signIn` opens the browser. `SignInActivity` has an auto-verified App Link filter for `https://halite-id.ensui.dev/app/callback` (D41). It hands the URL to Rust and brings the app back; a link that arrives with no sign-in waiting is ignored. **Hardened in M2-S2** (halite-app PR #12), after halite-git's review of PR #11: `SignInActivity` hands a link to Rust only when its `state` matches the waiting sign-in's (`Platform::sign_in` now takes the expected state). Before, another app could fire a forged link that used up the waiting sign-in. It couldn't sign anyone in, because Rust checks `state` and PKCE, but the real attempt was lost. Now a mismatched link is ignored and the sign-in keeps waiting. The manifest adds `INTERNET` and sets `usesCleartextTraffic="false"`.
 - **Interface tests** (Slint's testing backend), 3 new ones:
   - a sign-in stays encrypted across a restart, and signing out revokes at Halite ID;
   - a declined sign-in shows its message;
   - a restored vault starts signed out.
 - **Checks:** Clippy is clean for the desktop and Android, and the release APK builds.
+
+## The Suite page (M2-S2, halite-app PR #12; not yet tested on a device or against the real Halite CI/CD)
+- **API client** (`halite-app-net::api`), for Halite CI/CD's `/api/v1` as agreed with halite-dev for CICD-A:
+  - `GET /servers`, `/projects` and `/jobs`, with a Bearer access token.
+  - Each URL's last `ETag` is sent as `If-None-Match`, so polling an unchanged list gets a `304` with no body.
+  - Errors are RFC 9457 problem documents with a `code` the app acts on. `invalid_token`, or a 401 whose `WWW-Authenticate` says `invalid_token`, means "renew".
+  - Ids may be numbers or text.
+- **Renewing the access token:**
+  - It's renewed before use when it has less than 60 s left, and renewed once more if Halite CI/CD refuses it.
+  - The rotated refresh token is saved, sealed again under the vault's key.
+  - The app signs out and deletes `signin.hal` when renewal gets `invalid_grant`, or when Halite CI/CD refuses a token that was just renewed.
+- **Interface:**
+  - A bottom tab bar switches between **Codes** and **Suite**.
+  - The Suite page has three sections:
+    - Servers, e.g. "Online, agent 1.1.0" or "Offline, last seen 10 min ago";
+    - Projects, e.g. "Version 1.4.2 on hetzner-vc, last deploy succeeded 1 h ago" or "Not deployed on ovh-1";
+    - Latest jobs, e.g. "vclubroom: Rollback to 1.4.1", "Failed, by owner, yesterday".
+  - Each line has a coloured dot (green good, amber in progress, red bad) and is a single screen-reader label, so the colour is never the only signal.
+- **Refreshing:** the page reads every 5 seconds, only while it's on screen and the app is in front (D42; it pauses when Android pauses the app). A Refresh button reads at once. A failed read keeps the last lists and says why: "Couldn't update: … Showing the last update." Signed out, the page offers "Open Settings". Locking or signing out clears the lists.
+- **Fake:** `FakeSuite` is now Halite ID plus Halite CI/CD's API. It checks the token's signature, audience, expiry and `iat`, and serves ETags.
+- **Tests:**
+  - 4 API tests;
+  - a formatting test (`board.rs`);
+  - 2 interface tests: the page with Refresh, plus locking clearing it; and an expired token being renewed, plus a revoked sign-in signing out.
 
 ## Licences (cargo-deny)
 Slint's 12 crates are allowed only under `LicenseRef-Slint-Royalty-free-2.0`, never under GPL-3.0 (the royalty-free licence requires showing Slint's `AboutSlint` badge). BSL-1.0 is allowed (`clipboard-win` and `error-code`, through `arboard` on desktop); `fidderr/slint` is an allowed git source. CDLA-Permissive-2.0 is allowed only for `webpki-roots` (Mozilla's root certificate list, a data licence; M2-S1).
