@@ -169,6 +169,43 @@ The private `halite-common` dependency is fetched with the `HALITE_COMMON_TOKEN`
   - 1 formatting test (versions);
   - 1 interface test: open a project, open its running job, follow the log to the end, and check that locking clears it.
 
+## Deploy, roll back and abandon (M2-S4, halite-app PR #15; not yet tested on a device or against the real Halite CI/CD)
+- **The device key (D40):** an Android Keystore key with the alias `halite-device-key`.
+  - EC P-256 (secp256r1), used for signing only, with SHA256withECDSA.
+  - It needs authentication on every use, by strong biometrics or the device PIN (`setUserAuthenticationParameters(0, …)`).
+  - New biometrics invalidate it (`setInvalidatedByBiometricEnrollment(true)`), like the vault key. The app then says the key was invalidated.
+  - It lives in StrongBox when the device has it, else in the TEE.
+  - `Bridge.java` has `createDeviceKey`, `deviceKeyPublic` (SPKI DER), `deleteDeviceKey`, and `signWithDeviceKey`, which signs behind `BiometricPrompt` with a `CryptoObject` around the `Signature`.
+  - The desktop stand-in keeps a ring key in `keystore.device-key`, unprotected, for development only.
+- **Registering the key:** right after signing in, the app creates the key if needed and sends `POST /device-keys` with `{name: "Halite app", public_key: <base64url SPKI>, attestation: null}`. Halite CI/CD accepts this only if the sign-in is less than 5 minutes old (`auth_time`). The returned `key_id` is kept in the sealed sign-in (`Session.device_key_id`) and survives token refreshes. If registering fails, the person can still look but not deploy: the deploy buttons are hidden, and an attempt says "Sign out and in again".
+- **A signed action:**
+  1. The access token is renewed first if it's close to expiry.
+  2. `POST /nonce` returns `{nonce, expires_at}`: single use, valid 60 seconds.
+  3. The device key signs these lines, joined by `\n`:
+     - `halite-signed-request-v1`
+     - `POST`
+     - the path as the server sees it (`/api/v1/…`)
+     - base64url of the body's SHA-256
+     - the nonce
+     - the `key_id`
+     - the access token's `jti`
+  4. The request carries `Halite-Device-Key`, `Halite-Nonce`, `Halite-Signature` (base64url DER) and `Idempotency-Key` (a UUIDv4, reused if the request is retried).
+  - The actions are `POST /projects/{name}/deploy` and `POST /projects/{name}/rollback`, both with `{version, confirm_major}`, and `POST /jobs/{id}/abandon`.
+  - This is the format Halite CI/CD's story CICD-B checks.
+- **Interface:**
+  - When the phone can deploy, the project page's heading reads "Versions (tap one to deploy it)".
+  - Tapping a version opens a panel: "Deploy 2.0.0 to vclubroom?", or "Roll vclubroom back to 1.4.1?" when it's older than the running version.
+  - A change of major version shows a warning, and the Deploy button stays off until the "I understand" switch is on.
+  - Android's prompt then reads "Deploy 2.0.0 to vclubroom / Confirm it's you". Afterwards the app opens the new job's page and follows it.
+  - A running job has an Abandon button, confirmed with the key in the same way.
+  - Problems reported by the server are shown in the panel or on the job page.
+  - Back from a job now reopens its project, a bug found by the new interface test.
+- **Signing out:** the app deletes the key at Halite CI/CD (`DELETE /device-keys/{id}`), then in the Keystore, then revokes the tokens.
+- **Tests:**
+  - 6 API tests against the fake;
+  - interface tests for a major-version deploy with its confirmation, for abandon, and for rollback;
+  - the sign-out test now also checks that the key is gone in both places.
+
 ## Licences (cargo-deny)
 Slint's 12 crates are allowed only under `LicenseRef-Slint-Royalty-free-2.0`, never under GPL-3.0 (the royalty-free licence requires showing Slint's `AboutSlint` badge). BSL-1.0 is allowed (`clipboard-win` and `error-code`, through `arboard` on desktop); `fidderr/slint` is an allowed git source. CDLA-Permissive-2.0 is allowed only for `webpki-roots` (Mozilla's root certificate list, a data licence; M2-S1).
 

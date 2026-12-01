@@ -3,7 +3,7 @@
 Status: started 2026-11-29 from what's built (M1-S1 to S5, S7).
 
 ## What it protects
-The TOTP secrets: whoever has them can produce your codes. From M2: the Halite ID sign-in, whose tokens act for you in the suite's apps (at first Halite CI/CD).
+The TOTP secrets: whoever has them can produce your codes. From M2: the Halite ID sign-in, whose tokens act for you in the suite's apps (at first Halite CI/CD), and the device key, which deploying and rolling back require.
 
 ## How
 | Layer | Protection |
@@ -16,6 +16,7 @@ The TOTP secrets: whoever has them can produce your codes. From M2: the Halite I
 | On screen | screenshots and the Recents preview blocked (`FLAG_SECURE`); copied codes marked sensitive in the clipboard; locking also clears search text, the link field and the editor, so no account names stay on screen behind the lock (M1-S5) |
 | Sign-in (M2-S1, halite-app PR #11) | tokens sealed under the vault's data key in `signin.hal` (own magic `HALS`), never in backups, deleted when the key changes, wiped from memory when dropped; HTTPS only with bundled Mozilla roots and no redirects; PKCE, `state` and `nonce`; ID tokens ES256 only, all claims checked; the callback is a verified App Link (D41), and an unexpected one is ignored |
 | Suite page (M2-S2, halite-app PR #12) | the access token goes only to Halite CI/CD, over HTTPS, as a Bearer token; refusals renew once, then sign out and delete the stored sign-in; the lists, project and job pages are cleared on lock and sign-out (M2-S3; at most 64 KiB of a job's log is kept in memory); the App Link is handed over only when its `state` matches the waiting sign-in, so a forged link can't use up a sign-in |
+| Deploying (M2-S4, halite-app PR #15) | deploy, rollback and abandon need a signature from the phone's Keystore key (P-256, StrongBox or TEE). The key needs biometrics or the PIN on every use and is invalidated by new biometrics, so a stolen token alone can't deploy (D40). Each signature covers the method, path, body hash, a single-use 60-second nonce, the key id and the token's `jti`, so it can't be replayed or moved to another request or token. A major-version change needs an explicit confirmation |
 | Code | all `unsafe` and JNI confined to `halite-app-platform`; the Java helper never sees the vault |
 
 ## Limits and open items
@@ -30,5 +31,9 @@ The TOTP secrets: whoever has them can produce your codes. From M2: the Halite I
 - **The release signing key** (not yet made by the owner): every future update must be signed with the same key, or Android refuses to install it over the existing app; losing it means users must uninstall (and restore from a backup), and anyone holding it could sign an update that installs over the real app. Keep it off the repository, with a safe, encrypted backup.
 - **Revocation on sign-out depends on ID-A** (a known limit, not shown in the app; the app developer's call on 2026-12-01). The app skips revocation when Halite ID publishes no revocation endpoint. In practice no real sign-in can exist without it: today's Halite ID can't issue the app's tokens (resource indicators and JWT access tokens, D39), and ID-A brings those together with the revocation endpoint. The fake Halite ID has both.
 - **M2-S1 not yet tested on a device or against the real Halite ID:** that needs ID-A, which brings the `halite-app` client, the App Link files and JWT access tokens.
+- **No key attestation yet:** the app registers its device key with `attestation: null`, so Halite CI/CD can't verify that the key really lives in the phone's secure hardware. It trusts the app's word, from a fresh sign-in (under 5 minutes old). Android key attestation could be added later.
+- **Signing out while offline** deletes the Keystore key but can't remove the registration at Halite CI/CD. That registration can't be used: the private key is gone from the Keystore, so nothing can sign with that `key_id` any more. It's only clutter on the account page, where CICD-B plans a list of device keys with revocation.
+- **The desktop device key is unprotected** (a ring key in a development file): desktop builds are for development only.
+- **M2-S4 not yet tested on a device** (the Keystore prompt) or against the real Halite CI/CD, which needs CICD-B.
 - **Root certificates are bundled** (webpki-roots), not the device's: a change to Mozilla's list reaches users only with an app update.
 - **If the key is lost** (new biometrics, or the screen lock removed), the vault can't be opened; the app offers restoring a backup (M1-S7) or starting over (which deletes everything).
