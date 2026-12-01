@@ -4,7 +4,7 @@ Status: vision, agreed 2026-11-28; Halite Watch added the same day, placed after
 
 ## 0.1 Goal
 
-A suite of separate, self-hosted apps, all in Rust on the same stack (axum + Maud + htmx, PostgreSQL: D38), that together replace Forgejo, GitHub's project tools and external docs, with:
+A suite of separate, self-hosted apps, in Rust on the same stack (axum, PostgreSQL: D38), with web frontends moving from Maud and htmx to Next.js (D57; the Rust apps become APIs behind them), that together replace Forgejo, GitHub's project tools and external docs, with:
 - **lower resource usage** than what they replace;
 - **tight integration** between the apps (one sign-in, links and events across them);
 - **better** ticket management, kanban boards and everything else, feature-rich, efficient and fast.
@@ -31,7 +31,7 @@ They live in their own repository, **halite-common**, released with version tags
 
 All documentation for the suite and every app lives in one more repository, **docs-halite** (this one), one folder per app.
 
-- **halite-ui**: the Maud component library, CSS design tokens, layout, `suspense()` streaming, htmx setup and hardening, so every app looks and behaves the same.
+- **halite-ui**: *to be replaced by the Next.js frontends and the shared design system (D57).* Today: the Maud component library, CSS design tokens, layout, `suspense()` streaming, htmx setup and hardening, so every app looks and behaves the same.
 - **halite-auth**: OpenID Connect client for Halite ID, sessions, CSRF, roles, API tokens.
 - **halite-audit**: the insert-only audit log.
 - **halite-events**: the event format apps publish and consume (signed webhooks first; a message bus only if needed).
