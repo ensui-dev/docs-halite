@@ -23,7 +23,8 @@ Built in halite-app PR #1.
 ## Android packaging
 - A Gradle project (Android Gradle Plugin 9.5.2, Gradle 9.9.2, Java only); `NativeActivity` loads `libhalite_app.so`; minimum API 30 (Android 11; D32, amended from 28; `build.sh` builds with `--platform 30`), target 36, arm64.
 - **No Android backup:** `allowBackup="false"`, and data-extraction rules exclude every domain from both cloud backup and device-to-device transfer, so the vault never leaves the device that way; the encrypted export (M1-S7) is the only backup.
-- `android/build.sh`: cargo-ndk builds the library, then Gradle builds the APK; release APKs are signed with a test key for now. `ANDROID_JAR=android-36` is needed because Slint's build script can't parse newer platform names (e.g. `android-37.0`).
+- `android/build.sh`: cargo-ndk builds the library, then Gradle builds the APK; release signing: see below. `ANDROID_JAR=android-36` is needed because Slint's build script can't parse newer platform names (e.g. `android-37.0`).
+- **Release signing** (M1-S8; built, not yet in a pull request): `android/build.sh release` signs with the owner's key when `HALITE_RELEASE_KEYSTORE`, `HALITE_RELEASE_KEY_ALIAS` and `HALITE_RELEASE_KS_PASS` are set (a PKCS12 keystore, so one password covers the store and the key). `apksigner` reads the password from the environment, so it never appears on a command line or in output; the APK is named `halite-<version>.apk`. Without them the throwaway test keystore is used (`halite-TEST-signed.apk`); with no keystore at all, as in CI, the APK stays unsigned. Every signed APK must pass `apksigner verify --min-sdk-version 30`, or the build fails. Tried with a throwaway key: v3 signature, verified, no password in the log. **The owner hasn't made the real release key yet.**
 - The APK is 16 MB because the Android Gradle Plugin stores the native library uncompressed (Google's default, which gives a smaller installed size).
 - Possible simplification for M1-S2: Slint's Android backend compiles its own Java helper in its build script and loads it at runtime without Gradle; the BiometricPrompt callback class could ship the same way, and Gradle could go.
 
@@ -97,6 +98,10 @@ The private `halite-common` dependency is fetched with the `HALITE_COMMON_TOKEN`
 - **Bug found by these tests and fixed:** the stale-backup banner never appeared (nothing set it); it now follows the session's backup state.
 - Not covered by these tests (left to the device test): auto-lock (real time and Android's pause and resume), copying to the clipboard, and Share.
 - Still to come: the TalkBack pass on the device.
+
+## QR scanning (M1-S6, in progress)
+- **Decoder** (built, not yet in a pull request): `halite_app_core::qr::find_otpauth` takes a camera frame's luminance (Y) plane, with width, height and row stride, and returns the first `otpauth://` link, in memory that's wiped after use; the link is then checked like a pasted one. Other codes (web links, Wi-Fi) are ignored, so the scanner keeps looking. Frames whose size doesn't match the buffer, or with a side over 4096 px, are refused before any pixel is read. Uses rqrr 0.11 (pure Rust); the `qrcode` crate only in tests. 5 tests and a `qr_frame` fuzz target (about 400,000 runs in 60 s, nothing found; CI runs every fuzz target).
+- **Still to come:** the camera screen on Android (Camera2 frames decoded in Rust; the `CAMERA` permission), which needs the device to test.
 
 ## Licences (cargo-deny)
 Slint's 12 crates are allowed only under `LicenseRef-Slint-Royalty-free-2.0`, never under GPL-3.0 (the royalty-free licence requires showing Slint's `AboutSlint` badge). BSL-1.0 is allowed (`clipboard-win` and `error-code`, through `arboard` on desktop); `fidderr/slint` is an allowed git source.
