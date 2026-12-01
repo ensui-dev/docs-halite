@@ -51,7 +51,7 @@ The names match the `halite-mobile-core` repository and avoid halite-common's `h
 
 ## 7. Not in N0
 - **No app screens.**
-- **N1** is Halite Vault (formerly Halite Authenticator, D62) for Android (repository `halite-vault`, D62), matching the Slint app's M1. It needs that repository created, with the owner's OK.
+- **N1** is Halite Vault (formerly Halite Authenticator, D62) for Android (repository `halite-vault`, D62), matching the Slint app's M1. The owner approved creating that repository (D53, D62); it's created after halite-app PRs #16, #13 and #15 merge.
 
 ## As built (2026-12-01, halite-app PR #17)
 - **Crates:**
@@ -69,7 +69,7 @@ The names match the `halite-mobile-core` repository and avoid halite-common's `h
   - Every call is synchronous. `backup` and `open_backup` run Argon2id for about a second, so they're called off the UI thread.
   - The Kotlin package is `dev.ensui.halite.core`; the Swift module is `HaliteCore`, over the FFI module `HaliteCoreFFI`.
 - **Android:** the AAR `halite-core-android` (minSdk 30), with `.so` files for `arm64-v8a` and `x86_64`, JNA, and consumer ProGuard rules. It's published to GitHub Packages as `dev.ensui.halite:halite-core-android` (D58). Kotlin JVM tests run the bindings against the desktop build of the library. The release AAR is 820 KB.
-- **iOS:** `scripts/build-apple.sh` builds `HaliteCoreFFI.xcframework`, with slices for `ios-arm64`, `ios-arm64_x86_64-simulator` and `macos-arm64_x86_64` (macOS only for `swift test`). `apple/` is the Swift package, with XCTest tests. It was built and tested on the development Mac (Intel, Xcode 26.3): 2 Swift tests pass, with no linker warnings. The minimum is **iOS 26** (D63). It was a placeholder iOS 17 in halite-app PR #17 as pushed; the change to 26 is made in the working copy, not yet committed.
+- **iOS:** `scripts/build-apple.sh` builds `HaliteCoreFFI.xcframework`, with slices for `ios-arm64`, `ios-arm64_x86_64-simulator` and `macos-arm64_x86_64` (macOS only for `swift test`). `apple/` is the Swift package, with XCTest tests. It was built and tested on the development Mac (Intel, Xcode 26.3): 2 Swift tests pass, with no linker warnings. The minimum is **iOS 26** (D63), set in `Package.swift` and `scripts/build-apple.sh` (part of halite-app PR #17), and checked on the Mac: the 2 Swift tests pass with no linker warnings.
 - **CI:**
   - An Android job: Clippy for Android, the Kotlin tests and the AAR.
   - A macOS job: the XCFramework and the Swift tests. It runs only on pushes to main and by hand, not on pull requests, because macOS minutes are billed (D59).
