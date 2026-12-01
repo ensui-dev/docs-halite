@@ -1,11 +1,7 @@
 # PostgreSQL for the whole suite
 
-Status: plan from 2026-12-01, following D38 and D47. **Built, not merged:**
-- halite-common PR #8: halite-db, and halite-audit on PostgreSQL (0.4.0, not tagged yet);
-- halite-cicd PR #38 (draft, 0.3.0);
-- halite-id PR #15 (draft, 0.3.0).
+Status: **in production since 2026-12-01** (19:33–19:35 UTC), following D38 and D47. Released in halite-common `v0.4.0` (PR #8), halite-cicd `v0.3.0` (PR #38) and halite-id `v0.3.0` (PR #15). Below is the plan as written before the move; what production runs is in [../cicd/deployments/production.md](../cicd/deployments/production.md) and [../id/deployments/production.md](../id/deployments/production.md). Server figures were measured by the developer on 2026-12-01, before the move.
 
-Production still runs SQLite. Moving the OVH server needs PostgreSQL installed there and the owner's OK. Server figures were measured by the developer on 2026-12-01.
 **Server:** PostgreSQL 17 from Debian 13 on the OVH VPS (3.8 GB RAM, 2 vCPUs, 37 GB free, no PostgreSQL yet; Halite ID uses 6.6 MB of memory and Halite CI/CD 8.6 MB today). Listening on a Unix socket only; one database and one role per app, peer authentication (no passwords), so each app's systemd user can only reach its own database.
 
 **Code:** sqlx with the Postgres driver in all three apps; shared helpers in halite-common (pool, migrations, health check, backup). Queries move from SQLite SQL to Postgres SQL (types, `RETURNING`, `ON CONFLICT`, timestamps); the insert-only audit triggers are rewritten in PL/pgSQL. Tests run against a throwaway Postgres cluster started by the test harness (`initdb` in a temp dir), locally and in CI.

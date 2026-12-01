@@ -99,6 +99,7 @@ Dependency outside this repo: Virtual Clubroom needs versioned images in a regis
 
 ## Planned for the Halite app's M2
 - **CICD-A:** a JSON API v1 under `/api/v1` accepting Halite ID's JWT access tokens (D39), with the web pages' roles; servers, projects, jobs, deploy, rollback, abandon; rate limits and idempotency keys.
+- **For CICD-A:** Halite ID's JWT access tokens (ID-A, halite-id PR #16, in review, version 0.4.0) are signed with the same keys as ID tokens, so the API must check `typ` `at+jwt` and its own `aud`, which keeps an ID token from being accepted as an access token.
 - **CICD-B:** device keys; deploy and rollback from the app need a signature from a registered key (D40). The app's side is built (halite-app PR #15, M2-S4). The request format CICD-B checks (`POST /device-keys` within 5 minutes of signing in, `POST /nonce`, the `halite-signed-request-v1` signing input, and the `Halite-Device-Key`, `Halite-Nonce`, `Halite-Signature` and `Idempotency-Key` headers) is in [../app/02-design.md](../app/02-design.md), "Deploy, roll back and abandon".
 
 Details: [../app/04-roadmap-and-stories.md](../app/04-roadmap-and-stories.md), M2.

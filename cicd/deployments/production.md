@@ -5,7 +5,7 @@ The owner's live installation. Specific to this deployment; the general procedur
 | | |
 |---|---|
 | Server | OVH VPS-1 (decision D4), Debian 13, x86-64 |
-| Build | first installed from static binaries built locally from the work that became halite-cicd PR #23 (before the code was on GitHub). CI release builds exist since **v0.2.0** (the first tagged release, which also adds signing in through Halite ID); production runs **v0.2.0** since 2026-11-29 (below) |
+| Build | first installed from static binaries built locally from the work that became halite-cicd PR #23 (before the code was on GitHub). CI release builds exist since **v0.2.0** (the first tagged release, which also adds signing in through Halite ID); production ran **v0.2.0** from 2026-11-29 and runs **v0.3.0** (PostgreSQL) since 2026-12-01 (below) |
 | Dashboard | `https://halite-cicd.ensui.dev`, through a Cloudflare Tunnel: `cloudflared` runs as a service; the route is a "Published application" to `http://127.0.0.1:8080`; Cloudflare created the CNAME to `<id>.cfargotunnel.com` |
 | Cloudflare Access | **not used** (see below) |
 | Agent port | `halite-agents.ensui.dev:7443`; A and AAAA records set to DNS only (Cloudflare's proxy can't carry the mutual-TLS connection); `[agents] listen = "[::]:7443"` (IPv4 and IPv6) |
@@ -56,9 +56,20 @@ Done by the developer with the owner's OK:
 - **Registered at Halite ID:** client `halite-cicd` (confidential, first-party), redirect `https://halite-cicd.ensui.dev/auth/callback`; the client secret written straight from the command's output to `/etc/halite-cicd/halite-id-secret` (0600, `halite-cicd`) without being displayed; groups `cicd-admins` (member `ensui`), `cicd-deployers`, `cicd-viewers` granting the app roles admin, deployer and viewer, all with automatic approval.
 - **Enabled:** `[halite_id]` in `/etc/halite-cicd/config.toml` (issuer `https://halite-id.ensui.dev`, `local_admin = "ensui"`); the previous file kept as `config.toml.before-halite-id`; `check` passed; after the restart the log reports signing in through Halite ID with local admin `ensui`.
 - **Checked from outside** (by the developer, and again by the documentation review): `/healthz` reports v0.2.0 ok; the sign-in page offers "Sign in with Halite ID" with "Local admin sign-in" below; `/auth/start` redirects to Halite ID's `/authorize` with `client_id`, `redirect_uri`, scope `openid profile`, `state`, `nonce` and an S256 challenge; the `halite_sso` cookie is `HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/auth`, 10 minutes.
-- **First sign-in:** the owner's first sign-in through Halite ID links the existing local account `ensui` (D26). Until Halite ID's sign-in redirect fix is deployed, sign in at Halite ID first when using a Chromium-based browser ([../../id/deployments/production.md](../../id/deployments/production.md), known issues).
+- **First sign-in:** the owner's first sign-in through Halite ID links the existing local account `ensui` (D26). The workaround of signing in at Halite ID first in Chromium-based browsers was needed until Halite ID v0.3.0 was deployed on 2026-12-01 ([../../id/deployments/production.md](../../id/deployments/production.md)).
 
 **Not yet:**
-- The owner role (D34, halite-cicd PR #36) is merged but not released or deployed: production still lets any admin change another admin.
+- *Done 2026-12-01:* the owner role (D34) is deployed with v0.3.0.
 - The agent on Virtual Clubroom's server still runs the earlier build; v0.2.0's agent adds the busy-race fix. Upgrading it is a separate change on that server and needs the owner's OK ([../runbook.md](../runbook.md), "Upgrade an agent").
 - Copying backups off the server (backup-restore.md), an operations task for the owner.
+
+## v0.3.0 and PostgreSQL (2026-12-01)
+- **Moved:** both apps upgraded to v0.3.0 from the GitHub releases, on halite-common `v0.4.0`. Halite CI/CD and Halite ID moved between 19:33 and 19:35 UTC.
+- **PostgreSQL 17** on the same server: the Unix socket for the apps, and TCP on loopback only (`127.0.0.1:5432` and `[::1]:5432`, Debian's default `listen_addresses = 'localhost'`); nftables doesn't open 5432. The apps connect over the socket with peer authentication, so there's no database password.
+- **Data:** copied over from SQLite by the installer's one-time move. The old file is kept as `halite.db.pre-postgres`; it can be deleted once everything is confirmed well.
+- **Audit log protected (D48):** it's owned by `halite_cicd_owner` and the app can only add rows.
+- **Backups:** the daily backup now writes a PostgreSQL dump (format 2). Restores run as root ([../backup-restore.md](../backup-restore.md), "From 0.3.0").
+- **Checked from outside** (by the documentation review, 2026-12-01): `/healthz` reports `halite-cicd` 0.3.0, `core_version` 0.4.0, status ok, with the `database` check ok.
+- **Approval:** done by the developer with the owner's OK, given on 2026-12-01 ("yes for tagging, merging, and the move").
+- **Owner (D34):** `ensui` became the owner on upgrade; `user list` shows "ensui: admin (owner)".
+- With v0.3.0 production also has the owner role (D34, PR #36).

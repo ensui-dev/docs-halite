@@ -6,10 +6,10 @@ Status: started 2026-11-28 from what's built (E2, E3); a full threat table and r
 | Asset | Why it matters | Protection |
 |---|---|---|
 | Signing keys | whoever has one can sign in as anyone to every app | ES256 private keys sealed with `secret.key` in the database; rotation with `halite-id keys rotate` |
-| Database (from 0.3.0) | accounts, keys (sealed), tokens, audit | local PostgreSQL, database `halite_id`, peer authentication over the Unix socket as the `halite-id` system user, so there's no database password; the audit log keeps halite-audit's triggers, which refuse UPDATE, DELETE and TRUNCATE (halite-id PR #15, a draft, 0.3.0) |
+| Database (from 0.3.0) | accounts, keys (sealed), tokens, audit | local PostgreSQL, database `halite_id`, peer authentication over the Unix socket as the `halite-id` system user, so there's no database password; the audit log keeps halite-audit's triggers, which refuse UPDATE, DELETE and TRUNCATE (halite-id PR #15, v0.3.0, in production since 2026-12-01) |
 | `secret.key` | opens the signing keys | 0600 in the data directory; back up the whole data directory, encrypted |
 | Client secrets | let an app exchange codes for tokens | shown once, stored as SHA-256, compared in constant time |
-| Codes and tokens | grant access to apps | stored hashed; short-lived (codes 60 s, access and ID tokens 10 min); refresh tokens rotate, and any reuse revokes the whole family |
+| Codes and tokens | grant access to apps | stored hashed; short-lived (codes 60 s, access and ID tokens 10 min); refresh tokens rotate, and any reuse revokes the whole family. From ID-A (halite-id PR #16, in review, version 0.4.0): a first-party app may get a JWT access token for one named API (`at+jwt`, audience the API, 10 minutes); `/revoke` ends a refresh token's whole family, but a JWT already issued stays valid at the API until it expires (at most 10 minutes) |
 | Admin accounts | control over every user | only the owner changes, resets or disables admins (D34); the owner can't be demoted or disabled until ownership is handed over |
 | Accounts | sign-in to every app at once | password plus mandatory authenticator code, recovery codes, lockouts, as in Halite CI/CD; passkeys or security keys as an alternative second factor (E4) |
 | Passkeys | a registered key signs in as that person (with their password) | only public keys stored; user verification required; counter must increase; challenges single-use, per session and purpose, 5 minutes |

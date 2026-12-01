@@ -3,7 +3,7 @@
 Self-hosted deployments for Docker Compose projects on VPSes, with pipelines and runners (CI) to follow. Code: the halite-cicd repository.
 
 - **halite-agent** runs on each application server. It connects *out* to the control plane over mutual TLS, accepts only a fixed set of commands (deploy a version, roll back, status) for the projects in its local config, and deploys with health checks and automatic revert.
-- **halite-cicd** is the control plane: one Rust binary with the web dashboard (axum + Maud + htmx), the agent listener, an internal CA for agent certificates, and a SQLite database.
+- **halite-cicd** is the control plane: one Rust binary with the web dashboard (axum + Maud + htmx), the agent listener, an internal CA for agent certificates, and a PostgreSQL database (SQLite until v0.2.x).
 
 ## Documents
 1. [Requirements](01-requirements.md)
@@ -25,5 +25,5 @@ Self-hosted deployments for Docker Compose projects on VPSes, with pipelines and
 | Tag | Contents |
 |---|---|
 | `v0.2.0` | the first tagged release: everything through epic E5, the security review fixes, CA rotation, and signing in through Halite ID (PR #34); version bump in PR #35 |
-| *next* | merged, not yet tagged: the owner role (#36, D34), sha2 0.11.3 (#37, a dependency update so CI's cargo-deny passes) |
-| *0.3.0, planned* | PostgreSQL (D38, D47): draft PR #38 |
+| `v0.2.1` | the owner role (#36, D34), sha2 0.11.3 (#37, a dependency update so CI's cargo-deny passes); tagged 2026-11-30 |
+| `v0.3.0` | PostgreSQL (D38, D47) and the audit log protected from the app's own role (D48): PR #38, on halite-common `v0.4.0`; tagged 2026-12-01, **in production since 2026-12-01** |
