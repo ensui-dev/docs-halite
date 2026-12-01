@@ -1,6 +1,6 @@
 # Halite documentation
 
-Documentation for the Halite suite: separate, self-hosted Rust apps for CI/CD, Git hosting, project management, documentation and monitoring, with single sign-on. One folder per app; the code lives in each app's own repository.
+Documentation for the Halite suite: separate, self-hosted Rust apps for CI/CD, Git hosting, project management, documentation, monitoring and support. Each app works on its own; single sign-on and the links between apps are optional (D44). One folder per app; the code lives in each app's own repository.
 
 ## Suite
 - [Vision](suite/vision.md): the apps, shared crates, how they integrate, order of work
@@ -14,10 +14,11 @@ Documentation for the Halite suite: separate, self-hosted Rust apps for CI/CD, G
 | [common/](common/) | Shared crates used by every app | halite-common | halite-core, halite-auth, halite-ui, halite-audit (`v0.2.0`), halite-oidc (`v0.3.0`) |
 | [id/](id/) | Halite ID: single sign-on for the Halite apps and Forgejo | halite-id (private) | **in production** since 2026-11-29 (v0.1.0, `halite-id.ensui.dev`), Halite CI/CD signs in through it; next: Forgejo |
 | [app/](app/) | Halite app: mobile authenticator, dashboard and management (Android, iOS) | halite-app (private) | Slint chosen; M1 (encrypted authenticator with biometrics) started |
-| [projects/](projects/) | Halite Projects: tickets, kanban, planning | — | first version decided 2026-12-01 (D35–D38); requirements and the PostgreSQL migration plan being drafted |
+| [projects/](projects/) | Halite Projects: tickets, kanban, planning | — | first version decided 2026-12-01 (D35–D38, D43–D47); requirements and the PostgreSQL migration plan being drafted; built after the move to PostgreSQL (D47) |
 | watch/ | Halite Watch: monitoring, logs, statuses | — | not started (phase 4) |
 | forge/ | Halite Forge: Git hosting, pull requests, registry | — | not started (phase 6) |
 | docs/ | Halite Docs: documentation app | — | not started (phase 7) |
+| desk/ | Halite Desk: help desk for feedback, reports and support | — | added to the suite 2026-12-01 (D43); not started, place in the order to confirm |
 
 Folders for apps that haven't started are created when their planning begins.
 
