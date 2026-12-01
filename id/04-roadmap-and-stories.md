@@ -51,4 +51,7 @@ A security review against a threat table of its own, backups, a runbook.
 
 *Status (2026-11-29):* first review pass done ([security-review-2026-11-29.md](security-review-2026-11-29.md)): four findings fixed, two open; later passes listed there. Backups are built (E5-S6).
 
-*Status (2026-12-01):* the headers and CSP pass is done (finding 9, fixed in halite-id PR #12; finding 10 open for the owner), so no review passes are left; the runbook is written ([runbook.md](runbook.md)), every procedure tried on a scratch instance of the coming v0.2.0. Still to do in production: copying backups off the server.
+*Status (2026-12-01):* the headers and CSP pass is done (finding 9, fixed in halite-id PR #12; finding 10 fixed in halite-id PR #14), so no review passes are left; the runbook is written ([runbook.md](runbook.md)), every procedure tried on a scratch instance of the coming v0.2.0. Still to do in production: copying backups off the server.
+
+## Planned for the Halite app's M2
+Story **ID-A**: the `halite-app` public client with a verified App Link redirect, JWT access tokens per resource (10 minutes), a token revocation endpoint, `/.well-known/assetlinks.json` and a fallback page at the callback path (D39, D41). Details: [../app/04-roadmap-and-stories.md](../app/04-roadmap-and-stories.md), M2.

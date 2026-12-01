@@ -2,6 +2,9 @@
 
 How to put Halite ID on its server: the same OVH VPS as the Halite CI/CD control plane (decision D16), published as `halite-id.ensui.dev` through the same Cloudflare Tunnel. Matches halite-id's `packaging/` from story E5-S6 (halite-id PR #7, released in v0.1.0). Each step that touches production needs the owner.
 
+## 0. PostgreSQL (from 0.3.0)
+From 0.3.0 the database is PostgreSQL on the same server (halite-id PR #15, a draft, 0.3.0); up to 0.2.x it's an SQLite file. Install it first: `apt install postgresql`. With the default `database_url` (`postgres:///halite_id?host=/run/postgresql`), `install-id.sh` creates the login role `halite-id`, which owns the app's tables, and the owner role `halite_id_owner`, which can't log in and owns the database `halite_id`, the `public` schema and the audit log. The app may only read and add audit rows (D48). The installer's steps are the same as Halite CI/CD's ([../cicd/install-control-plane.md](../cicd/install-control-plane.md), "Before you start"). The same page covers protecting a database with a custom `database_url` by hand. The app connects over the Unix socket with peer authentication, so there's no password. Upgrading an SQLite installation works as for Halite CI/CD ([../cicd/install-control-plane.md](../cicd/install-control-plane.md), "Upgrading to 0.3.0"): the installer stops the service, runs `halite-id migrate-from-sqlite` once, and keeps the old file as `halite.db.pre-postgres`. Coming from v0.1.0, the oldest active admin becomes the owner (D34). Email addresses stay unique ignoring case, through a unique index on `lower(email)`.
+
 ## 1. Get a release
 A tag `vX.Y.Z` builds static musl tarballs for x86-64 and arm64 with `SHA256SUMS`. Download the one for the server and check it against `SHA256SUMS`.
 
@@ -56,4 +59,4 @@ Commands for Halite ID run as its service user; the default config path (`/etc/h
    then `sudo systemctl restart halite-cicd`. Details: [../cicd/02-design.md](../cicd/02-design.md), "Signing in through Halite ID".
 
 ## Backups
-The installer enables a daily backup (03:00 plus up to an hour) into `/var/lib/halite-id/backups`, keeping 14: a consistent copy of the database and `secret.key` (which seals the signing keys), with checksums. Copy them off the server, encrypted, as for Halite CI/CD. Restore: stop Halite ID, `sudo -u halite-id halite-id restore <backup>`, start it again; the procedure and its checks are the same as [Halite CI/CD's](../cicd/backup-restore.md).
+The installer enables a daily backup (03:00 plus up to an hour) into `/var/lib/halite-id/backups`, keeping 14: a consistent copy of the database and `secret.key` (which seals the signing keys), with checksums. From 0.3.0 the copy is `database.dump` (`pg_dump`) plus `secret.key`, format 2, and restoring needs PostgreSQL running ([../cicd/backup-restore.md](../cicd/backup-restore.md), "From 0.3.0"). Copy them off the server, encrypted, as for Halite CI/CD. Restore: stop Halite ID, `sudo -u halite-id halite-id restore <backup>`, start it again; the procedure and its checks are the same as [Halite CI/CD's](../cicd/backup-restore.md).
