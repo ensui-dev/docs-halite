@@ -72,9 +72,9 @@ The names match the `halite-mobile-core` repository and avoid halite-common's `h
 - **iOS:** `scripts/build-apple.sh` builds `HaliteCoreFFI.xcframework`, with slices for `ios-arm64`, `ios-arm64_x86_64-simulator` and `macos-arm64_x86_64` (macOS only for `swift test`). `apple/` is the Swift package, with XCTest tests. It was built and tested on the development Mac (Intel, Xcode 26.3): 2 Swift tests pass, with no linker warnings. **iOS 17 in `Package.swift` is a placeholder until the owner picks the minimum iOS version.**
 - **CI:**
   - An Android job: Clippy for Android, the Kotlin tests and the AAR.
-  - A macOS job: the XCFramework and the Swift tests.
+  - A macOS job: the XCFramework and the Swift tests. It runs only on pushes to main and by hand, not on pull requests, because macOS minutes are billed (D59).
   - On a `v*` tag, the release workflow publishes the AAR to GitHub Packages and attaches the zipped XCFramework, its SwiftPM checksum and the Swift bindings to the release (D58).
-- **Licences:** `deny.toml` allows MPL-2.0 for UniFFI's crates only, which are used unmodified.
+- **Licences:** `deny.toml` allows MPL-2.0 for UniFFI's crates only, which are used unmodified (accepted by the owner, D59).
 - **The CI/CD client follows the real CICD-A and CICD-B API** as agreed for M2:
   - versions carry a `v` prefix and no publish date;
   - `Job.message` and `phase()`, `rollback_target()`, and `can_abandon(admin)` for lost jobs;
@@ -82,10 +82,9 @@ The names match the `halite-mobile-core` repository and avoid halite-common's `h
   - paging with `?before=`.
 - **Tests:** 22 in the core, 3 FFI, 30 network, 2 Kotlin and 2 Swift, plus a real QR frame scanned into a vault (Rust).
 - **Still open:**
-  - renaming the repository to `halite-mobile-core` (needs the owner's OK);
   - how the app repositories consume the XCFramework (a `Package.swift` with URL and checksum), settled at N3;
-  - the cost of GitHub's macOS runners (asked of the owner);
   - the minimum iOS version (the owner's choice).
+  - *Decided:* the cost of GitHub's macOS runners (D59). The owner approved renaming the repository to `halite-mobile-core` and creating `halite-authenticator` once the open pull requests merge (D53).
 
 ## The data key outside Rust (a known limit)
 N0 keeps the copies of the data key outside Rust few and short-lived:

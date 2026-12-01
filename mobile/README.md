@@ -10,7 +10,7 @@ A suite of native mobile apps, one for each Halite web app, decided by the owner
 - **Native code owns** the interface, the Keystore and Keychain, biometrics, the camera, the browser and notifications.
 
 ## The apps (D51, D52)
-| Order | App | Repository (planned, not yet created) | What it is |
+| Order | App | Repository (planned; `halite-authenticator` approved 2026-12-01, created once the open pull requests merge) | What it is |
 |---|---|---|---|
 | 1 | **Halite Authenticator** | `halite-authenticator` | A standalone authenticator with no server and its own vault: the old app's M1. Accounts move between apps through the encrypted backup file. |
 | 2 | **Halite ID mobile** | `halite-id-mobile` | Approving sign-ins by push, passkeys, recovery codes, sessions. |
