@@ -14,7 +14,7 @@ so `HI user list` means `sudo -u halite-id halite-id user list --config /etc/hal
 | | |
 |---|---|
 | Unit | `halite-id.service`, user `halite-id`, listening on `127.0.0.1:8081` behind the reverse proxy; the unit runs `halite-id check` before every start |
-| Data | `/var/lib/halite-id`: `halite.db` and `secret.key`. **`secret.key` seals the signing keys and the client secrets: the database is useless without it, and anyone holding both can impersonate Halite ID.** |
+| Data | `/var/lib/halite-id`: `halite.db` and `secret.key`. From 0.3.0 the database is PostgreSQL (`halite_id`, role `halite-id`, peer authentication over `/run/postgresql`) and the directory keeps `secret.key`. **`secret.key` seals the signing keys and the client secrets: the database is useless without it, and anyone holding both can impersonate Halite ID.** |
 | Logs | `journalctl -u halite-id` |
 | Health | `curl -s http://127.0.0.1:8081/healthz` shows `"status":"ok"` |
 | Backups | `halite-id-backup.timer`, daily at 03:00 |
@@ -25,8 +25,9 @@ Read the server's own copy of a script before running any of its subcommands the
 ## Upgrade
 1. Download the release tarball and `SHA256SUMS`, and check the tarball against it.
 2. Take a backup: `HI backup`.
-3. From the unpacked folder: `sudo sh install-id.sh`. It keeps the configuration, replaces the binary and the units, and restarts the service.
-4. Check health, then sign in to Halite CI/CD through Halite ID.
+3. **To 0.3.0 only:** install PostgreSQL first (`apt install postgresql`). The installer then moves the data across once ([install.md](install.md), section 0).
+4. From the unpacked folder: `sudo sh install-id.sh`. It keeps the configuration, replaces the binary and the units, and restarts the service.
+5. Check health, then sign in to Halite CI/CD through Halite ID.
 
 ## Check the configuration
 `HI check`.
@@ -64,6 +65,8 @@ Read the server's own copy of a script before running any of its subcommands the
 `HI audit --limit 50`.
 
 ## Backups
+**From 0.3.0** (halite-id 0.3.0, built but not yet in a pull request) a backup holds `database.dump` (`pg_dump`, custom format), `secret.key` and a `MANIFEST` (format `halite-id-backup 2`). Restore needs PostgreSQL running and Halite ID stopped. It checks the backup (checksums, and `pg_restore --list`), dumps the current database into `pre-restore-<time>/` together with the replaced `secret.key`, then replaces the `public` schema in a single transaction. SQLite backups from before the move are refused. Details: [../cicd/backup-restore.md](../cicd/backup-restore.md), "From 0.3.0". Up to 0.2.x:
+
 The timer runs `halite-id backup --keep 14` daily at 03:00 into `/var/lib/halite-id/backups/<UTC time>/`: `halite.db`, `secret.key` and a `MANIFEST` with a SHA-256 of each file. A backup is safe to take while Halite ID runs (`HI backup` by hand).
 
 **Copy backups off the server, encrypted**: they contain `secret.key`. *Not done yet in production.*

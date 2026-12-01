@@ -23,4 +23,5 @@ Single sign-on for the Halite suite. **In production since 2026-11-29** (v0.1.0 
 | Tag | Contents |
 |---|---|
 | `v0.1.0` | the first release, in production since 2026-11-29: accounts, OpenID Connect provider, passkeys, app access, `amr`, production packaging (PRs #1–#4, #6, #7), the security review fixes (#8) and passkey re-authentication (#9). The installer fix (#10) came after the tag |
-| *next* | merged, not yet tagged: the installer fix (#10), the owner role (#11, D34), redirects after form posts (#12), sha2 0.11.3 (#13, a dependency update so CI's cargo-deny passes) |
+| *next* | merged, not yet tagged: the installer fix (#10), the owner role (#11, D34), redirects after form posts (#12), sha2 0.11.3 (#13, a dependency update so CI's cargo-deny passes), a reset clears every second factor and revokes app tokens (#14) |
+| *0.3.0, planned* | PostgreSQL (D38, D47): built, not yet in a pull request |

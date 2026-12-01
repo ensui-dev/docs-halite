@@ -17,6 +17,7 @@ so `HC agent list` means `sudo -u halite-cicd halite-cicd agent list --config /e
 - [ ] Read the copy **on that server** first (`less <path>`), not the one in the repository: it may be an older version that behaves differently. (On 2026-11-28 an old `deploy.sh` treated `status --json` as a git ref and fast-forwarded a production checkout; [deployments/production.md](deployments/production.md).)
 
 ## Upgrade the control plane
+- [ ] **To 0.3.0 only** (the move to PostgreSQL, in the draft halite-cicd PR #38): install PostgreSQL first, then follow [install-control-plane.md](install-control-plane.md), "Upgrading to 0.3.0".
 - [ ] Download the new `halite-cicd-vX.Y.Z-linux-<arch>.tar.gz` and check it against `SHA256SUMS`.
 - [ ] Unpack it on the control plane's server and run `sudo sh install-cicd.sh` from the unpacked folder. It keeps `/etc/halite-cicd/config.toml`, replaces the binary and the systemd units, and restarts the service.
 - [ ] Check health: `curl -s http://127.0.0.1:8080/healthz` shows `"status":"ok"`.
@@ -55,7 +56,7 @@ The firewall entry has to come first, or the agent can't connect.
 - [ ] Keep the link private: it sets the account's password. Open it and set up the account again.
 
 ## Restore the control plane
-- [ ] Follow [backup-restore.md](backup-restore.md): stop, restore, start.
+- [ ] Follow [backup-restore.md](backup-restore.md): stop, restore, start. From 0.3.0, PostgreSQL must be running during the restore.
 
 ## Rotate the agents' certificate authority
 `halite-cicd ca rotate` (story E5-S5). Users, projects, history and the audit log are kept; every agent enrols again. To see the current CA: `HC ca show` (fingerprint and expiry; the CA lasts 10 years).

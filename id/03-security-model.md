@@ -6,6 +6,7 @@ Status: started 2026-11-28 from what's built (E2, E3); a full threat table and r
 | Asset | Why it matters | Protection |
 |---|---|---|
 | Signing keys | whoever has one can sign in as anyone to every app | ES256 private keys sealed with `secret.key` in the database; rotation with `halite-id keys rotate` |
+| Database (from 0.3.0) | accounts, keys (sealed), tokens, audit | local PostgreSQL, database `halite_id`, peer authentication over the Unix socket as the `halite-id` system user, so there's no database password; the audit log keeps halite-audit's triggers, which refuse UPDATE, DELETE and TRUNCATE (halite-id 0.3.0, built but not yet in a pull request) |
 | `secret.key` | opens the signing keys | 0600 in the data directory; back up the whole data directory, encrypted |
 | Client secrets | let an app exchange codes for tokens | shown once, stored as SHA-256, compared in constant time |
 | Codes and tokens | grant access to apps | stored hashed; short-lived (codes 60 s, access and ID tokens 10 min); refresh tokens rotate, and any reuse revokes the whole family |
@@ -13,8 +14,11 @@ Status: started 2026-11-28 from what's built (E2, E3); a full threat table and r
 | Accounts | sign-in to every app at once | password plus mandatory authenticator code, recovery codes, lockouts, as in Halite CI/CD; passkeys or security keys as an alternative second factor (E4) |
 | Passkeys | a registered key signs in as that person (with their password) | only public keys stored; user verification required; counter must increase; challenges single-use, per session and purpose, 5 minutes |
 
+## The audit log on PostgreSQL (from 0.3.0)
+**Gap: the app's role owns its tables.** The installer creates the database `OWNER` the app's role, so the role that serves requests also owns `audit_log`. As the owner, a compromised process can run `ALTER TABLE audit_log DISABLE TRIGGER` or `DROP TRIGGER` and then change or remove entries. That's no worse than SQLite, where it could rewrite the file, but PostgreSQL allows a stronger split: a separate owner role runs the migrations, and the app's role gets only `INSERT` and `SELECT` on `audit_log`. Suggested in [../suite/postgresql.md](../suite/postgresql.md); not adopted in the PRs. Restore would then also need the owner role, because it drops and recreates the `public` schema.
+
 ## Host hardening (E5-S6)
-The systemd unit uses Halite CI/CD's strict sandbox (strict file-system protection, no home folders, no new privileges, restricted system calls, empty capabilities, memory limit) and adds `IPAddressAllow=localhost` / `IPAddressDeny=any`: Halite ID only answers the tunnel on localhost and never connects out, so it can't be used to reach anything else even if compromised. (Remove those two lines if it ever listens publicly.) Backups contain `secret.key`, which seals the signing keys: protect copies like the server itself.
+The systemd unit uses Halite CI/CD's strict sandbox (strict file-system protection, no home folders, no new privileges, restricted system calls, empty capabilities, memory limit) and adds `IPAddressAllow=localhost` / `IPAddressDeny=any`: Halite ID only answers the tunnel on localhost and never connects out, so it can't be used to reach anything else even if compromised. (Remove those two lines if it ever listens publicly.) Backups contain `secret.key`, which seals the signing keys: protect copies like the server itself. From 0.3.0 the unit still has `IPAddressDeny=any`. The Unix socket to PostgreSQL isn't IP traffic, and the unit keeps `AF_UNIX` in `RestrictAddressFamilies`, so the sandbox stays the same.
 
 ## Protections in the OpenID Connect flow (E3)
 - Exact redirect-URI matching, and no redirects for unknown clients or mismatched URIs (no open redirects).
