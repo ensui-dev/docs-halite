@@ -4,7 +4,25 @@
 
 A standalone authenticator for Android (iOS later): no server, no network, its own encrypted vault (D51, D52). It's the first native mobile app, N1, matching the Slint app's M1 ([../../app/](../../app/)), on the shared Rust core ([../01-core-plan.md](../01-core-plan.md)).
 
-**Status (2026-12-01): started.** The first commits are in a local repository, `~/halite/halite-vault`. The GitHub repository `ensui-dev/halite-vault` (D62) is created after halite-app PRs #16, #13 and #15 merge (D53), so there's no pull request yet. 4 unit tests. It installs and runs on the M500 (Android 14) and shows the setup screen with the core loaded. **Not yet tested on the device** through setup, unlock and the rest, because that needs the owner at the phone for the PIN prompts.
+**Status (2026-12-01): first device test passed.** The code is in a local repository, `~/halite/halite-vault`. The GitHub repository `ensui-dev/halite-vault` (D62) is created after halite-app PRs #16, #13 and #15 merge (D53), so there's no pull request yet. 4 unit tests.
+
+**First device test (2026-12-01)**, on the HiBy M500 (Android 14, with a PIN lock). Results as reported by the app's developer:
+- **Passed:**
+  - setup behind the system prompt;
+  - adding an account by link, its code matching an independent RFC 6238 calculation;
+  - the required first backup through the system file picker (104 bytes);
+  - lock and unlock;
+  - the 1-minute auto-lock (65 seconds in the background, then the prompt on return);
+  - the QR scanner, reading a code shown on another screen through CameraX with the frames decoded in Rust; that account's code was checked too, and the stale-backup banner appeared;
+  - editing;
+  - restoring from the backup: a wrong passphrase gave "Wrong passphrase, or the backup file is damaged.", then the right one restored behind a new prompt.
+- **One fix from the test:** a new restore attempt now clears the previous error (local commit "a new restore attempt clears the previous error").
+- **Testing note:** during long scripted runs, the phone's charging screen took over input. `svc power stayon usb` was set over adb for the test, with the owner's OK, and reverted afterwards.
+- **Not yet tested:**
+  - a TalkBack pass;
+  - sharing a backup through the share sheet;
+  - starting over;
+  - a new biometric enrolment invalidating the key (the "key lost" screen). The M500 has no fingerprint sensor ([../../app/03-security-model.md](../../app/03-security-model.md)), so this needs another phone. Removing the screen lock should also lead there: Android documents that keys requiring user authentication are irreversibly invalidated when the secure lock screen is disabled (`KeyGenParameterSpec.Builder.setUserAuthenticationRequired`). The app then gets `KeyPermanentlyInvalidatedException` or finds no key, and both show the "can't be opened" screen. *Documented by Android, not yet tested on the device:* testing it would also invalidate other apps' protected keys on that phone, so it's the owner's call.
 
 ## Build
 - A native Jetpack Compose app, package `dev.ensui.halite.vault`, minSdk 30 (D32), targetSdk 36.
