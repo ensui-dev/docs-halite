@@ -2,7 +2,7 @@
 
 The one design system for the Halite web frontends and mobile apps, made before the engineering plan (D57). The full record lives in the design workspace, `~/halite/halite-design` (a local repository with no remote yet), in `DECISIONS.md`. This page lists the decisions the owner has approved. They're numbered DS1, DS2, … here, which are D1, D2, … in that file, so they don't clash with the suite's D numbers.
 
-**Status:** the first step was approved on 2026-12-01 (DS1–DS8), then DS9–DS13 the same day. They're on the workspace's web branch and not yet merged into its main branch; the owner merges it.
+**Status:** the first step was approved on 2026-12-01 (DS1–DS8), then DS9–DS15 the same day. They're on the workspace's web branch and not yet merged into its main branch; the owner merges it.
 
 | # | Decision |
 |---|---|
@@ -19,5 +19,7 @@ The one design system for the Halite web frontends and mobile apps, made before 
 | DS11 | **Voice, tone and glossary** (`foundations/voice.md`): sentence case everywhere, iOS included; verbs on buttons; one name through a flow; errors with a next step and no raw system text; identifiers unchanged (monospace where they can be copied); one verb per kind of removal; one glossary for web and mobile. |
 | DS12 | **One app-icon family** for every Halite app, phone and web: a shared Halite shape with each app's mark and accent (follows DS1 and DS7). |
 | DS13 | **Halite Authenticator is renamed Halite Vault** (the suite's standalone code app, D51; see D62). The glossary is updated, and the lowercase word "vault" isn't used for anything else. |
+| DS14 | **Colour** (`foundations/colour.md`): calm neutrals with a faint cool tint; one shared action ink for primary actions in every app; per-app accents (Halite ID deep blue, Halite CI/CD teal, Halite Projects olive-lime, Halite Desk rose, Halite Dash orchid), checked for distance, including for colour-vision deficiency; fixed status colours, always with an icon and a word; danger colour only for destroying or cutting off; links underlined; 43 colour roles in light, dark and two high-contrast modes; elevation by surface steps; a focus ring in the app's accent with a 2 px gap; information messages without a hue. |
+| DS15 | **Type** (`foundations/type.md`): Atkinson Hyperlegible Next and Atkinson Hyperlegible Mono on the web (OFL, self-hosted, two files, 51 KB); the platforms' system fonts on phones; shared type roles with the same hierarchy on every platform; tabular digits for identifiers and times; running text at most 72 characters wide. |
 
 All approved by the owner on 2026-12-01.
