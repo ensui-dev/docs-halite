@@ -14,7 +14,7 @@ so `HI user list` means `sudo -u halite-id halite-id user list --config /etc/hal
 | | |
 |---|---|
 | Unit | `halite-id.service`, user `halite-id`, listening on `127.0.0.1:8081` behind the reverse proxy; the unit runs `halite-id check` before every start |
-| Data | `/var/lib/halite-id`: `halite.db` and `secret.key`. **`secret.key` seals the signing keys and the client secrets: the database is useless without it, and anyone holding both can impersonate Halite ID.** |
+| Data | `/var/lib/halite-id`: `halite.db` and `secret.key`. From 0.3.0 the database is PostgreSQL (`halite_id`, role `halite-id`, peer authentication over `/run/postgresql`) and the directory keeps `secret.key`. **`secret.key` seals the signing keys and the client secrets: the database is useless without it, and anyone holding both can impersonate Halite ID.** |
 | Logs | `journalctl -u halite-id` |
 | Health | `curl -s http://127.0.0.1:8081/healthz` shows `"status":"ok"` |
 | Backups | `halite-id-backup.timer`, daily at 03:00 |
@@ -25,8 +25,9 @@ Read the server's own copy of a script before running any of its subcommands the
 ## Upgrade
 1. Download the release tarball and `SHA256SUMS`, and check the tarball against it.
 2. Take a backup: `HI backup`.
-3. From the unpacked folder: `sudo sh install-id.sh`. It keeps the configuration, replaces the binary and the units, and restarts the service.
-4. Check health, then sign in to Halite CI/CD through Halite ID.
+3. **To 0.3.0 only:** install PostgreSQL first (`apt install postgresql`). The installer then moves the data across once ([install.md](install.md), section 0).
+4. From the unpacked folder: `sudo sh install-id.sh`. It keeps the configuration, replaces the binary and the units, and restarts the service.
+5. Check health, then sign in to Halite CI/CD through Halite ID.
 
 ## Check the configuration
 `HI check`.
@@ -35,9 +36,9 @@ Read the server's own copy of a script before running any of its subcommands the
 `HI user add <login> --email EMAIL --name "NAME" [--admin]` prints a one-time setup link (password and two-factor), valid for **1 hour**. Send it over a private channel. The first admin ever created becomes the owner.
 
 ## Lost password, two-factor or device
-`HI user reset <login>` clears the password and two-factor, ends all their sessions, re-enables the account if it was disabled, and prints a new setup link.
+`HI user reset <login>` clears the password, two-factor, passkeys and recovery codes, ends all their sessions, revokes the tokens apps hold for them, re-enables the account if it was disabled, and prints a new setup link. They set up from scratch, so a lost device holds nothing that still works.
 
-**Passkeys stay registered.** If a device holding a passkey was lost, ask the person to remove that passkey on their account page as soon as they've set up again. Only they can remove it; there is no command for it. A passkey is a second factor after the password, so it doesn't sign anyone in on its own.
+*Until the release with this change (planned v0.2.0) is deployed:* a reset keeps passkeys and recovery codes and doesn't revoke app tokens; ask the person to remove a lost device's passkey on their account page once they've set up again, and make new recovery codes.
 
 ## Someone leaves
 `HI user disable <login>` (also ends their sessions); take them out of groups with `HI group leave <group> <login>`.
@@ -64,6 +65,8 @@ Read the server's own copy of a script before running any of its subcommands the
 `HI audit --limit 50`.
 
 ## Backups
+**From 0.3.0** (halite-id PR #15, a draft, 0.3.0) a backup holds `database.dump` (`pg_dump`, custom format), `secret.key` and a `MANIFEST` (format `halite-id-backup 2`). Restore needs PostgreSQL running and Halite ID stopped, and runs **as root**: `sudo halite-id restore <dir>` (D48; as the service user it refuses). It checks the backup, sets the current state aside in `pre-restore-<time>/` (with a `MANIFEST`, so going back is the same command), and builds `halite_id_restoring`, loading the dump as the app. Then it rebuilds the audit log's protection as the superuser and swaps the databases by renaming. The previous database is kept as `halite_id_pre_restore_<time>`; drop it once all is well with `sudo -u postgres dropdb halite_id_pre_restore_<time>` (the command prints the exact name). Restore only backups you trust: the data is whatever the backup holds. SQLite backups from before the move are refused. Details: [../cicd/backup-restore.md](../cicd/backup-restore.md), "From 0.3.0". Up to 0.2.x:
+
 The timer runs `halite-id backup --keep 14` daily at 03:00 into `/var/lib/halite-id/backups/<UTC time>/`: `halite.db`, `secret.key` and a `MANIFEST` with a SHA-256 of each file. A backup is safe to take while Halite ID runs (`HI backup` by hand).
 
 **Copy backups off the server, encrypted**: they contain `secret.key`. *Not done yet in production.*

@@ -23,7 +23,8 @@ Built in halite-app PR #1.
 ## Android packaging
 - A Gradle project (Android Gradle Plugin 9.5.2, Gradle 9.9.2, Java only); `NativeActivity` loads `libhalite_app.so`; minimum API 30 (Android 11; D32, amended from 28; `build.sh` builds with `--platform 30`), target 36, arm64.
 - **No Android backup:** `allowBackup="false"`, and data-extraction rules exclude every domain from both cloud backup and device-to-device transfer, so the vault never leaves the device that way; the encrypted export (M1-S7) is the only backup.
-- `android/build.sh`: cargo-ndk builds the library, then Gradle builds the APK; release APKs are signed with a test key for now. `ANDROID_JAR=android-36` is needed because Slint's build script can't parse newer platform names (e.g. `android-37.0`).
+- `android/build.sh`: cargo-ndk builds the library, then Gradle builds the APK; release signing: see below. `ANDROID_JAR=android-36` is needed because Slint's build script can't parse newer platform names (e.g. `android-37.0`).
+- **Release signing** (M1-S8, halite-app PR #9): `android/build.sh release` signs with the owner's key when `HALITE_RELEASE_KEYSTORE`, `HALITE_RELEASE_KEY_ALIAS` and `HALITE_RELEASE_KS_PASS` are set (a PKCS12 keystore, so one password covers the store and the key). `apksigner` reads the password from the environment, so it never appears on a command line or in output; the APK is named `halite-<version>.apk`. Without them the throwaway test keystore is used (`halite-TEST-signed.apk`); with no keystore at all, as in CI, the APK stays unsigned. Every signed APK must pass `apksigner verify --min-sdk-version 30`, or the build fails. Tried with a throwaway key: v3 signature, verified, no password in the log. **The owner hasn't made the real release key yet.**
 - The APK is 16 MB because the Android Gradle Plugin stores the native library uncompressed (Google's default, which gives a smaller installed size).
 - Possible simplification for M1-S2: Slint's Android backend compiles its own Java helper in its build script and loads it at runtime without Gradle; the BiometricPrompt callback class could ship the same way, and Gradle could go.
 
@@ -57,7 +58,7 @@ Built in halite-app PR #4. **Not yet tested on the device** (it needs a screen l
 - **Screens:** Setup, Locked, and "Key lost" (offering "Restore a backup", which comes in S7, and "Start over" behind a confirmation); a Lock button.
 - **Prompts** open by themselves on a cold start and when returning to a locked app. Their answers come back through a mailbox and a `prompt-done` Slint callback, so interface state never crosses threads.
 - **Auto-lock** 60 seconds after leaving the app (D31), from Android's pause and resume events (`slint::android::init_with_event_listener`); it locks even while the app stays in the background, so the codes leave memory.
-- **Where the vault lives:** `internal_data_path()/vault` on Android; on the desktop `$HALITE_APP_DATA` or `~/.local/share/halite-app-dev`, where the stand-in keeps its unprotected key in a development file and prints a warning.
+- **Where the vault lives:** `internal_data_path()/vault` on Android; on the desktop `$HALITE_APP_DATA`, else `$XDG_DATA_HOME/halite-app-desktop`, else `~/.local/share/halite-app-desktop` (renamed from `~/.local/share/halite-app-dev` in M2-S3; an older development folder isn't moved), where the stand-in keeps its unprotected key in a development file and prints a warning.
 - 12 tests pass; clippy clean on desktop and Android; cargo-deny clean.
 
 ## Accounts (M1-S5)
@@ -91,15 +92,85 @@ GitHub Actions workflow (`.github/workflows/ci.yml`, halite-app PR #7; green sin
 
 The private `halite-common` dependency is fetched with the `HALITE_COMMON_TOKEN` repository secret, a fine-grained read-only token for that repository only. Pull requests #1–#6 predate the workflow, so CI runs from #7 on.
 
-## Hardening (M1-S8, in progress)
-- The "200 demo accounts" switch in Settings exists only in debug and measurement builds (`DEV_TOOLS` = debug assertions or `START_WITH_DEMO`); release builds never show it (built; not yet in a pull request).
-- **Interface tests** on Slint's headless testing backend (`crates/halite-app/src/ui_tests.rs`, 5 tests; built, not yet in a pull request). They drive the real window as a screen reader would: find a control by its accessible label, press it, fill in fields. Covered: first start with the required first backup (no Cancel; mismatched passphrases refused); lock and unlock (nothing about the accounts visible behind the lock; the vault reopened from disk after a restart); a lost key restored from the backup (wrong passphrase first, then the right one); search, editing and the stale-backup banner; and every button on the setup, codes and settings screens having a label. Supporting changes: Slint debug information in debug builds only (the testing interface needs it); the testing backend as a development dependency from the same pinned Slint revision; Argon2 and BLAKE2 optimised in development builds so real backups in tests are fast.
+## Hardening (M1-S8, halite-app PR #9; TalkBack pass still to come)
+- The "200 demo accounts" switch in Settings exists only in debug and measurement builds (`DEV_TOOLS` = debug assertions or `START_WITH_DEMO`); release builds never show it.
+- **Interface tests** on Slint's headless testing backend (`crates/halite-app/src/ui_tests.rs`, 5 tests). They drive the real window as a screen reader would: find a control by its accessible label, press it, fill in fields. Covered: first start with the required first backup (no Cancel; mismatched passphrases refused); lock and unlock (nothing about the accounts visible behind the lock; the vault reopened from disk after a restart); a lost key restored from the backup (wrong passphrase first, then the right one); search, editing and the stale-backup banner; and every button on the setup, codes and settings screens having a label. Supporting changes: Slint debug information in debug builds only (the testing interface needs it); the testing backend as a development dependency from the same pinned Slint revision; Argon2 and BLAKE2 optimised in development builds so real backups in tests are fast.
 - **Bug found by these tests and fixed:** the stale-backup banner never appeared (nothing set it); it now follows the session's backup state.
 - Not covered by these tests (left to the device test): auto-lock (real time and Android's pause and resume), copying to the clipboard, and Share.
 - Still to come: the TalkBack pass on the device.
 
+## QR scanning (M1-S6, halite-app PR #10; code complete, not yet tested on a device with a camera)
+- **Decoder** (halite-app PR #10, with the scanner below): `halite_app_core::qr::find_otpauth` takes a camera frame's luminance (Y) plane, with width, height and row stride, and returns the first `otpauth://` link, in memory that's wiped after use; the link is then checked like a pasted one. Other codes (web links, Wi-Fi) are ignored, so the scanner keeps looking. Frames whose size doesn't match the buffer, or with a side over 4096 px, are refused before any pixel is read. Uses rqrr 0.11 (pure Rust); the `qrcode` crate only in tests. 5 tests and a `qr_frame` fuzz target (about 400,000 runs in 60 s, nothing found; CI runs every fuzz target).
+- **Scanner screen:** `ScanActivity` (Java, not exported) uses Camera2 directly, without AndroidX: a preview plus a YUV image reader near 1280×720 that keeps only the newest frame. Each frame's Y plane goes to Rust (`Bridge.nativeFrame`), which runs the decoder. When a link is found, Rust hands it straight to the waiting request and tells Java to close the screen, so **the setup link never passes back through Java**. Back or Cancel ends the scan as cancelled; if the camera permission is refused, the message offers allowing it in Settings or pasting the link instead.
+- **Protection:** the scanner window is `FLAG_SECURE`; the Java frame buffer is wiped on pause, and Rust's copy of each frame is held in memory that's wiped after decoding; a scanner recreated after the process died closes at once.
+- **Permission:** `CAMERA` is asked for only when the scanner opens; the camera is declared optional (`required="false"`), so devices without one can still install the app.
+- **App:** `Platform::has_camera()` and `scan_qr(done)` (the desktop stand-in has no camera); the "Scan a QR code" button appears only when there is a camera. Pasted and scanned links share one add path, the scanned link held in wiped memory. An interface-test check confirms the camera-less desktop shows no scan button.
+
+## Sign-in through Halite ID (M2-S1, halite-app PR #11; not yet tested on a device or against the real Halite ID)
+- **`halite-app-net`**, a new crate:
+  - `http`: requests go through a `Transport` trait. The real one uses ureq 3.5 with rustls and the bundled Mozilla root certificates (webpki-roots). It allows only `https://` URLs, follows no redirects, times out after 20 s and limits bodies to 1 MiB. Debug output hides queries and bodies.
+  - `jose`: checks JWTs against Halite ID's published keys (JWKS). It accepts only ES256, so a token can't choose its algorithm or use `none`.
+  - `oidc`: the app is a public client (RFC 8252, no secret).
+    - Discovery must name exactly the configured issuer, and every endpoint must be https.
+    - The sign-in URL carries PKCE (S256), `state`, `nonce`, the scope `openid profile` and `resource=https://halite-cicd.ensui.dev` (RFC 8707, D39).
+    - The callback checks `state` first (an answer to another request is never acted on), then a 10-minute limit, `iss` when present, and the code.
+    - The ID token is checked for `iss`, `aud` and `azp`, `exp` and `iat` (with 5 minutes of clock skew), `nonce`, and a non-empty `sub`.
+    - Refresh rotates tokens; `invalid_grant` on a refresh means "signed out".
+    - Sign-out revokes the tokens through RFC 7009 when Halite ID publishes a revocation endpoint.
+  - `fake`: an in-memory Halite ID for the tests and the desktop build, following the request and response shapes agreed for M2 (D39–D42). The plan's loopback stand-in for the desktop was replaced by this.
+  - 18 tests.
+- **App:** Settings has a "Halite ID" row with Sign in, Cancel sign-in and Sign out. It shows "Signed in as <name>", or the reason a sign-in failed. Discovery and the code exchange run on worker threads, off the UI.
+- **Storage:** the sign-in is kept in `signin.hal`, sealed with ChaCha20-Poly1305 under the vault's data key, so it can only be read while the vault is unlocked. The file has its own magic, `HALS`, so a sign-in file and a vault file can't be swapped. It's never included in a backup, so a restored vault starts signed out. When the data key changes (a restore or starting over), the file is deleted, and a file that won't open is deleted too. Tokens in memory are wiped when dropped. A sign-in can't finish into a locked vault: locking cancels it, and an answer that arrives afterwards is revoked.
+- **Android:** `Bridge.signIn` opens the browser. `SignInActivity` has an auto-verified App Link filter for `https://halite-id.ensui.dev/app/callback` (D41). It hands the URL to Rust and brings the app back; a link that arrives with no sign-in waiting is ignored. **Hardened in M2-S2** (halite-app PR #12), after a review of PR #11: `SignInActivity` hands a link to Rust only when its `state` matches the waiting sign-in's (`Platform::sign_in` now takes the expected state). Before, another app could fire a forged link that used up the waiting sign-in. It couldn't sign anyone in, because Rust checks `state` and PKCE, but the real attempt was lost. Now a mismatched link is ignored and the sign-in keeps waiting. The manifest adds `INTERNET` and sets `usesCleartextTraffic="false"`.
+- **Interface tests** (Slint's testing backend), 3 new ones:
+  - a sign-in stays encrypted across a restart, and signing out revokes at Halite ID;
+  - a declined sign-in shows its message;
+  - a restored vault starts signed out.
+- **Checks:** Clippy is clean for the desktop and Android, and the release APK builds.
+
+## The Suite page (M2-S2, halite-app PR #12; not yet tested on a device or against the real Halite CI/CD)
+- **API client** (`halite-app-net::api`), for Halite CI/CD's `/api/v1` as agreed for M2 (story CICD-A):
+  - `GET /servers`, `/projects` and `/jobs`, with a Bearer access token.
+  - Each URL's last `ETag` is sent as `If-None-Match`, so polling an unchanged list gets a `304` with no body.
+  - Errors are RFC 9457 problem documents with a `code` the app acts on. `invalid_token`, or a 401 whose `WWW-Authenticate` says `invalid_token`, means "renew".
+  - Ids may be numbers or text.
+- **Renewing the access token:**
+  - It's renewed before use when it has less than 60 s left, and renewed once more if Halite CI/CD refuses it.
+  - The rotated refresh token is saved, sealed again under the vault's key.
+  - The app signs out and deletes `signin.hal` when renewal gets `invalid_grant`, or when Halite CI/CD refuses a token that was just renewed.
+- **Interface:**
+  - A bottom tab bar switches between **Codes** and **Suite**.
+  - The Suite page has three sections:
+    - Servers, e.g. "Online, agent 1.1.0" or "Offline, last seen 10 min ago";
+    - Projects, e.g. "Version 1.4.2 on hetzner-vc, last deploy succeeded 1 h ago" or "Not deployed on ovh-1";
+    - Latest jobs, e.g. "vclubroom: Rollback to 1.4.1", "Failed, by owner, yesterday".
+  - Each line has a coloured dot (green good, amber in progress, red bad) and is a single screen-reader label, so the colour is never the only signal.
+- **Refreshing:** the page reads every 5 seconds, only while it's on screen and the app is in front (D42; it pauses when Android pauses the app). A Refresh button reads at once. A failed read keeps the last lists and says why: "Couldn't update: … Showing the last update." Signed out, the page offers "Open Settings". Locking or signing out clears the lists.
+- **Fake:** `FakeSuite` is now Halite ID plus Halite CI/CD's API. It checks the token's signature, audience, expiry and `iat`, and serves ETags.
+- **Tests:**
+  - 4 API tests;
+  - a formatting test (`board.rs`);
+  - 2 interface tests: the page with Refresh, plus locking clearing it; and an expired token being renewed, plus a revoked sign-in signing out.
+
+## Project and job pages (M2-S3, halite-app PR #13; not yet tested on a device or against the real Halite CI/CD)
+- **API client:** three more reads, with names and ids percent-encoded in the path:
+  - `GET /projects/{name}`: the project with its versions (`version`, `published_at`, `major_from_current`) and its history (jobs);
+  - `GET /jobs/{id}`: one job;
+  - `GET /jobs/{id}/log?after=<bytes>`: the log from a byte offset, as `{offset, text, done}`.
+- **Reading what's on screen:** `suite.rs` reads whatever the visible page needs: the dashboard, a project, or a job with its log offset. Each answer records which page it was for. An answer for a page that's no longer shown is dropped, and the current page is read at once. (The interface test found a bug here, the job page staying on "Loading…" after a stale answer, which is fixed.)
+- **Interface:** the project and job lines on the Suite page are buttons.
+  - **Project page:** a status line ("Version 1.4.2 on hetzner-vc, last deploy …"), then **Versions** ("2.0.0 / Published 10 min ago, a major update", "1.4.2 / …, running now"), then **History** (buttons for jobs).
+  - **Job page:** a title ("halite-id: Deploy 0.3.0"), a status ("Running, started by owner just now" or "Succeeded, started …, ended …"), and the log in a monospace font, labelled "Log" for screen readers.
+  - **Following the log:** while the page is on screen, the log is read from the last offset every 5 seconds until the server says the job is done (D42). The view stays at the end, and at most 64 KiB is kept: the end of the log, cut at a line break.
+  - **Back** returns to the page the job was opened from, the project or the Suite page.
+  - Locking or signing out clears these pages too.
+- **Tests:**
+  - 1 API test (project, job, and the log read in pieces);
+  - 1 formatting test (versions);
+  - 1 interface test: open a project, open its running job, follow the log to the end, and check that locking clears it.
+
 ## Licences (cargo-deny)
-Slint's 12 crates are allowed only under `LicenseRef-Slint-Royalty-free-2.0`, never under GPL-3.0 (the royalty-free licence requires showing Slint's `AboutSlint` badge). BSL-1.0 is allowed (`clipboard-win` and `error-code`, through `arboard` on desktop); `fidderr/slint` is an allowed git source.
+Slint's 12 crates are allowed only under `LicenseRef-Slint-Royalty-free-2.0`, never under GPL-3.0 (the royalty-free licence requires showing Slint's `AboutSlint` badge). BSL-1.0 is allowed (`clipboard-win` and `error-code`, through `arboard` on desktop); `fidderr/slint` is an allowed git source. CDLA-Permissive-2.0 is allowed only for `webpki-roots` (Mozilla's root certificate list, a data licence; M2-S1).
 
 ## Measured on the test device (M1-S1)
 First frame about 173 ms; content on screen 368 ms (the prototype: 194 / 348 ms). Tests pass; clippy is clean on desktop and Android; cargo-deny is clean.

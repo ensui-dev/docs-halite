@@ -3,6 +3,14 @@
 How to set up `halite-cicd` on its own server (decision D4: a small VPS). Matches halite-cicd's README and `packaging/` (merged in halite-cicd PR #15). The full operations runbook comes in story E5-S3.
 
 ## Before you start
+- **From 0.3.0: PostgreSQL on the same server** (Debian: `apt install postgresql`). Built in halite-cicd PR #38 (draft, not merged); up to 0.2.x the database is an SQLite file and this isn't needed. With the default `database_url` (`postgres:///halite_cicd?host=/run/postgresql`), the installer sets up two PostgreSQL roles (D48). `halite-cicd` is the app's login role: it owns the app's tables and can create new ones. `halite_cicd_owner` can't log in: it owns the database `halite_cicd`, the `public` schema and the audit log, of which the app may only read and add rows. As root, the installer runs:
+  1. `halite-cicd db-setup-sql | runuser -u postgres -- psql` (the roles and the database);
+  2. `halite-cicd check` as the service user (it stops here, without error, if the configuration isn't usable yet);
+  3. the one-time move from SQLite (`migrate-from-sqlite`), if `halite.db` is there;
+  4. `halite-cicd migrate` as the service user (the migrations, before the service starts);
+  5. `halite-cicd db-protect-sql | runuser -u postgres -- psql`, which hands the audit log and its guard to the owner role and leaves the app only `SELECT` and `INSERT` on it.
+
+  `halite-cicd db-setup-sql` and `db-protect-sql` only print the SQL, so you can read it first. The app connects over the Unix socket with peer authentication, so no password exists anywhere. **If `database_url` is set to something else**, the installer leaves the database alone: you create it beforehand, the installer **doesn't protect the audit log**, and restores run as the service user (as root, `restore` refuses any database but the default one). To protect it anyway, see "Protecting a database with a custom `database_url`" below. Without PostgreSQL, the installer stops with "PostgreSQL isn't installed: install it first …".
 - A server with systemd and the `ca-certificates` package (needed to reach container registries), and root access.
 - A DNS name for the agent port (agents connect to it; it goes into the listener's certificate), set to **DNS only** if it's on Cloudflare (its proxy can't carry the mutual-TLS connection), and for the dashboard a Cloudflare Tunnel (a "Published application" to `http://127.0.0.1:8080`). Cloudflare Access in front of the dashboard is optional; if you use it, leave `/hooks/` open for registry webhooks (decision D3 and design §2.5).
 
@@ -21,7 +29,8 @@ The installer creates the system user `halite-cicd`, installs `/usr/local/bin/ha
 sudoedit /etc/halite-cicd/config.toml
 ```
 ```toml
-data_dir = "/var/lib/halite-cicd"          # database and the agents' CA (managed by systemd)
+data_dir = "/var/lib/halite-cicd"          # the agents' CA and secret.key (managed by systemd); up to 0.2.x also the SQLite database
+# database_url = "postgres:///halite_cicd?host=/run/postgresql"   # from 0.3.0; this is the default
 
 [web]
 listen = "127.0.0.1:8080"                  # loopback; published through the Cloudflare Tunnel
@@ -66,7 +75,39 @@ sudo -u halite-cicd halite-cicd audit --config /etc/halite-cicd/config.toml
 Next: [install the agent on each application server](install-agent.md).
 
 ## Backups
-The installer enables a daily backup (03:00 plus up to an hour) into `/var/lib/halite-cicd/backups`, keeping 14. They're on the same disk, so **copy them off the server** (rsync or restic from another machine, preferably encrypted): each backup holds the agents' CA key and `secret.key`. How to restore: [backup-restore.md](backup-restore.md).
+The installer enables a daily backup (03:00 plus up to an hour) into `/var/lib/halite-cicd/backups`, keeping 14 (from 0.3.0 a `pg_dump` of the database plus the CA and `secret.key`). They're on the same disk, so **copy them off the server** (rsync or restic from another machine, preferably encrypted): each backup holds the agents' CA key and `secret.key`. How to restore: [backup-restore.md](backup-restore.md).
+
+## Protecting a database with a custom `database_url`
+The installer only automates the default local setup (intended, confirmed by the developer on 2026-12-01). On another PostgreSQL server you can set up the same protection (D48) by hand:
+1. **Before the first start**, as your PostgreSQL superuser, connected to the `postgres` database: `halite-cicd db-setup-sql | psql …`. It creates the login role `halite-cicd` (without a password: add one with `ALTER ROLE` if your server needs it), the owner role `halite_cicd_owner` (no login), and the database `halite_cicd`. The names are fixed, so `database_url` must point at `halite_cicd` and log in as `halite-cicd`. The script uses `psql` meta-commands, so run it with `psql`.
+2. As the app: `halite-cicd migrate --config …`.
+3. As the superuser again: `halite-cicd db-protect-sql | psql …`.
+4. **After every upgrade**, repeat step 3 once the upgrade's migrations have run.
+
+**Restoring** a protected database on a custom server isn't supported by the command line: root restore reaches the local superuser through `runuser`. You'd repeat its steps by hand:
+1. create a new database owned by `halite_cicd_owner`;
+2. load the dump into it while logged in as `halite-cicd`;
+3. run `db-protect-sql` against it;
+4. with the control plane stopped, swap it in by renaming.
+
+The other choice is to leave such a database unprotected and restore as the service user. *Possible later:* a `--superuser-url` option for `restore` (not built).
+
+For Halite ID it's the same with `halite-id`, the database `halite_id` and the owner role `halite_id_owner`.
 
 ## Upgrading
 Run `install-cicd.sh` from the newer release package again; it keeps the configuration and restarts the service.
+
+**Upgrading to 0.3.0 (the move to PostgreSQL, in the draft halite-cicd PR #38):**
+1. Install PostgreSQL first: `apt install postgresql`.
+2. Take a backup with the old version: `HC backup` ([runbook.md](runbook.md)).
+3. Run the new `install-cicd.sh`. Seeing `/var/lib/halite-cicd/halite.db`, it:
+   - stops the service;
+   - runs `halite-cicd migrate-from-sqlite /var/lib/halite-cicd/halite.db` once, copying all 13 tables into the new database;
+   - renames `halite.db` (and any `-wal` and `-shm` files) to `halite.db.pre-postgres`;
+   - protects the audit log (`db-protect-sql`, above).
+
+   Coming from v0.2.0, the oldest active admin becomes the owner (D34).
+   If the copy fails, `halite.db` is left unchanged, and going back means installing the previous release again.
+4. Check health. Delete `halite.db.pre-postgres` once everything is well.
+
+Backups made before the move are SQLite backups, which 0.3.0 refuses to restore ([backup-restore.md](backup-restore.md)). Keep the old binary and `halite.db.pre-postgres` until you're sure.
