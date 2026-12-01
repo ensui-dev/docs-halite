@@ -3,6 +3,7 @@
 Status: draft for review, 2026-11-28. Crate versions are the latest stable on that date and get re-checked when each story starts.
 
 ## 2.1 Overview
+*Planned:* the control plane moves from SQLite to PostgreSQL (D38; [../suite/postgresql.md](../suite/postgresql.md)). Below is how it's built today.
 
 ```
             browser (optionally behind Cloudflare Access)

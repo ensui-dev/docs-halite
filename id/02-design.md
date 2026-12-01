@@ -15,7 +15,7 @@ client_ip_header = "CF-Connecting-IP"      # optional
 ```
 
 ## Database
-SQLite in `<data_dir>/halite.db`, with the same settings and file modes as halite-cicd. Migrations:
+*Planned:* a move to PostgreSQL (D38; [../suite/postgresql.md](../suite/postgresql.md)). Today: SQLite in `<data_dir>/halite.db`, with the same settings and file modes as halite-cicd. Migrations:
 - `0001_settings`: the settings table;
 - `0002_accounts`: `users`, `user_setups`, `sessions`, `groups`, `group_members`;
 - `0003_audit`: the audit log, which must equal halite-audit's shared schema (a test enforces it);

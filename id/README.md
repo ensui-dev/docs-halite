@@ -1,6 +1,6 @@
 # Halite ID
 
-Single sign-on for the Halite suite. **In production since 2026-11-29** (v0.1.0 at `https://halite-id.ensui.dev`, [deployments/production.md](deployments/production.md)); next: Halite CI/CD and Forgejo signing in through it.
+Single sign-on for the Halite suite. **In production since 2026-11-29** (v0.1.0 at `https://halite-id.ensui.dev`, [deployments/production.md](deployments/production.md)); Halite CI/CD signs in through it; next: Forgejo.
 
 ## Documents
 - [Requirements](01-requirements.md) (draft for review)
