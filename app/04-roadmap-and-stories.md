@@ -60,7 +60,7 @@ Plan of 2026-12-01 by the app's developer, with the owner's decisions D39–D42.
 **Server stories** (server side):
 | Story | Scope |
 |---|---|
-| **ID-A** | The `halite-app` public client with the App Link redirect (D41); JWT access tokens per resource (audience, roles, 10 minutes; D39); the revocation endpoint; `assetlinks.json`; the callback fallback page. |
+| **ID-A** | The `halite-app` public client with the App Link redirect (D41); JWT access tokens per resource (audience, roles, 10 minutes; D39); the revocation endpoint; `assetlinks.json`; the callback fallback page. *Status (2026-12-01):* in review, halite-id PR #16, in review, version 0.4.0. |
 | **CICD-A** | A JSON API v1 under `/api/v1` with Bearer JWTs and the same roles as the web pages: servers, projects (with versions), jobs (with log), deploy, rollback, abandon; audit entries marked "from the Halite app"; rate limits; idempotency keys on POSTs. |
 | **CICD-B** | Device keys (register, list and revoke on the account page); deploy and rollback require a signature from a registered key over the request and a nonce (D40). |
 
