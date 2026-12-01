@@ -4,7 +4,7 @@ Status: vision, agreed 2026-11-28; Halite Watch added the same day, placed after
 
 ## 0.1 Goal
 
-A suite of separate, self-hosted apps, all in Rust on the same stack (axum + Maud + htmx, SQLite or PostgreSQL), that together replace Forgejo, GitHub's project tools and external docs, with:
+A suite of separate, self-hosted apps, all in Rust on the same stack (axum + Maud + htmx, PostgreSQL: D38), that together replace Forgejo, GitHub's project tools and external docs, with:
 - **lower resource usage** than what they replace;
 - **tight integration** between the apps (one sign-in, links and events across them);
 - **better** ticket management, kanban boards and everything else, feature-rich, efficient and fast.
@@ -52,7 +52,7 @@ All documentation for the suite and every app lives in one more repository, **do
 | 1 | **Halite CI/CD: deploys** ([../cicd/](../cicd/)), extracting halite-ui/auth/audit/core as they're built | smallest useful piece; immediate value for Virtual Clubroom |
 | 2 | **Halite ID** | needed before a second app, so sign-in isn't built twice |
 | 2b | **Halite app**: UI prototypes (Slint and Dioxus) → M1 authenticator → M2 dashboard through Halite ID → M3 push | decided 2026-11-28 (D23): after Halite ID; its position relative to Projects and Watch is to be confirmed |
-| 3 | **Halite Projects** | the biggest current dissatisfaction; needs no Git hosting (links to Forgejo/GitHub at first) |
+| 3 | **Halite Projects** | the biggest current dissatisfaction; needs no Git hosting (links to Forgejo/GitHub at first). First version decided 2026-12-01 (D35–D38); requirements being drafted |
 | 4 | **Halite Watch** | monitors the suite and Virtual Clubroom early, before the bigger Forge work (position confirmed 2026-11-28) |
 | 5 | **Halite CI/CD: pipelines and runners** | builds on phase 1; triggered by Forgejo/GitHub webhooks until Forge exists |
 | 6 | **Halite Forge** | the largest app; by now UI, auth, events, CI and projects exist to plug into |

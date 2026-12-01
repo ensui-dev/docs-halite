@@ -35,9 +35,9 @@ Read the server's own copy of a script before running any of its subcommands the
 `HI user add <login> --email EMAIL --name "NAME" [--admin]` prints a one-time setup link (password and two-factor), valid for **1 hour**. Send it over a private channel. The first admin ever created becomes the owner.
 
 ## Lost password, two-factor or device
-`HI user reset <login>` clears the password and two-factor, ends all their sessions, re-enables the account if it was disabled, and prints a new setup link.
+`HI user reset <login>` clears the password, two-factor, passkeys and recovery codes, ends all their sessions, revokes the tokens apps hold for them, re-enables the account if it was disabled, and prints a new setup link. They set up from scratch, so a lost device holds nothing that still works.
 
-**Passkeys stay registered.** If a device holding a passkey was lost, ask the person to remove that passkey on their account page as soon as they've set up again. Only they can remove it; there is no command for it. A passkey is a second factor after the password, so it doesn't sign anyone in on its own.
+*Until the release with this change (planned v0.2.0) is deployed:* a reset keeps passkeys and recovery codes and doesn't revoke app tokens; ask the person to remove a lost device's passkey on their account page once they've set up again, and make new recovery codes.
 
 ## Someone leaves
 `HI user disable <login>` (also ends their sessions); take them out of groups with `HI group leave <group> <login>`.

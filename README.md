@@ -13,7 +13,7 @@ Documentation for the Halite suite: separate, self-hosted Rust apps for CI/CD, G
 | [common/](common/) | Shared crates used by every app | halite-common | halite-core, halite-auth, halite-ui, halite-audit (`v0.2.0`), halite-oidc (`v0.3.0`) |
 | [id/](id/) | Halite ID: single sign-on for the Halite apps and Forgejo | halite-id (private) | **in production** since 2026-11-29 (v0.1.0, `halite-id.ensui.dev`), Halite CI/CD signs in through it; next: Forgejo |
 | [app/](app/) | Halite app: mobile authenticator, dashboard and management (Android, iOS) | halite-app (private) | Slint chosen; M1 (encrypted authenticator with biometrics) started |
-| projects/ | Halite Projects: tickets, kanban, planning | — | not started (phase 3) |
+| projects/ | Halite Projects: tickets, kanban, planning | — | first version decided 2026-12-01 (D35–D38); requirements and the PostgreSQL migration plan being drafted |
 | watch/ | Halite Watch: monitoring, logs, statuses | — | not started (phase 4) |
 | forge/ | Halite Forge: Git hosting, pull requests, registry | — | not started (phase 6) |
 | docs/ | Halite Docs: documentation app | — | not started (phase 7) |
