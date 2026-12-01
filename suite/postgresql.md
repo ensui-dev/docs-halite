@@ -3,7 +3,7 @@
 Status: plan from 2026-12-01, following D38 and D47. **Built, not merged:**
 - halite-common PR #8: halite-db, and halite-audit on PostgreSQL (0.4.0, not tagged yet);
 - halite-cicd PR #38 (draft, 0.3.0);
-- halite-id 0.3.0, built but not yet in a pull request.
+- halite-id PR #15 (draft, 0.3.0).
 
 Production still runs SQLite. Moving the OVH server needs PostgreSQL installed there and the owner's OK. Server figures were measured by the developer on 2026-12-01.
 **Server:** PostgreSQL 17 from Debian 13 on the OVH VPS (3.8 GB RAM, 2 vCPUs, 37 GB free, no PostgreSQL yet; Halite ID uses 6.6 MB of memory and Halite CI/CD 8.6 MB today). Listening on a Unix socket only; one database and one role per app, peer authentication (no passwords), so each app's systemd user can only reach its own database.

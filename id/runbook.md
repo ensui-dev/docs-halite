@@ -65,7 +65,7 @@ Read the server's own copy of a script before running any of its subcommands the
 `HI audit --limit 50`.
 
 ## Backups
-**From 0.3.0** (halite-id 0.3.0, built but not yet in a pull request) a backup holds `database.dump` (`pg_dump`, custom format), `secret.key` and a `MANIFEST` (format `halite-id-backup 2`). Restore needs PostgreSQL running and Halite ID stopped. It checks the backup (checksums, and `pg_restore --list`), dumps the current database into `pre-restore-<time>/` together with the replaced `secret.key`, then replaces the `public` schema in a single transaction. SQLite backups from before the move are refused. Details: [../cicd/backup-restore.md](../cicd/backup-restore.md), "From 0.3.0". Up to 0.2.x:
+**From 0.3.0** (halite-id PR #15 (draft, 0.3.0)) a backup holds `database.dump` (`pg_dump`, custom format), `secret.key` and a `MANIFEST` (format `halite-id-backup 2`). Restore needs PostgreSQL running and Halite ID stopped. It checks the backup (checksums, and `pg_restore --list`), dumps the current database into `pre-restore-<time>/` together with the replaced `secret.key`, then replaces the `public` schema in a single transaction. SQLite backups from before the move are refused. Details: [../cicd/backup-restore.md](../cicd/backup-restore.md), "From 0.3.0". Up to 0.2.x:
 
 The timer runs `halite-id backup --keep 14` daily at 03:00 into `/var/lib/halite-id/backups/<UTC time>/`: `halite.db`, `secret.key` and a `MANIFEST` with a SHA-256 of each file. A backup is safe to take while Halite ID runs (`HI backup` by hand).
 
