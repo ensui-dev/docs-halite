@@ -65,10 +65,11 @@ Done by the developer with the owner's OK:
 
 ## v0.3.0 and PostgreSQL (2026-12-01)
 - **Moved:** both apps upgraded to v0.3.0 from the GitHub releases, on halite-common `v0.4.0`. Halite CI/CD and Halite ID moved between 19:33 and 19:35 UTC.
-- **PostgreSQL 17** on the same server, listening on localhost only (as reported). The apps connect over its Unix socket with peer authentication, so there's no database password.
+- **PostgreSQL 17** on the same server: the Unix socket for the apps, and TCP on loopback only (`127.0.0.1:5432` and `[::1]:5432`, Debian's default `listen_addresses = 'localhost'`); nftables doesn't open 5432. The apps connect over the socket with peer authentication, so there's no database password.
 - **Data:** copied over from SQLite by the installer's one-time move. The old file is kept as `halite.db.pre-postgres`; it can be deleted once everything is confirmed well.
 - **Audit log protected (D48):** it's owned by `halite_cicd_owner` and the app can only add rows.
 - **Backups:** the daily backup now writes a PostgreSQL dump (format 2). Restores run as root ([../backup-restore.md](../backup-restore.md), "From 0.3.0").
 - **Checked from outside** (by the documentation review, 2026-12-01): `/healthz` reports `halite-cicd` 0.3.0, `core_version` 0.4.0, status ok, with the `database` check ok.
-- *Not recorded here:* the owner's OK for this production change, and which account became the owner on upgrade.
+- **Approval:** done by the developer with the owner's OK, given on 2026-12-01 ("yes for tagging, merging, and the move").
+- **Owner (D34):** `ensui` became the owner on upgrade; `user list` shows "ensui: admin (owner)".
 - With v0.3.0 production also has the owner role (D34, PR #36).
