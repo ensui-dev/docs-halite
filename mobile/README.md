@@ -1,6 +1,6 @@
 # Halite mobile apps
 
-A suite of native mobile apps, one for each Halite web app, decided by the owner on 2026-12-01 (D49–D55 in [../suite/decisions.md](../suite/decisions.md)). It replaces the single, all-Rust Halite app, whose Slint version is kept as a frozen reference in [../app/](../app/) (D55). **N0, the shared core, is built** (built, not yet in a pull request): [01-core-plan.md](01-core-plan.md). Next is N1, the Authenticator on Android.
+A suite of native mobile apps, one for each Halite web app, decided by the owner on 2026-12-01 (D49–D55 in [../suite/decisions.md](../suite/decisions.md)). It replaces the single, all-Rust Halite app, whose Slint version is kept as a frozen reference in [../app/](../app/) (D55). **N0, the shared core, is built** (halite-app PR #17): [01-core-plan.md](01-core-plan.md). Next is N1, the Authenticator on Android.
 
 ## How they're built (D49, D50)
 - **Native interface:**
@@ -10,7 +10,7 @@ A suite of native mobile apps, one for each Halite web app, decided by the owner
 - **Native code owns** the interface, the Keystore and Keychain, biometrics, the camera, the browser and notifications.
 
 ## The apps (D51, D52)
-| Order | App | Repository (planned; `halite-authenticator` approved 2026-12-01, created once the open pull requests merge) | What it is |
+| Order | App | Repository (approved 2026-12-01; created after halite-app PRs #16, #13 and #15 merge) | What it is |
 |---|---|---|---|
 | 1 | **Halite Authenticator** | `halite-authenticator` | A standalone authenticator with no server and its own vault: the old app's M1. Accounts move between apps through the encrypted backup file. |
 | 2 | **Halite ID mobile** | `halite-id-mobile` | Approving sign-ins by push, passkeys, recovery codes, sessions. |

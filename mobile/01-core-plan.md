@@ -1,6 +1,6 @@
 # N0: the shared mobile core (plan)
 
-Status: **built** on 2026-12-01 (built, not yet in a pull request; see "As built" below), from the plan by the app's developer that followed D49–D55. Distribution (point 5) was decided by the owner on 2026-12-01 (D58). It lives in `halite-mobile-core`, today's `halite-app` repository, which is renamed later (D53).
+Status: **built** on 2026-12-01 (halite-app PR #17; see "As built" below), from the plan by the app's developer that followed D49–D55. Distribution (point 5) was decided by the owner on 2026-12-01 (D58). It lives in `halite-mobile-core`, today's `halite-app` repository, which is renamed later (D53).
 
 ## 1. Who does what
 - **Native side:** the biometric prompt and the Keystore or Keychain.
@@ -53,7 +53,7 @@ The names match the `halite-mobile-core` repository and avoid halite-common's `h
 - **No app screens.**
 - **N1** is the Halite Authenticator for Android (repository `halite-authenticator`), matching the Slint app's M1. It needs that repository created, with the owner's OK.
 
-## As built (2026-12-01, built, not yet in a pull request)
+## As built (2026-12-01, halite-app PR #17)
 - **Crates:**
   - `halite-mobile`: the vault, store, `OpenVault` session, accounts, `otpauth`, backups, QR decoding;
   - `halite-mobile-net`: sign-in, the Halite CI/CD client, the fake suite;
@@ -84,7 +84,7 @@ The names match the `halite-mobile-core` repository and avoid halite-common's `h
 - **Still open:**
   - how the app repositories consume the XCFramework (a `Package.swift` with URL and checksum), settled at N3;
   - the minimum iOS version (the owner's choice).
-  - *Decided:* the cost of GitHub's macOS runners (D59). The owner approved renaming the repository to `halite-mobile-core` and creating `halite-authenticator` once the open pull requests merge (D53).
+  - *Decided:* the cost of GitHub's macOS runners (D59). The owner approved renaming the repository to `halite-mobile-core` and creating `halite-authenticator`, `halite-id-mobile` and `halite-cicd-mobile` (D53); done after halite-app PRs #16, #13 and #15 merge.
 
 ## The data key outside Rust (a known limit)
 N0 keeps the copies of the data key outside Rust few and short-lived:
