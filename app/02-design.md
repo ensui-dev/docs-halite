@@ -49,7 +49,7 @@ Built in halite-app PR #3. `halite-app-core::vault`:
 - **Tests:** 10, including that every single-byte change is detected and that truncation at every offset is refused. **Fuzzing:** targets `vault_contents`, `vault_file` and `otpauth`; 60 s each locally, 1.9 / 2.9 / 9.1 million runs, no crashes.
 
 ## Unlock and lock (M1-S4)
-Built in halite-app PR #4. **Not yet tested on the device** (it needs a screen lock first).
+Built in halite-app PR #4. **Passed on the device on 2026-12-01** once two bugs were fixed (a missing `USE_BIOMETRIC` permission and auto-lock never firing). See [04-roadmap-and-stories.md](04-roadmap-and-stories.md), "First device test".
 - **`session.rs`** (independent of the interface, tested on the desktop), with three phases, `Setup`, `Locked` and `Unlocked`:
   - **Setup:** checks there's a screen lock, creates the Keystore key and the data key, seals the data key behind the system prompt, saves the sealed key and an empty vault, and unlocks.
   - **Unlock:** opens the sealed key behind the prompt, then decrypts the vault.
@@ -57,12 +57,12 @@ Built in halite-app PR #4. **Not yet tested on the device** (it needs a screen l
   - **`lock()`** drops the key and the accounts (zeroized); **`start_over()`** deletes the files and the Keystore key; **`key_lost()`** is true when the key was invalidated or is missing.
 - **Screens:** Setup, Locked, and "Key lost" (offering "Restore a backup", which comes in S7, and "Start over" behind a confirmation); a Lock button.
 - **Prompts** open by themselves on a cold start and when returning to a locked app. Their answers come back through a mailbox and a `prompt-done` Slint callback, so interface state never crosses threads.
-- **Auto-lock** 60 seconds after leaving the app (D31), from Android's pause and resume events (`slint::android::init_with_event_listener`); it locks even while the app stays in the background, so the codes leave memory.
+- **Auto-lock** 60 seconds after leaving the app (D31), from Android's pause and resume events (`slint::android::init_with_event_listener`); it locks even while the app stays in the background, so the codes leave memory. **Fixed after the device test** (halite-app PR #16): Android reports a resume at launch without a pause, which used to cancel the next absence, so auto-lock never fired. Now a pause starts a fresh absence and a resume counts only after a pause (`Lifecycle::due`).
 - **Where the vault lives:** `internal_data_path()/vault` on Android; on the desktop `$HALITE_APP_DATA`, else `$XDG_DATA_HOME/halite-app-desktop`, else `~/.local/share/halite-app-desktop` (renamed from `~/.local/share/halite-app-dev` in M2-S3; an older development folder isn't moved), where the stand-in keeps its unprotected key in a development file and prints a warning.
 - 12 tests pass; clippy clean on desktop and Android; cargo-deny clean.
 
 ## Accounts (M1-S5)
-Built in halite-app PR #5. **Not yet tested on the device** (like S4).
+Built in halite-app PR #5. Adding by link and editing **passed on the device on 2026-12-01**; copying and search weren't reported.
 - **Core:** `Accounts::edit` (names trimmed; the account name is required; length limits; an identical duplicate is refused; the secret never changes; errors `Gone`, `EmptyName`, `TooLong`, `Duplicate`) and `Accounts::matching` (case-insensitive search over issuer and account name).
 - **Session:** editing, removing and adding from a link all go through one all-or-nothing `change()`: the change is made on a copy, which replaces the accounts only after the vault has been saved.
 - **Platform:** `paste_text` (the Android side turns the primary clipboard item into text; `arboard` on the desktop), for an in-app Paste button, since Slint has no long-press paste menu.
@@ -76,7 +76,7 @@ Built in halite-app PR #5. **Not yet tested on the device** (like S4).
 - Restore refuses files asking for more than 256 MiB, 10 passes or 4 lanes, so a crafted file can't exhaust the phone. `parse_header` checks magic, version, reserved bytes, these limits and the nonce/body split before any key derivation, and is fuzzed (`backup_file`).
 - Passphrases need at least 12 characters (counted as characters, not bytes).
 
-**Saving, restoring and sharing** (D33; halite-app PR #6, which also holds the format; 18 tests; **not yet tested on the device**):
+**Saving, restoring and sharing** (D33; halite-app PR #6, which also holds the format; 18 tests; saving through the file picker **passed on the device on 2026-12-01**, while restore and Share aren't tested on it yet):
 - **Android:** `HaliteActivity` (extends `NativeActivity`, launched by the manifest) hands activity results to the Java bridge. Saving uses `ACTION_CREATE_DOCUMENT` and writes through the content resolver; opening uses `ACTION_OPEN_DOCUMENT` and reads at most 16 MiB; sharing uses `ACTION_SEND` with a chooser, after deleting earlier shared files. `ShareProvider` is read-only, not exported, grants access per shared file only, and serves only plain file names from the cache's `share/` folder (no slashes, nothing starting with a dot). No storage permissions; no AndroidX.
 - **Platform:** `save_document` and `open_document` (results matched by request ID) and `share_file`; the desktop stand-in uses a `backups/` folder next to its development key.
 - **Session:** `begin_restore` creates a new vault starting with the restored accounts, behind the setup prompt, and counts as backed up. `backup_need` (none, first, or stale) comes from two markers in the vault folder, `.backup-pending` and `.backup-made`: every change sets "pending"; a saved backup clears it. Starting over removes the markers.
@@ -99,7 +99,7 @@ The private `halite-common` dependency is fetched with the `HALITE_COMMON_TOKEN`
 - Not covered by these tests (left to the device test): auto-lock (real time and Android's pause and resume), copying to the clipboard, and Share.
 - Still to come: the TalkBack pass on the device.
 
-## QR scanning (M1-S6, halite-app PR #10; code complete, not yet tested on a device with a camera)
+## QR scanning (M1-S6, halite-app PR #10; not yet tested on the device, which needs a QR code shown on another screen)
 - **Decoder** (halite-app PR #10, with the scanner below): `halite_app_core::qr::find_otpauth` takes a camera frame's luminance (Y) plane, with width, height and row stride, and returns the first `otpauth://` link, in memory that's wiped after use; the link is then checked like a pasted one. Other codes (web links, Wi-Fi) are ignored, so the scanner keeps looking. Frames whose size doesn't match the buffer, or with a side over 4096 px, are refused before any pixel is read. Uses rqrr 0.11 (pure Rust); the `qrcode` crate only in tests. 5 tests and a `qr_frame` fuzz target (about 400,000 runs in 60 s, nothing found; CI runs every fuzz target).
 - **Scanner screen:** `ScanActivity` (Java, not exported) uses Camera2 directly, without AndroidX: a preview plus a YUV image reader near 1280×720 that keeps only the newest frame. Each frame's Y plane goes to Rust (`Bridge.nativeFrame`), which runs the decoder. When a link is found, Rust hands it straight to the waiting request and tells Java to close the screen, so **the setup link never passes back through Java**. Back or Cancel ends the scan as cancelled; if the camera permission is refused, the message offers allowing it in Settings or pasting the link instead.
 - **Protection:** the scanner window is `FLAG_SECURE`; the Java frame buffer is wiped on pause, and Rust's copy of each frame is held in memory that's wiped after decoding; a scanner recreated after the process died closes at once.

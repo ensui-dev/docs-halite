@@ -11,15 +11,35 @@ Slint, Dioxus and Tauri + Leptos measured on Android; Slint chosen: [phase0-prot
 | **S1 App skeleton** (done 2026-11-29, halite-app PR #1; [02-design.md](02-design.md)) | Turn the prototype into `crates/halite-app` (Slint interface) on `halite-app-core`; Slint pinned to the revision of the open accessibility series (D28); fix duplicate labels in the accessibility tree. Packaging moves from cargo-apk2 to cargo-ndk plus a minimal Gradle project, because biometrics needs a small Java class (Android's `BiometricPrompt.AuthenticationCallback` is an abstract class, which Rust can't implement through JNI alone). |
 | **S2 Platform crate** (`halite-app-platform`; done 2026-11-29, halite-app PR #2) | All JNI in one place, the only crate allowed `unsafe`: the sensitive clipboard (from phase 0), Keystore and `BiometricPrompt`, `FLAG_SECURE` (no screenshots, no preview in Recents), with desktop fakes so everything else is tested on Linux. |
 | **S3 Vault** (done 2026-11-29, halite-app PR #3) | Accounts encrypted at rest: ChaCha20-Poly1305 (ring) under a random 256-bit data key; the data key wrapped by a hardware-backed Android Keystore AES-GCM key that requires user authentication; versioned format, atomic writes, secrets zeroized when locked; fuzz targets for the vault parser and the `otpauth://` parser. |
-| **S4 Unlock and lock** (done 2026-11-29, halite-app PR #4; not yet tested on the device) | Unlock with biometrics or the device PIN/pattern (D29); lock 1 minute after leaving the app, configurable later (D31). |
-| **S5 Accounts** (done 2026-11-29, halite-app PR #5; not yet tested on the device) | Add by pasting or opening an `otpauth://` link; an in-app Paste button (Slint has no long-press paste menu); edit issuer and name; delete with confirmation; search. |
-| **S6 QR scanning** (code complete 2026-12-01, halite-app PR #10; not yet tested on a device with a camera) | Decoding with rqrr 0.11 (pure Rust, fuzzed); camera frames from Camera2 (no AndroidX), decoded in Rust; the `CAMERA` permission asked when scanning; the scan button only on devices with a camera. |
+| **S4 Unlock and lock** (done 2026-11-29, halite-app PR #4; **passed on the device 2026-12-01** after two fixes, see below) | Unlock with biometrics or the device PIN/pattern (D29); lock 1 minute after leaving the app, configurable later (D31). |
+| **S5 Accounts** (done 2026-11-29, halite-app PR #5; adding by link and editing **passed on the device 2026-12-01**) | Add by pasting or opening an `otpauth://` link; an in-app Paste button (Slint has no long-press paste menu); edit issuer and name; delete with confirmation; search. |
+| **S6 QR scanning** (merged, halite-app PR #10; not yet tested on the device: the M500 has a camera, but the test needs a QR code shown on another screen) | Decoding with rqrr 0.11 (pure Rust, fuzzed); camera frames from Camera2 (no AndroidX), decoded in Rust; the `CAMERA` permission asked when scanning; the scan button only on devices with a camera. |
 | **S7 Encrypted backup** | Export and import protected by a passphrase: Argon2id, then ChaCha20-Poly1305. Required at setup, because enrolling new biometrics invalidates the vault key (D30) and recovery is a restore from the backup. Destination (D33): the system file picker to save and restore, plus a Share option, through a small Java activity for the picker's results and a read-only content provider. *Done* (2026-11-29; not yet tested on the device); the required backup comes right after the first account is added, since an empty vault has nothing to back up. |
 | **S8 Hardening** (*in progress*, 2026-11-30) | A TalkBack pass (the owner installs TalkBack); fuzzing in CI (*done*: halite-app PR #7, with checks, the Android build and cargo-deny); demo accounts only in debug and measurement builds, and interface tests on Slint's testing backend, which found and fixed the stale-backup banner never appearing, and release signing with the owner's key (the key itself not yet made) (*done*, halite-app PR #9, CI green). Minimum Android version API 30 (D32, amended; applied in S4). |
 
 **Order:** S7 (encrypted backup) comes before S6 (QR scanning): backups are part of the security model, since a new fingerprint makes the vault key unusable (D30), and S6 needs a camera, which the test device may not have.
 
-**Status of the code:** S1–S5 and S7 are merged (halite-app PRs #1–#6), and CI runs on every pull request since PR #7 (merged). All of S2, S4, S5 and S7 still await testing on the device (the M500 needs a screen lock first), as does the TalkBack pass.
+**Status of the code:** S1–S8 are merged (halite-app PRs #1–#7, #9 and #10), and so are M2-S1 and M2-S2 (#11, #12). CI runs on every pull request since PR #7.
+
+**First device test (2026-12-01)**, on the HiBy M500 (Android 14, API 34, with a secure PIN lock and a camera), with a release build signed with the test key. Results as reported by the app's developer:
+- **Passed:**
+  - setup (creating the vault behind the system prompt);
+  - unlock and manual lock, with nothing about the accounts shown while locked;
+  - adding an account by link, its code matching an independent RFC 6238 calculation;
+  - the required first backup, saved through the system file picker to Downloads (104 bytes);
+  - the stale-backup banner, shown before the backup and cleared after it;
+  - editing an account;
+  - the Codes and Suite tabs, the Suite page's signed-out state and Settings' Halite ID row;
+  - the 1-minute auto-lock (after fix 2).
+- **Two bugs found and fixed** (in halite-app PR #16):
+  1. The manifest lacked `android.permission.USE_BIOMETRIC`, so `BiometricPrompt` threw `SecurityException` and **no vault could be created at all**. It's a normal permission, granted at install. **Until this fix is merged, main's Android build can't set up a vault.**
+  2. Auto-lock never fired. Android reports a resume at launch with no pause before it, which left a "returned" flag set, and that cancelled the next absence on its first tick. Now a pause starts a fresh absence and a resume counts only after a pause (`Lifecycle::due`, unit-tested with fake times).
+- **Not yet tested on the device:**
+  - the QR scanner (it needs a QR code shown on another screen);
+  - restore from a backup;
+  - TalkBack;
+  - real sign-in and the Suite page (they need ID-A and CICD-A);
+  - the device key's prompt (M2-S4, which also needs CICD-B).
 
 **Prerequisites:** iOS work waits until the owner's MacBook is available.
 
