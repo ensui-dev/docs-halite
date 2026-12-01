@@ -3,7 +3,13 @@
 How to set up `halite-cicd` on its own server (decision D4: a small VPS). Matches halite-cicd's README and `packaging/` (merged in halite-cicd PR #15). The full operations runbook comes in story E5-S3.
 
 ## Before you start
-- **From 0.3.0: PostgreSQL on the same server** (Debian: `apt install postgresql`). Built in halite-cicd PR #38 (draft, not merged); up to 0.2.x the database is an SQLite file and this isn't needed. With the default `database_url` (`postgres:///halite_cicd?host=/run/postgresql`), the installer creates the role `halite-cicd` and the database `halite_cicd`, owned by that role. The app connects over the Unix socket with peer authentication, so no password exists anywhere. If `database_url` is set to something else, the installer leaves the database alone and you create it beforehand. Without PostgreSQL, the installer stops with "PostgreSQL isn't installed: install it first …".
+- **From 0.3.0: PostgreSQL on the same server** (Debian: `apt install postgresql`). Built in halite-cicd PR #38 (draft, not merged); up to 0.2.x the database is an SQLite file and this isn't needed. With the default `database_url` (`postgres:///halite_cicd?host=/run/postgresql`), the installer sets up two PostgreSQL roles (D48). `halite-cicd` is the app's login role: it owns the app's tables and can create new ones. `halite_cicd_owner` can't log in: it owns the database `halite_cicd`, the `public` schema and the audit log, of which the app may only read and add rows. As root, the installer runs:
+  1. `halite-cicd db-setup-sql | runuser -u postgres -- psql` (the roles and the database);
+  2. the migrations as the service user;
+  3. the one-time move from SQLite, if there is one;
+  4. `halite-cicd db-protect-sql | runuser -u postgres -- psql`, which hands the audit log and its guard to the owner role and leaves the app only `SELECT` and `INSERT` on it.
+
+  *The installer steps are as the developer reported them; not yet checked against the code.* The app connects over the Unix socket with peer authentication, so no password exists anywhere. If `database_url` is set to something else, the installer leaves the database alone and you create it beforehand. Without PostgreSQL, the installer stops with "PostgreSQL isn't installed: install it first …".
 - A server with systemd and the `ca-certificates` package (needed to reach container registries), and root access.
 - A DNS name for the agent port (agents connect to it; it goes into the listener's certificate), set to **DNS only** if it's on Cloudflare (its proxy can't carry the mutual-TLS connection), and for the dashboard a Cloudflare Tunnel (a "Published application" to `http://127.0.0.1:8080`). Cloudflare Access in front of the dashboard is optional; if you use it, leave `/hooks/` open for registry webhooks (decision D3 and design §2.5).
 
@@ -73,13 +79,16 @@ The installer enables a daily backup (03:00 plus up to an hour) into `/var/lib/h
 ## Upgrading
 Run `install-cicd.sh` from the newer release package again; it keeps the configuration and restarts the service.
 
-**Upgrading to 0.3.0 (the move to PostgreSQL; built in halite-cicd PR #38 (draft, not merged)):**
+**Upgrading to 0.3.0 (the move to PostgreSQL, in the draft halite-cicd PR #38):**
 1. Install PostgreSQL first: `apt install postgresql`.
 2. Take a backup with the old version: `HC backup` ([runbook.md](runbook.md)).
 3. Run the new `install-cicd.sh`. Seeing `/var/lib/halite-cicd/halite.db`, it:
    - stops the service;
    - runs `halite-cicd migrate-from-sqlite /var/lib/halite-cicd/halite.db` once, copying all 13 tables into the new database;
-   - renames `halite.db` (and any `-wal` and `-shm` files) to `halite.db.pre-postgres`.
+   - renames `halite.db` (and any `-wal` and `-shm` files) to `halite.db.pre-postgres`;
+   - protects the audit log (`db-protect-sql`, above).
+
+   Coming from v0.2.0, the oldest active admin becomes the owner (D34).
    If the copy fails, `halite.db` is left unchanged, and going back means installing the previous release again.
 4. Check health. Delete `halite.db.pre-postgres` once everything is well.
 

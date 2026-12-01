@@ -56,7 +56,7 @@ The firewall entry has to come first, or the agent can't connect.
 - [ ] Keep the link private: it sets the account's password. Open it and set up the account again.
 
 ## Restore the control plane
-- [ ] Follow [backup-restore.md](backup-restore.md): stop, restore, start. From 0.3.0, PostgreSQL must be running during the restore.
+- [ ] Follow [backup-restore.md](backup-restore.md): stop, restore, start. From 0.3.0, PostgreSQL must be running and the restore runs as root (`sudo halite-cicd restore …`, D48).
 
 ## Rotate the agents' certificate authority
 `halite-cicd ca rotate` (story E5-S5). Users, projects, history and the audit log are kept; every agent enrols again. To see the current CA: `HC ca show` (fingerprint and expiry; the CA lasts 10 years).
