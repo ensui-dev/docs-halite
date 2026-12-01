@@ -37,6 +37,10 @@ Decisions that apply to every Halite app. Numbers are shared with the per-app de
 | D36 | **One-time import of the Forgejo backlog** (`vclubroom/vclubroom`) into Halite Projects | owner's decision on 2026-12-01, relayed by halite-dev |
 | D37 | **Halite Projects signs the team in through Halite ID**, with roles per project | owner's decision on 2026-12-01, relayed by halite-dev |
 | D38 | **Halite Projects runs on the OVH server with PostgreSQL; Halite CI/CD and Halite ID move from SQLite to PostgreSQL too** (migration plan to come) | owner's decision on 2026-12-01, relayed by halite-dev |
+| D39 | **Halite CI/CD trusts JWT access tokens from Halite ID** issued for a named resource (RFC 9068 with RFC 8707 resource indicators), checked offline against Halite ID's keys, valid 10 minutes; token introspection was rejected | owner's decision on 2026-12-01 for the Halite app's M2, relayed by halite-app-dev |
+| D40 | **Deploying and rolling back from the Halite app need a device-bound key:** a Keystore key that needs biometrics or the PIN for each use, registered with Halite CI/CD at sign-in, signs every deploy or rollback, so a stolen token alone can't deploy; a local prompt alone was rejected | owner's decision on 2026-12-01, relayed by halite-app-dev |
+| D41 | **The Halite app's sign-in returns through a verified https App Link** from the start (e.g. `https://halite-id.ensui.dev/app/callback`, auto-verified), with PKCE; Halite ID serves `/.well-known/assetlinks.json` with the app's signing-certificate fingerprints (the test key until the owner makes the release key) and a plain page at the callback path; a custom scheme was rejected | owner's decision on 2026-12-01, relayed by halite-app-dev |
+| D42 | **The Halite app's dashboard polls every 5 seconds** while a screen is visible; server-sent events maybe later | owner's decision on 2026-12-01, relayed by halite-app-dev |
 
 ## Open
 | # | Question | Notes |

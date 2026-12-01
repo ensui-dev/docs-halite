@@ -96,3 +96,9 @@ Dependency outside this repo: Virtual Clubroom needs versioned images in a regis
 1. E1-S1 Workspace and CI.
 2. E1-S2 Protocol crate.
 3. E2-S1 Agent connect, heartbeat, reconnect (with a minimal test server in the test suite, before the real control plane exists).
+
+## Planned for the Halite app's M2
+- **CICD-A:** a JSON API v1 under `/api/v1` accepting Halite ID's JWT access tokens (D39), with the web pages' roles; servers, projects, jobs, deploy, rollback, abandon; rate limits and idempotency keys.
+- **CICD-B:** device keys; deploy and rollback from the app need a signature from a registered key (D40).
+
+Details: [../app/04-roadmap-and-stories.md](../app/04-roadmap-and-stories.md), M2.

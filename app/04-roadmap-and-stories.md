@@ -30,5 +30,30 @@ Slint, Dioxus and Tauri + Leptos measured on Android; Slint chosen: [phase0-prot
 - Minimum Android 11, API 30 (D32, amended from Android 9 so that unlocking with the PIN works on every supported device).
 - Backups go wherever the user picks through the system file picker, and can also be shared (D33).
 
+## M2: sign-in through Halite ID and the suite dashboard (planned)
+Plan of 2026-12-01 by halite-app-dev, with the owner's decisions D39–D42. Goal (D19): sign in through Halite ID; a dashboard of servers, projects and jobs; deploy and roll back with a biometric confirmation. Android now, iOS later.
+
+**What exists today** (checked against the code): Halite ID has public clients with mandatory PKCE, the `authorization_code` and `refresh_token` grants, rotating 30-day refresh tokens (reuse revokes the family) and per-app roles in the ID token (D24). Its access token is opaque and only works on its own `/userinfo`: no introspection, no JWT access tokens, no revocation endpoint. Halite CI/CD has only HTML pages (htmx, server-sent events) with cookie sessions, and no JSON API. **So M2 needs server work in Halite ID and Halite CI/CD first.**
+
+**Defaults chosen by halite-app-dev:** tokens kept in a file encrypted under the vault's data key, never in backups; TLS with rustls and bundled Mozilla roots; signing out discards the tokens and asks Halite ID to revoke them (an RFC 7009 endpoint).
+
+**Server stories** (halite-dev):
+| Story | Scope |
+|---|---|
+| **ID-A** | The `halite-app` public client with the App Link redirect (D41); JWT access tokens per resource (audience, roles, 10 minutes; D39); the revocation endpoint; `assetlinks.json`; the callback fallback page. |
+| **CICD-A** | A JSON API v1 under `/api/v1` with Bearer JWTs and the same roles as the web pages: servers, projects (with versions), jobs (with log), deploy, rollback, abandon; audit entries marked "from the Halite app"; rate limits; idempotency keys on POSTs. |
+| **CICD-B** | Device keys (register, list and revoke on the account page); deploy and rollback require a signature from a registered key over the request and a nonce (D40). |
+
+**App stories** (halite-app-dev):
+| Story | Scope |
+|---|---|
+| **M2-S1 Network and sign-in** | A `halite-app-net` crate with rustls; OpenID Connect with discovery, PKCE, state, nonce and the ID-token check; refresh with rotation; encrypted token storage. On Android an App Link activity hands the URL to Rust; on the desktop a loopback stand-in tests against a fake Halite ID. |
+| **M2-S2 Dashboard** | A Suite tab beside Codes: servers, projects and recent jobs; pull to refresh and polling every 5 s (D42); offline and signed-out states. |
+| **M2-S3 Project and job screens** | Versions, history, job state and the end of the log. |
+| **M2-S4 Device key, deploy and roll back** | A Keystore EC P-256 key with authentication per use (D40); pick a version, the major-version warning, a signed request, then follow the job. |
+| **M2-S5 Hardening** | Sign-out and revocation, disabled accounts, expired refresh, clock skew; fuzzing the API parsing; interface tests against a fake server; a device test. |
+
+**Order:** ID-A and CICD-A first; M2-S1 can start meanwhile against a fake server.
+
 ## Later
-M2 (dashboard through Halite ID) and M3 (push): suite decision D19. iOS VoiceOver: wiring `accesskit_ios` into Slint, an upstream contribution (D28).
+M3 (push): suite decision D19. iOS VoiceOver: wiring `accesskit_ios` into Slint, an upstream contribution (D28).
