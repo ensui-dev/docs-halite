@@ -61,8 +61,10 @@ The names match the `halite-mobile-core` repository and avoid halite-common's `h
   - The Slint app and the phase 0 prototypes are in `legacy/`, not built (D55).
 - **Exported API:**
   - `VaultStore`: `exists`, `wrapped_key`, `create`, `create_restored`, `open`, `delete`.
-  - `Vault`: `accounts`, `codes`, `add_link`, `edit`, `remove`, `backup_need`, `backup`, `backup_done`, `lock`, `is_locked`.
-  - `BackupContents` (`count`), `new_data_key`, `open_backup` and `find_otpauth`.
+  - `Vault`: `accounts`, `codes`, `add_link`, `add_from_frame`, `edit`, `remove`, `backup_need`, `backup`, `backup_done`, `lock`, `is_locked`.
+  - `BackupContents` (`count`), `new_data_key` and `open_backup`.
+  - **Secrets cross as bytes, not strings:** `add_link`, `backup` and `open_backup` take UTF-8 bytes (`ByteArray` in Kotlin, `Data` in Swift), so the native side can wipe its copy, and Rust moves them into wiped memory at once.
+  - **Scanning adds in Rust:** `add_from_frame(luma, width, height, row_stride)` gives a camera frame to the unlocked vault, which decodes the QR code and adds the account, so the scanned link never reaches Kotlin or Swift. That's the same guarantee as the Slint app. It replaced an earlier `find_otpauth`, after the documentation review.
   - Errors are one `CoreError`; in Kotlin and Swift each case is its own exception type, whose message is the text to show.
   - Every call is synchronous. `backup` and `open_backup` run Argon2id for about a second, so they're called off the UI thread.
   - The Kotlin package is `dev.ensui.halite.core`; the Swift module is `HaliteCore`, over the FFI module `HaliteCoreFFI`.
@@ -78,7 +80,7 @@ The names match the `halite-mobile-core` repository and avoid halite-common's `h
   - `Job.message` and `phase()`, `rollback_target()`, and `can_abandon(admin)` for lost jobs;
   - `prepare_again` for retries (the same idempotency key, a fresh nonce);
   - paging with `?before=`.
-- **Tests:** 22 in the core, 3 FFI, 30 network, 2 Kotlin and 2 Swift.
+- **Tests:** 22 in the core, 3 FFI, 30 network, 2 Kotlin and 2 Swift, plus a real QR frame scanned into a vault (Rust).
 - **Still open:**
   - renaming the repository to `halite-mobile-core` (needs the owner's OK);
   - how the app repositories consume the XCFramework (a `Package.swift` with URL and checksum), settled at N3;
@@ -89,10 +91,11 @@ The names match the `halite-mobile-core` repository and avoid halite-common's `h
 N0 keeps the copies of the data key outside Rust few and short-lived:
 - **Android:** the key is unwrapped with `Cipher.doFinal` into an output array the app allocates. That array goes to Rust in one call and is filled with zeros right after.
 - **Rust** takes the key as a `Vec<u8>` and moves it at once into a zeroizing `DataKey`, so UniFFI's buffer copy is wiped when dropped.
-- **Generating a key:** Rust makes the data key and returns it once, for the native side to wrap. *As built, Rust's own copy isn't wiped:* `new_data_key` returns a plain `Vec<u8>` copied from the key, and that buffer goes to UniFFI without being wiped. *Raised with the app's developer.*
+- **Generating a key:** Rust makes the data key and returns it once, for the native side to wrap; the native side wipes its own array.
 
 **What can't be wiped:**
-- Secrets that cross the boundary as strings: the backup passphrase (`backup`, `open_backup`) and the `otpauth://` link (returned by `find_otpauth`, passed to `add_link`). Kotlin and Swift strings can't be wiped. The Slint app kept the scanned link in wiped memory throughout.
+- The key returned by `new_data_key`: for a moment it exists unwiped in Rust's freed buffer (UniFFI frees its buffer without wiping it, and wrapping the key in a zeroizing type doesn't help once it's handed over) and in the JVM or Swift copy.
+- A link pasted from the clipboard, or a passphrase typed into a text field, exists as a platform string before the app converts it to bytes. Those strings can't be wiped. Scanned links never leave Rust.
 - On the JVM, UniFFI copies the bytes into a direct (off-heap) buffer. The garbage collector doesn't move it, but it can't be wiped, and the garbage collector may have copied the original `byte[]`.
 - On iOS, `SecKeyCreateDecryptedData` returns `CFData`, which can't be reliably wiped.
 
