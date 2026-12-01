@@ -56,8 +56,9 @@ Done by the developer with the owner's OK:
 - **Registered at Halite ID:** client `halite-cicd` (confidential, first-party), redirect `https://halite-cicd.ensui.dev/auth/callback`; the client secret written straight from the command's output to `/etc/halite-cicd/halite-id-secret` (0600, `halite-cicd`) without being displayed; groups `cicd-admins` (member `ensui`), `cicd-deployers`, `cicd-viewers` granting the app roles admin, deployer and viewer, all with automatic approval.
 - **Enabled:** `[halite_id]` in `/etc/halite-cicd/config.toml` (issuer `https://halite-id.ensui.dev`, `local_admin = "ensui"`); the previous file kept as `config.toml.before-halite-id`; `check` passed; after the restart the log reports signing in through Halite ID with local admin `ensui`.
 - **Checked from outside** (by the developer, and again by the documentation session): `/healthz` reports v0.2.0 ok; the sign-in page offers "Sign in with Halite ID" with "Local admin sign-in" below; `/auth/start` redirects to Halite ID's `/authorize` with `client_id`, `redirect_uri`, scope `openid profile`, `state`, `nonce` and an S256 challenge; the `halite_sso` cookie is `HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/auth`, 10 minutes.
-- **First sign-in:** the owner's first sign-in through Halite ID links the existing local account `ensui` (D26).
+- **First sign-in:** the owner's first sign-in through Halite ID links the existing local account `ensui` (D26). Until Halite ID's sign-in redirect fix is deployed, sign in at Halite ID first when using a Chromium-based browser ([../../id/deployments/production.md](../../id/deployments/production.md), known issues).
 
 **Not yet:**
+- The owner role (D34, halite-cicd PR #36) is merged but not released or deployed: production still lets any admin change another admin.
 - The agent on Virtual Clubroom's server still runs the earlier build; v0.2.0's agent adds the busy-race fix. Upgrading it is a separate change on that server and needs the owner's OK ([../runbook.md](../runbook.md), "Upgrade an agent").
 - Copying backups off the server (backup-restore.md), an operations task for the owner.

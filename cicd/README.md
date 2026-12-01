@@ -25,3 +25,4 @@ Self-hosted deployments for Docker Compose projects on VPSes, with pipelines and
 | Tag | Contents |
 |---|---|
 | `v0.2.0` | the first tagged release: everything through epic E5, the security review fixes, CA rotation, and signing in through Halite ID (PR #34); version bump in PR #35 |
+| *next* | merged, not yet tagged: the owner role (#36, D34), sha2 0.11.3 (#37, a dependency update so CI's cargo-deny passes) |

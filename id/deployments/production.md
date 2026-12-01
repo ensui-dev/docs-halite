@@ -19,6 +19,10 @@ The owner's live installation. Specific to this deployment; the general procedur
 - The owner completed setting up the admin account `ensui` (from a reissued link; the first expired unused).
 - Halite CI/CD is connected: client `halite-cicd`, groups `cicd-admins`, `cicd-deployers`, `cicd-viewers` mapped to its roles, and Halite CI/CD v0.2.0 signing in through Halite ID ([../../cicd/deployments/production.md](../../cicd/deployments/production.md)).
 
+## Known issues in v0.1.0 (fixed in the code, not yet deployed)
+- **Signing in to an app from scratch fails in Chromium-based browsers** (Chrome, Edge, Brave…; Firefox not checked): if you aren't already signed in to Halite ID, the redirect back to the app after the sign-in form is blocked by the browser. *Workaround:* sign in at `https://halite-id.ensui.dev` first, then use "Sign in with Halite ID" in the app. Consent pages (third-party apps only; none registered yet) are affected the same way. Fixed by halite-id PR #12.
+- **Any admin can demote, disable or reset another admin.** Fixed by the owner role (D34, halite-id PR #11).
+
 ## Next
 - Later, with the owner's OK: Forgejo ([../forgejo.md](../forgejo.md)).
-- Release a Halite ID version with the installer fix (halite-id PR #10) for future installs.
+- Release and deploy the next Halite ID version, with the installer fix (#10), the owner role (#11) and the sign-in redirect fix (#12); the owner's OK is needed.
