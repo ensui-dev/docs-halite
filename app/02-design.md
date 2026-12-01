@@ -1,5 +1,7 @@
 # Halite app: design
 
+> **Frozen reference (D55, 2026-12-01).** The owner replaced this single Slint app with a suite of native mobile apps on a shared Rust core (D49–D54): see [../mobile/](../mobile/). After halite-app PRs #16, #13 and #15 merge, this app is frozen as a reference until the native apps reach parity, then removed. What follows documents the Slint app as built.
+
 Status: started 2026-11-29, written as the app is built. UI stack: Slint (decision D28). Plan: [04-roadmap-and-stories.md](04-roadmap-and-stories.md).
 
 ## Repository layout

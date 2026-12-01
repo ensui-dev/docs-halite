@@ -1,5 +1,7 @@
 # Halite app: security model
 
+> **Frozen reference (D55, 2026-12-01).** The owner replaced this single Slint app with a suite of native mobile apps on a shared Rust core (D49–D54): see [../mobile/](../mobile/). After halite-app PRs #16, #13 and #15 merge, this app is frozen as a reference until the native apps reach parity, then removed. What follows documents the Slint app as built.
+
 Status: started 2026-11-29 from what's built (M1-S1 to S5, S7).
 
 ## What it protects

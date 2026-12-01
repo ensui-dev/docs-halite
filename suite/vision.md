@@ -20,9 +20,9 @@ A suite of separate, self-hosted apps, all in Rust on the same stack (axum + Mau
 | **Halite Watch** | uptime monitors, Prometheus/Grafana, log stacks, status pages | monitoring across the suite and the projects it deploys: health checks and uptime, metrics, log collection and search, status dashboards, alerts |
 | **Halite Desk** | Forgejo support repository, external help desks | help desk: feedback, bug reports, feature requests and support management; can create Halite Projects tickets, e.g. from bug reports and feature requests (D43) |
 | **Halite ID** (foundation) | each app's own accounts | single sign-on for the Halite apps and Forgejo (OpenID Connect provider), users, groups, two-factor authentication (authenticator codes, passkeys and security keys, recovery codes), sessions (decisions D15–D18) |
-| **Halite app** (mobile) | separate authenticator apps, logging in to each dashboard | Android and iOS app in Rust: an authenticator, plus a dashboard and management tool for the whole suite, with push notifications (decisions D19–D22) |
+| **Halite mobile apps** | separate authenticator apps, logging in to each dashboard | native Android (Kotlin, Compose) and iOS (Swift, SwiftUI) apps on a shared Rust core: **Halite Authenticator** (standalone), then one mobile app per web app, starting with Halite ID's and Halite CI/CD's, each with what its web app does plus push, biometric confirmation, widgets and passkeys (D49–D54; [../mobile/](../mobile/)). Replaces the single Halite app, which was planned as an Android and iOS app in Rust: an authenticator, plus a dashboard and management tool for the whole suite, with push notifications (decisions D19–D22) |
 
-Every app is its own binary, database and deployment, and is useful on its own (D44: the suite is modular; every connection between apps is optional). The Halite app is the exception in form, a mobile app rather than a server, and talks to the others through their APIs.
+Every app is its own binary, database and deployment, and is useful on its own (D44: the suite is modular; every connection between apps is optional). The mobile apps are the exception in form (D51); the Halite app was planned as a mobile app rather than a server, and talks to the others through their APIs.
 
 ## 0.3 Shared foundation (Rust crates used by every app)
 
@@ -42,7 +42,7 @@ All documentation for the suite and every app lives in one more repository, **do
 
 
 - **One sign-in** through Halite ID when it's set up (the default across the suite, D11; optional under D44); each app checks permissions itself. Forgejo signs in through it too (its built-in OpenID Connect support). Halite CI/CD keeps one local admin sign-in for when ID is down (D17).
-- **The Halite app** signs in through Halite ID and uses each app's JSON API (starting with Halite CI/CD's, needed for M2); push notifications go through APNs and FCM and never carry secrets (D20).
+- **The mobile apps** (D51) sign in through Halite ID, through the system browser by default (D54), and use their web app's JSON API (starting with Halite CI/CD's); push notifications go through APNs and FCM and never carry secrets (D20).
 - **Events** (signed): Forge emits push, tag and pull-request events → CI/CD runs pipelines and deploys; CI/CD emits pipeline and deploy results → Forge shows checks, Projects moves tickets ("deployed in v1.2.0"); Projects and Docs link to commits, PRs and releases.
 - **Monitoring** through Halite Watch: it checks every app's health endpoint, collects metrics and logs, and shows statuses suite-wide; deploys from CI/CD appear as markers on its timelines, and its alerts can open tickets in Projects. On application servers, the existing `halite-agent` can also report host and container metrics and ship logs, so servers don't need a second agent (to be decided when Watch is designed).
 - **Public APIs** for everything the dashboards can do.
@@ -55,7 +55,7 @@ All documentation for the suite and every app lives in one more repository, **do
 | now | **Run Forgejo** and rescue the old repos | they've been on idle disks for 6+ months; nothing below should delay that |
 | 1 | **Halite CI/CD: deploys** ([../cicd/](../cicd/)), extracting halite-ui/auth/audit/core as they're built | smallest useful piece; immediate value for Virtual Clubroom |
 | 2 | **Halite ID** | needed before a second app, so sign-in isn't built twice |
-| 2b | **Halite app**: UI prototypes (Slint and Dioxus) → M1 authenticator → M2 dashboard through Halite ID → M3 push | decided 2026-11-28 (D23): after Halite ID; its position relative to Projects and Watch is to be confirmed |
+| 2b | **Mobile apps** (D52): Halite Authenticator → Halite ID mobile → Halite CI/CD mobile; the others follow their web apps | decided 2026-12-01, replacing D23's single Halite app (its Slint version is frozen as a reference, D55) |
 | 3 | **Halite Projects** | the biggest current dissatisfaction; needs no Git hosting (links to Forgejo/GitHub at first). First version decided 2026-12-01 (D35–D38, D45–D46); requirements being drafted. Built after CI/CD and ID move to PostgreSQL and the Halite app's M2 server stories (D47) |
 | 3b | **Halite Desk** (D43) | position **to confirm**; the developer suggests after Projects, since it creates tickets there |
 | 4 | **Halite Watch** | monitors the suite and Virtual Clubroom early, before the bigger Forge work (position confirmed 2026-11-28) |
