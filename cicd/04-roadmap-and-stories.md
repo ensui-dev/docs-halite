@@ -93,17 +93,17 @@ Dependency outside this repo: Virtual Clubroom needs versioned images in a regis
 - **E5-S5 CA rotation** (added 2026-11-28) — rotate the agents' CA with one command, keeping users, projects and history; agents re-enrol with printed commands.
   *Status (2026-11-28):* merged into halite-cicd (PR #27). `halite-cicd ca show` and `ca rotate`; runbook updated.
 
-### E7 Deployment chains (draft, D64; details to review)
+### E7 Deployment chains (draft, D64)
 Order: after the Halite app's M2 release (halite-cicd v0.4.0 deployed), before Halite Projects.
 - **E7-S1 Chains:** the model and pages: a migration, command-line commands, audit events.
 - **E7-S2 Release candidates:** the version grammar accepts `vX.Y.Z-rc.N` on QA projects only; the script contract gains an optional "accepts release candidates" declaration ([06-script-driver-contract.md](06-script-driver-contract.md)).
 - **E7-S3 Auto-deploy to the first stage** when the registry webhook (`/hooks/`) reports a new release tag.
 - **E7-S4 Gates, approvals and promotion**, in the dashboard and in `/api/v1` as a signed action (D40), so the phone app can approve.
-- **E7-S5 Refresh QA from production:** the version, plus the opt-in `refresh-data` hook (off by default, enabled per chain, second factor required; CI/CD orchestrates and never stores the data).
-- **Notes from the documentation review** (to review):
-  - **Auto-promote** lets a release reach production without anyone confirming it, which bypasses the device-key confirmation that deploys from the phone need (D40). If it stays, the dashboard should make an auto-promoting chain obvious, and the audit log should record the promotion as automatic.
-  - **`refresh-data` copies production's personal data to QA.** Scrubbing is optional in the decision. If it's skipped, the QA server holds production's personal data and needs the same protection as production. Making scrubbing the default, or requiring the person enabling it to confirm that QA is protected like production, would narrow that.
-  - **Changing the script contract** affects Virtual Clubroom's deploy script (cicd/06). Its maintainers are told when E7-S2 starts.
+- **E7-S5 Refresh QA from production:** the version, plus the opt-in `refresh-data` hook (off by default, enabled per chain, second factor required, scrubbing by default; CI/CD orchestrates and never stores the data).
+- **Settled by the owner on 2026-12-01** (after the documentation review):
+  - **Auto-promote stays, clearly flagged:** turning it on for a chain needs the second factor; the dashboard marks auto-promoting chains clearly; each promotion is audited as automatic; major versions are never auto-promoted.
+  - **Data copies scrub by default:** the script must report that it scrubbed personal data. An unscrubbed copy needs a separate per-chain setting, confirmed with the second factor, stating that QA is protected like production.
+  - **Changing the script contract** affects Virtual Clubroom's deploy script (cicd/06); its maintainers are told when E7-S2 starts.
 
 ## 4.3 First three stories in order
 1. E1-S1 Workspace and CI.
