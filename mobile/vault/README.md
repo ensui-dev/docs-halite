@@ -4,7 +4,7 @@
 
 A standalone authenticator for Android (iOS later): no server, no network, its own encrypted vault (D51, D52). It's the first native mobile app, N1, matching the Slint app's M1 ([../../app/](../../app/)), on the shared Rust core ([../01-core-plan.md](../01-core-plan.md)).
 
-**Status (2026-12-01): started.** The first commit is in a local repository, `~/halite/halite-authenticator`. The GitHub repository `ensui-dev/halite-authenticator` is created after halite-app PRs #16, #13 and #15 merge (D53), so there's no pull request yet. 4 unit tests. It installs and runs on the M500 (Android 14) and shows the setup screen with the core loaded. **Not yet tested on the device** through setup, unlock and the rest, because that needs the owner at the phone for the PIN prompts.
+**Status (2026-12-01): started.** The first commit is in a local repository, `~/halite/halite-authenticator`. The GitHub repository `ensui-dev/halite-vault` (D62) is created after halite-app PRs #16, #13 and #15 merge (D53), so there's no pull request yet. 4 unit tests. It installs and runs on the M500 (Android 14) and shows the setup screen with the core loaded. **Not yet tested on the device** through setup, unlock and the rest, because that needs the owner at the phone for the PIN prompts.
 
 ## Build
 - A native Jetpack Compose app, package `dev.ensui.halite.authenticator`, minSdk 30 (D32), targetSdk 36.

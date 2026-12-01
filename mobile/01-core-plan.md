@@ -51,7 +51,7 @@ The names match the `halite-mobile-core` repository and avoid halite-common's `h
 
 ## 7. Not in N0
 - **No app screens.**
-- **N1** is Halite Vault (formerly Halite Authenticator, D62) for Android (repository planned as `halite-authenticator`), matching the Slint app's M1. It needs that repository created, with the owner's OK.
+- **N1** is Halite Vault (formerly Halite Authenticator, D62) for Android (repository `halite-vault`, D62), matching the Slint app's M1. It needs that repository created, with the owner's OK.
 
 ## As built (2026-12-01, halite-app PR #17)
 - **Crates:**
@@ -84,7 +84,7 @@ The names match the `halite-mobile-core` repository and avoid halite-common's `h
 - **Still open:**
   - how the app repositories consume the XCFramework (a `Package.swift` with URL and checksum), settled at N3;
   - the minimum iOS version (the owner's choice).
-  - *Decided:* the cost of GitHub's macOS runners (D59). The owner approved renaming the repository to `halite-mobile-core` and creating `halite-authenticator`, `halite-id-mobile` and `halite-cicd-mobile` (D53); done after halite-app PRs #16, #13 and #15 merge.
+  - *Decided:* the cost of GitHub's macOS runners (D59). The owner approved renaming the repository to `halite-mobile-core` and creating `halite-vault`, `halite-id-mobile` and `halite-cicd-mobile` (D53); done after halite-app PRs #16, #13 and #15 merge.
 
 ## The data key outside Rust (a known limit)
 N0 keeps the copies of the data key outside Rust few and short-lived:

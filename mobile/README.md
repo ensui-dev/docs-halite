@@ -12,7 +12,7 @@ A suite of native mobile apps, one for each Halite web app, decided by the owner
 ## The apps (D51, D52)
 | Order | App | Repository (approved 2026-12-01; created after halite-app PRs #16, #13 and #15 merge) | What it is |
 |---|---|---|---|
-| 1 | **Halite Vault** (formerly Halite Authenticator, D62) | `halite-authenticator` (name to settle, D62) | A standalone authenticator with no server and its own vault: the old app's M1. Accounts move between apps through the encrypted backup file. |
+| 1 | **Halite Vault** (formerly Halite Authenticator, D62) | `halite-vault` (D62) | A standalone authenticator with no server and its own vault: the old app's M1. Accounts move between apps through the encrypted backup file. |
 | 2 | **Halite ID mobile** | `halite-id-mobile` | Approving sign-ins by push, passkeys, recovery codes, sessions. |
 | 3 | **Halite CI/CD mobile** | `halite-cicd-mobile` | Deploys, job alerts and widgets: the old app's M2 (sign-in, dashboard, device key, deploy). |
 | later | Projects, Watch, Forge and Docs mobile | — | Each follows its web app. |
