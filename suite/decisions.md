@@ -70,6 +70,7 @@ Decisions that apply to every Halite app. Numbers are shared with the per-app de
 | — | Halite Desk's place in the order (D12) | D43; the developer suggests after Projects (to confirm) |
 | — | Halite Projects ticket keys | not asked yet; the requirements keep per-project keys like `VCR-123` as the default, **to review** |
 | — | Halite Projects without Halite ID? | D37 has Projects sign the team in through Halite ID; under D44 it should also work without it (e.g. local accounts, as Halite CI/CD has); **to confirm** |
+| — | Halite Forge's package registry (D58): formats and order | to confirm when Forge is planned: Maven and SwiftPM binary targets first (for the mobile core), Cargo and OCI likely later. Under D44 it stays optional for the other apps; Halite CI/CD keeps pulling images from any OCI registry |
 | — | Next.js engineering plan (D57) | to plan with the owner after the designs: one Next.js app per suite app or a monorepo; how the frontend signs in and calls the Rust APIs (backend-for-frontend); hosting |
 | — | Design system (D57) | being designed; its decisions are recorded here once the owner approves them |
 | — | Halite ID: let an app require PKCE even as a confidential client? | review finding 5; design choice, low severity |
