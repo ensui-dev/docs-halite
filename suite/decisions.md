@@ -54,12 +54,17 @@ Decisions that apply to every Halite app. Numbers are shared with the per-app de
 | D53 | **Repositories:** a core repository plus one per mobile app. `halite-app` is renamed `halite-mobile-core` (the Rust core, plus the shared Android library, Swift package and design system, released by tag) after its open pull requests merge. New repositories: `halite-authenticator`, `halite-id-mobile`, `halite-cicd-mobile` | owner's decision on 2026-12-01 |
 | D54 | **Mobile sign-in:** by default each app signs in through the system browser (Custom Tabs on Android, `ASWebAuthenticationSession` on iOS). An admin setting in Halite ID, global with a per-app override, can require the Halite ID app as the authentication broker. Then the ID app approves with its hardware-bound key, Halite ID issues codes only for requests signed by the broker, and browser sign-ins from mobile clients are refused even with a web session. Web sign-ins are unaffected | owner's decision on 2026-12-01; server work still to plan |
 | D55 | **The Slint app:** merge halite-app PRs #16, #13 and #15, then freeze it as a reference until the native apps reach parity, then remove it | owner's decision on 2026-12-01 |
+| D56 | **New suite app: Halite Dash**, web plus a native mobile app (D51): a dashboard for every user. **Users** see stats, metrics, tables and graphs for each suite app, within their permissions and access, integrated with every suite app. **Admins** see all of that plus the admin dashboard, the suite's control panel: the whole suite's stats and metrics, control of every setting of every connected app, and management of how the apps connect (integrations and their configuration). Halite ID's policies are managed from Dash's admin side, including D54's broker setting (global, with a per-app override) | owner's decision on 2026-12-01; position in the order, the stats and admin APIs each app exposes, and how Dash degrades when apps aren't connected (D44) are still to plan |
 
 ## Open
 | # | Question | Notes |
 |---|---|---|
 | — | Use a local Linux build path for iOS? | depends on the Apple SDK licence terms (D22) |
 | — | Mobile sign-in broker enforcement (D54): server design | still to plan |
+| — | Halite Dash's place in the order (D56) | to plan with the owner |
+| — | Stats and admin APIs each app exposes to Halite Dash (D56) | to plan |
+| — | How Halite Dash degrades when some apps aren't connected (D56, D44) | to plan; under D44, each app must stay fully manageable on its own (its own pages and command line), with Dash an optional layer on top |
+| — | Halite Dash's admin access model (D56) | to plan; from the documentation review: a control panel that can change every connected app's settings and Halite ID's policies is a high-value target. Options to weigh: Dash acts with the admin's own token for each app (so each app still checks the person's role and records the change in its own audit log) rather than with a standing Dash credential, and changes need a fresh sign-in or a second factor |
 | — | Halite Desk's place in the order (D12) | D43; the developer suggests after Projects (to confirm) |
 | — | Halite Projects ticket keys | not asked yet; the requirements keep per-project keys like `VCR-123` as the default, **to review** |
 | — | Halite Projects without Halite ID? | D37 has Projects sign the team in through Halite ID; under D44 it should also work without it (e.g. local accounts, as Halite CI/CD has); **to confirm** |
