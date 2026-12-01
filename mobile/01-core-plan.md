@@ -16,7 +16,7 @@ Status: **built** on 2026-12-01 (halite-app PR #17; see "As built" below), from 
 The names match the `halite-mobile-core` repository and avoid halite-common's `halite-core`.
 - The Slint app moves to `legacy/`, outside the build (D55).
 
-## 3. Exported API (the Authenticator's scope)
+## 3. Exported API (Halite Vault's scope)
 - **`VaultStore`:** whether a vault exists, reading and saving the wrapped key, making a new data key, `open(data key)`.
 - **`Vault`** (unlocked):
   - the accounts, with search and the current codes;
@@ -51,7 +51,7 @@ The names match the `halite-mobile-core` repository and avoid halite-common's `h
 
 ## 7. Not in N0
 - **No app screens.**
-- **N1** is the Halite Authenticator for Android (repository `halite-authenticator`), matching the Slint app's M1. It needs that repository created, with the owner's OK.
+- **N1** is Halite Vault (formerly Halite Authenticator, D62) for Android (repository `halite-vault`, D62), matching the Slint app's M1. The owner approved creating that repository (D53, D62); it's created after halite-app PRs #16, #13 and #15 merge.
 
 ## As built (2026-12-01, halite-app PR #17)
 - **Crates:**
@@ -69,7 +69,7 @@ The names match the `halite-mobile-core` repository and avoid halite-common's `h
   - Every call is synchronous. `backup` and `open_backup` run Argon2id for about a second, so they're called off the UI thread.
   - The Kotlin package is `dev.ensui.halite.core`; the Swift module is `HaliteCore`, over the FFI module `HaliteCoreFFI`.
 - **Android:** the AAR `halite-core-android` (minSdk 30), with `.so` files for `arm64-v8a` and `x86_64`, JNA, and consumer ProGuard rules. It's published to GitHub Packages as `dev.ensui.halite:halite-core-android` (D58). Kotlin JVM tests run the bindings against the desktop build of the library. The release AAR is 820 KB.
-- **iOS:** `scripts/build-apple.sh` builds `HaliteCoreFFI.xcframework`, with slices for `ios-arm64`, `ios-arm64_x86_64-simulator` and `macos-arm64_x86_64` (macOS only for `swift test`). `apple/` is the Swift package, with XCTest tests. It was built and tested on the development Mac (Intel, Xcode 26.3): 2 Swift tests pass, with no linker warnings. **iOS 17 in `Package.swift` is a placeholder until the owner picks the minimum iOS version.**
+- **iOS:** `scripts/build-apple.sh` builds `HaliteCoreFFI.xcframework`, with slices for `ios-arm64`, `ios-arm64_x86_64-simulator` and `macos-arm64_x86_64` (macOS only for `swift test`). `apple/` is the Swift package, with XCTest tests. It was built and tested on the development Mac (Intel, Xcode 26.3): 2 Swift tests pass, with no linker warnings. The minimum is **iOS 26** (D63), set in `Package.swift` and `scripts/build-apple.sh` (part of halite-app PR #17), and checked on the Mac: the 2 Swift tests pass with no linker warnings.
 - **CI:**
   - An Android job: Clippy for Android, the Kotlin tests and the AAR.
   - A macOS job: the XCFramework and the Swift tests. It runs only on pushes to main and by hand, not on pull requests, because macOS minutes are billed (D59).
@@ -83,8 +83,7 @@ The names match the `halite-mobile-core` repository and avoid halite-common's `h
 - **Tests:** 22 in the core, 3 FFI, 30 network, 2 Kotlin and 2 Swift, plus a real QR frame scanned into a vault (Rust).
 - **Still open:**
   - how the app repositories consume the XCFramework (a `Package.swift` with URL and checksum), settled at N3;
-  - the minimum iOS version (the owner's choice).
-  - *Decided:* the cost of GitHub's macOS runners (D59). The owner approved renaming the repository to `halite-mobile-core` and creating `halite-authenticator`, `halite-id-mobile` and `halite-cicd-mobile` (D53); done after halite-app PRs #16, #13 and #15 merge.
+  - *Decided:* the minimum iOS version, iOS 26 (D63); the cost of GitHub's macOS runners (D59). The owner approved renaming the repository to `halite-mobile-core` and creating `halite-vault`, `halite-id-mobile` and `halite-cicd-mobile` (D53); done after halite-app PRs #16, #13 and #15 merge.
 
 ## The data key outside Rust (a known limit)
 N0 keeps the copies of the data key outside Rust few and short-lived:

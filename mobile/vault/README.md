@@ -1,21 +1,23 @@
-# Halite Authenticator
+# Halite Vault
+
+**Renamed from Halite Authenticator on 2026-12-01** (D62, DS13). The code is renamed too, in a local commit ("Rename to Halite Vault"): the package and application ID are `dev.ensui.halite.vault`, the local repository is `~/halite/halite-vault`, and the Keystore alias is `halite-vault-key`. The iOS bundle ID will be `dev.ensui.halite.vault`. The app's text follows the glossary (DS11), for example "Halite Vault is locked", "Set up Halite Vault" and "Unlock Halite Vault". The internal type names `VaultStore` and `Vault` in the core aren't shown to anyone.
 
 A standalone authenticator for Android (iOS later): no server, no network, its own encrypted vault (D51, D52). It's the first native mobile app, N1, matching the Slint app's M1 ([../../app/](../../app/)), on the shared Rust core ([../01-core-plan.md](../01-core-plan.md)).
 
-**Status (2026-12-01): started.** The first commit is in a local repository, `~/halite/halite-authenticator`. The GitHub repository `ensui-dev/halite-authenticator` is created after halite-app PRs #16, #13 and #15 merge (D53), so there's no pull request yet. 4 unit tests. It installs and runs on the M500 (Android 14) and shows the setup screen with the core loaded. **Not yet tested on the device** through setup, unlock and the rest, because that needs the owner at the phone for the PIN prompts.
+**Status (2026-12-01): started.** The first commits are in a local repository, `~/halite/halite-vault`. The GitHub repository `ensui-dev/halite-vault` (D62) is created after halite-app PRs #16, #13 and #15 merge (D53), so there's no pull request yet. 4 unit tests. It installs and runs on the M500 (Android 14) and shows the setup screen with the core loaded. **Not yet tested on the device** through setup, unlock and the rest, because that needs the owner at the phone for the PIN prompts.
 
 ## Build
-- A native Jetpack Compose app, package `dev.ensui.halite.authenticator`, minSdk 30 (D32), targetSdk 36.
+- A native Jetpack Compose app, package `dev.ensui.halite.vault`, minSdk 30 (D32), targetSdk 36.
 - It depends on `halite-core-android` 0.1.0-dev, built locally into `~/.m2` until the core's first release tag (then from GitHub Packages, D58).
 - A placeholder Material 3 theme until the design system's tokens are agreed (DS1–DS9, [../../suite/design-system.md](../../suite/design-system.md)).
 
 ## Design
-- **`KeyGuard`:** the vault key is in the Android Keystore under the alias `halite-authenticator-vault-key`.
+- **`KeyGuard`:** the vault key is in the Android Keystore under the alias `halite-vault-key`.
   - It's AES-256-GCM and needs authentication on every use, by strong biometrics or the device PIN (D29).
   - New biometrics invalidate it (D30). It lives in StrongBox when the device has it, else in the TEE.
   - The wrapped data key is stored as a 12-byte nonce, then the ciphertext and tag.
 - **`Prompter`:** androidx.biometric's `BiometricPrompt` with a `CryptoObject` around the `Cipher`.
-- **`AuthenticatorModel`:** no interface code, unit-tested with fakes.
+- **`AppModel`:** no interface code, unit-tested with fakes.
   - **Phases:** setup, locked, key lost and unlocked, plus restore and start over.
   - **Adding accounts:** from a pasted link, passed as bytes and wiped afterwards, or from camera frames, decoded in Rust so the link never reaches Kotlin. Editing and deleting.
   - **Backups:** the required first backup (D30) and the stale-backup banner.
@@ -35,7 +37,7 @@ A standalone authenticator for Android (iOS later): no server, no network, its o
 
 ## Security choices
 - **Screenshots and the Recents preview are blocked** (`FLAG_SECURE`).
-- **No `INTERNET` permission:** the Authenticator never goes online.
+- **No `INTERNET` permission:** Halite Vault never goes online.
 - **Nothing leaves through Android's backups or device transfer** (`allowBackup="false"` and `data_extraction_rules`). The encrypted export is the only backup.
 - **Permissions:** `USE_BIOMETRIC` is declared (the Slint app's first device test found it missing, halite-app PR #16). `CAMERA` is asked for only when the scanner opens, and the camera is optional.
 - **The core's limits apply:** see [../01-core-plan.md](../01-core-plan.md), "The data key outside Rust".
