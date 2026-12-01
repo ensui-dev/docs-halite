@@ -22,7 +22,7 @@ A standalone authenticator for Android (iOS later): no server, no network, its o
   - a TalkBack pass;
   - sharing a backup through the share sheet;
   - starting over;
-  - a new biometric enrolment invalidating the key (the "key lost" screen). The M500 has no fingerprint sensor ([../../app/03-security-model.md](../../app/03-security-model.md)), so this needs another phone. Removing and setting the screen lock again may also invalidate the key, but that isn't checked.
+  - a new biometric enrolment invalidating the key (the "key lost" screen). The M500 has no fingerprint sensor ([../../app/03-security-model.md](../../app/03-security-model.md)), so this needs another phone. Removing the screen lock should also lead there: Android documents that keys requiring user authentication are irreversibly invalidated when the secure lock screen is disabled (`KeyGenParameterSpec.Builder.setUserAuthenticationRequired`). The app then gets `KeyPermanentlyInvalidatedException` or finds no key, and both show the "can't be opened" screen. *Documented by Android, not yet tested on the device:* testing it would also invalidate other apps' protected keys on that phone, so it's the owner's call.
 
 ## Build
 - A native Jetpack Compose app, package `dev.ensui.halite.vault`, minSdk 30 (D32), targetSdk 36.
