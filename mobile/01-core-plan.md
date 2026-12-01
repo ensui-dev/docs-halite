@@ -9,9 +9,11 @@ Status: **draft plan**, 2026-12-01, by the app's developer, following D49–D55.
 - **Trade-off:** the data key passes briefly through Kotlin or Swift memory, and the native code wipes it at once. On Android, `Cipher` returns it there anyway.
 
 ## 2. Workspace
-- `halite-core` (renamed from `halite-app-core`): the vault store and the session logic move in from the Slint app, free of any interface code.
-- `halite-net` (from `halite-app-net`): unchanged; exported later for the ID and CI/CD apps.
-- `halite-ffi` (new): the UniFFI exports (uniffi 0.33, proc-macros, library mode).
+- `halite-mobile` (from `halite-app-core`): the core. The vault, store, session, `otpauth`, backup and QR decoding, with the vault store and session logic moving in from the Slint app, free of any interface code.
+- `halite-mobile-net` (from `halite-app-net`): sign-in, the API clients and request signing; exported later for the ID and CI/CD apps.
+- `halite-mobile-ffi` (new): the UniFFI exports (uniffi 0.33, proc-macros, library mode).
+
+The names match the `halite-mobile-core` repository and avoid halite-common's `halite-core`.
 - The Slint app moves to `legacy/`, outside the build (D55).
 
 ## 3. Exported API (the Authenticator's scope)
@@ -50,6 +52,20 @@ Status: **draft plan**, 2026-12-01, by the app's developer, following D49–D55.
 - **No app screens.**
 - **N1** is the Halite Authenticator for Android (repository `halite-authenticator`), matching the Slint app's M1. It needs that repository created, with the owner's OK.
 
+## The data key outside Rust (a known limit)
+N0 keeps the copies of the data key outside Rust few and short-lived:
+- **Android:** the key is unwrapped with `Cipher.doFinal` into an output array the app allocates. That array goes to Rust in one call and is filled with zeros right after.
+- **Rust** takes the key as a `Vec<u8>` and moves it at once into a zeroizing `DataKey`, so UniFFI's buffer copy is wiped when dropped.
+- **Generating a key:** Rust makes the data key and returns it once, for the native side to wrap; it's wiped the same way.
+
+**What can't be wiped:**
+- On the JVM, UniFFI copies the bytes into a direct (off-heap) buffer. The garbage collector doesn't move it, but it can't be wiped, and the garbage collector may have copied the original `byte[]`.
+- On iOS, `SecKeyCreateDecryptedData` returns `CFData`, which can't be reliably wiped.
+
+These copies stay inside the app's own process. It's a small widening of the Slint app, where the key lived only in Rust's wiped memory.
+
+**Alternative considered:** unwrapping into Rust-owned memory. That needs JNI calls from Rust again, which the native split (D49, D50) exists to remove, so it was rejected (the app's developer's call, 2026-12-01).
+
 ## Notes from the documentation review
-- **Name clash:** halite-common already has a crate called `halite-core` (config, logging, health checks; [../common/README.md](../common/README.md)). A second `halite-core` in the mobile core would make the names ambiguous across the suite, and it would collide outright if the mobile core ever depends on halite-common. A distinct name avoids that, for example `halite-mobile` or `halite-vault`. *Raised with the app's developer.*
-- **The data key on the native side:** beyond the copy Android's `Cipher` returns, UniFFI passes byte buffers by copying them across the boundary. Each copy (the JVM `byte[]`, the FFI buffer, Swift's `Data`) needs wiping, and the JVM's garbage collector may move or keep copies that can't be wiped. These copies are short-lived and inside the app's own process, so this is a small widening of what the Slint app had, where the key only ever lived in Rust's wiped memory. It belongs in the security model when N0 is built.
+- *Resolved:* the first draft named the core crate `halite-core`, clashing with halite-common's crate of that name. It's now `halite-mobile` (section 2).
+- *Recorded:* the copies of the data key outside Rust are now a known limit, with what N0 does about them (above). It goes into the security model when N0 is built.
