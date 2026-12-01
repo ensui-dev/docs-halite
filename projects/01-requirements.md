@@ -65,7 +65,6 @@ Sprints/iterations with burndown; time tracking; custom fields; automation rules
 Projects runs on PostgreSQL, and Halite CI/CD and Halite ID move to it (D38). The plan for the whole suite is in [../suite/postgresql.md](../suite/postgresql.md).
 
 ## 5. The owner's answers (2026-12-01)
-Relayed by halite-dev.
 1. **Support tickets:** `vclubroom/support` stays in Forgejo for now and isn't imported. Support gets its own app, **Halite Desk**, which can create tickets in Projects (D43).
 2. **Ticket keys:** not asked. Per-project keys like `VCR-123` stay the default, **to review**.
 3. **After the import:** Forgejo issues for `vclubroom/vclubroom` become read-only (D45).

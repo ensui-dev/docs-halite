@@ -117,11 +117,11 @@ The private `halite-common` dependency is fetched with the `HALITE_COMMON_TOKEN`
     - The ID token is checked for `iss`, `aud` and `azp`, `exp` and `iat` (with 5 minutes of clock skew), `nonce`, and a non-empty `sub`.
     - Refresh rotates tokens; `invalid_grant` on a refresh means "signed out".
     - Sign-out revokes the tokens through RFC 7009 when Halite ID publishes a revocation endpoint.
-  - `fake`: an in-memory Halite ID for the tests and the desktop build, following the request and response shapes agreed with halite-dev. The plan's loopback stand-in for the desktop was replaced by this.
+  - `fake`: an in-memory Halite ID for the tests and the desktop build, following the request and response shapes agreed for M2 (D39–D42). The plan's loopback stand-in for the desktop was replaced by this.
   - 18 tests.
 - **App:** Settings has a "Halite ID" row with Sign in, Cancel sign-in and Sign out. It shows "Signed in as <name>", or the reason a sign-in failed. Discovery and the code exchange run on worker threads, off the UI.
 - **Storage:** the sign-in is kept in `signin.hal`, sealed with ChaCha20-Poly1305 under the vault's data key, so it can only be read while the vault is unlocked. The file has its own magic, `HALS`, so a sign-in file and a vault file can't be swapped. It's never included in a backup, so a restored vault starts signed out. When the data key changes (a restore or starting over), the file is deleted, and a file that won't open is deleted too. Tokens in memory are wiped when dropped. A sign-in can't finish into a locked vault: locking cancels it, and an answer that arrives afterwards is revoked.
-- **Android:** `Bridge.signIn` opens the browser. `SignInActivity` has an auto-verified App Link filter for `https://halite-id.ensui.dev/app/callback` (D41). It hands the URL to Rust and brings the app back; a link that arrives with no sign-in waiting is ignored. **Hardened in M2-S2** (halite-app PR #12), after halite-git's review of PR #11: `SignInActivity` hands a link to Rust only when its `state` matches the waiting sign-in's (`Platform::sign_in` now takes the expected state). Before, another app could fire a forged link that used up the waiting sign-in. It couldn't sign anyone in, because Rust checks `state` and PKCE, but the real attempt was lost. Now a mismatched link is ignored and the sign-in keeps waiting. The manifest adds `INTERNET` and sets `usesCleartextTraffic="false"`.
+- **Android:** `Bridge.signIn` opens the browser. `SignInActivity` has an auto-verified App Link filter for `https://halite-id.ensui.dev/app/callback` (D41). It hands the URL to Rust and brings the app back; a link that arrives with no sign-in waiting is ignored. **Hardened in M2-S2** (halite-app PR #12), after a review of PR #11: `SignInActivity` hands a link to Rust only when its `state` matches the waiting sign-in's (`Platform::sign_in` now takes the expected state). Before, another app could fire a forged link that used up the waiting sign-in. It couldn't sign anyone in, because Rust checks `state` and PKCE, but the real attempt was lost. Now a mismatched link is ignored and the sign-in keeps waiting. The manifest adds `INTERNET` and sets `usesCleartextTraffic="false"`.
 - **Interface tests** (Slint's testing backend), 3 new ones:
   - a sign-in stays encrypted across a restart, and signing out revokes at Halite ID;
   - a declined sign-in shows its message;
@@ -129,7 +129,7 @@ The private `halite-common` dependency is fetched with the `HALITE_COMMON_TOKEN`
 - **Checks:** Clippy is clean for the desktop and Android, and the release APK builds.
 
 ## The Suite page (M2-S2, halite-app PR #12; not yet tested on a device or against the real Halite CI/CD)
-- **API client** (`halite-app-net::api`), for Halite CI/CD's `/api/v1` as agreed with halite-dev for CICD-A:
+- **API client** (`halite-app-net::api`), for Halite CI/CD's `/api/v1` as agreed for M2 (story CICD-A):
   - `GET /servers`, `/projects` and `/jobs`, with a Bearer access token.
   - Each URL's last `ETag` is sent as `If-None-Match`, so polling an unchanged list gets a `304` with no body.
   - Errors are RFC 9457 problem documents with a `code` the app acts on. `invalid_token`, or a 401 whose `WWW-Authenticate` says `invalid_token`, means "renew".

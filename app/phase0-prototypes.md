@@ -1,6 +1,6 @@
 # Halite app: phase 0, UI prototypes
 
-Status: done, 2026-11-29. **Slint chosen** (decision D28). Owned by the **halite-app-dev** session (the app only; Halite ID, CI/CD and halite-common stay with halite-dev). Repository `ensui-dev/halite-app` (private; phase 0 is on its `main`). Full write-up with method: `prototypes/RESULTS.md` in that repository; raw measurements in `prototypes/results/`.
+Status: done, 2026-11-29. **Slint chosen** (decision D28). Built by the app's developer (the app only; Halite ID, Halite CI/CD and halite-common are separate work). Repository `ensui-dev/halite-app` (private; phase 0 is on its `main`). Full write-up with method: `prototypes/RESULTS.md` in that repository; raw measurements in `prototypes/results/`.
 
 ## Goal
 Decide the app's UI stack (suite decision D21) before milestone M1: build **the same small authenticator in Slint, in Dioxus, and (added at the owner's request) in Tauri 2.13 with a Leptos 0.8.23 WebAssembly interface** (the native Rust core sits behind IPC; the page only ever receives codes, never secrets), measure both on Android (APK size, cold start, memory, scrolling smoothness), check what each needs for iOS, compare, and let the owner choose.
@@ -37,7 +37,7 @@ From each project's own documentation, not legal advice; to be confirmed before 
 - **Dioxus:** MIT or Apache-2.0.
 
 ## Measurements
-On the test device: HiBy M500, Android 14, SM6225 (Snapdragon 680 class), 3.7 GB RAM, 720×1280 at 60 Hz, system WebView 113 (from 2023, not updated through Play), Japanese locale, Gboard. arm64 release builds. As measured by halite-app-dev; the documentation session checked the figures against `prototypes/RESULTS.md`.
+On the test device: HiBy M500, Android 14, SM6225 (Snapdragon 680 class), 3.7 GB RAM, 720×1280 at 60 Hz, system WebView 113 (from 2023, not updated through Play), Japanese locale, Gboard. arm64 release builds. As measured by the app's developer; the documentation review checked the figures against `prototypes/RESULTS.md`.
 
 | | Slint | Dioxus | Tauri + Leptos |
 |---|---|---|---|
@@ -63,11 +63,11 @@ With another WebView app running, the WebView apps' memory reads about 150 MB, b
 - **iOS:** from Linux, not even `cargo check` works for any stack, because ring (used through halite-auth) needs the iOS SDK. The owner's MacBook Pro 2018 (Intel) runs up to macOS Sequoia and Xcode 26 (later Xcode versions may need macOS Tahoe, which it can't run); its simulator target is `x86_64-apple-ios`. Release builds stay planned on GitHub's macOS runners (D22); a local Linux SDK path is the owner's licence decision.
 - **Build friction:** Slint's cargo-apk2 needed an activity declared by hand; Dioxus's `dx bundle` makes an AAB, so the release APK comes from Gradle, and its asset pipeline pulls in image codecs it doesn't need; Tauri's WebAssembly can't be fully stripped, and its native core has to be stripped by hand (7.6 → 4.2 MB). Build times are in `RESULTS.md`.
 
-## Recommendation (halite-app-dev) and the decision
+## Recommendation (the app's developer) and the decision
 **Recommended: Tauri + Leptos.** It's the only one of the three that's accessible on both platforms today; its official plugins cover most of M1 (biometric prompt, barcode scanner, sensitive clipboard, local notifications); secrets stay in the native core behind capabilities; both halves are Rust. The cost on this low-end device: about 0.8 s to content and about 210 MB, against Slint's 0.35 s and 59 MB. Slint is the faster engine and would be the pick if accessibility weren't required.
 
 ## Update (2026-11-29): Slint's Android accessibility series works
-Upstream Slint has an open seven-part series (by fidderr) adding Android accessibility through AccessKit (`accesskit_android`): #15055 (part 1, merged 2026-11-19); #15056–#15058 and #14977 (scrolling, popups, modal dialogs, ids), #14976 (part 6, the Android adapter) and #15059 (part 7, the focus indicator), open. halite-app-dev built the Slint prototype against #15059's head (`fidderr/slint@4cffa749`, Slint 1.20.0-dev) with the `accessibility` feature, on the test device:
+Upstream Slint has an open seven-part series (by fidderr) adding Android accessibility through AccessKit (`accesskit_android`): #15055 (part 1, merged 2026-11-19); #15056–#15058 and #14977 (scrolling, popups, modal dialogs, ids), #14976 (part 6, the Android adapter) and #15059 (part 7, the focus indicator), open. The app's developer built the Slint prototype against #15059's head (`fidderr/slint@4cffa749`, Slint 1.20.0-dev) with the `accessibility` feature, on the test device:
 - Android's accessibility tree (`uiautomator`) now shows 49 labelled elements instead of the window alone: the top-bar buttons, the countdown as a progress bar, and each account row as one focusable button with its full label.
 - The APK grows by about 330 KB (7.27 MB).
 - Not tested yet: TalkBack itself (not installed on the device) and the behaviour of parts 2–5.

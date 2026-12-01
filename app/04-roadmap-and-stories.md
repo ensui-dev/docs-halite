@@ -1,6 +1,6 @@
 # Halite app: roadmap and stories
 
-**M1 is in progress** (2026-11-29; S1 started), proposed by halite-app-dev; the owner answered four of its five open questions (D29–D32). UI stack: Slint (decision D28). Milestones: suite decision D19.
+**M1 is in progress** (2026-11-29; S1 started), proposed by the app's developer; the owner answered four of its five open questions (D29–D32). UI stack: Slint (decision D28). Milestones: suite decision D19.
 
 ## Phase 0: UI prototypes (done)
 Slint, Dioxus and Tauri + Leptos measured on Android; Slint chosen: [phase0-prototypes.md](phase0-prototypes.md).
@@ -31,20 +31,20 @@ Slint, Dioxus and Tauri + Leptos measured on Android; Slint chosen: [phase0-prot
 - Backups go wherever the user picks through the system file picker, and can also be shared (D33).
 
 ## M2: sign-in through Halite ID and the suite dashboard (planned)
-Plan of 2026-12-01 by halite-app-dev, with the owner's decisions D39–D42. Goal (D19): sign in through Halite ID; a dashboard of servers, projects and jobs; deploy and roll back with a biometric confirmation. Android now, iOS later.
+Plan of 2026-12-01 by the app's developer, with the owner's decisions D39–D42. Goal (D19): sign in through Halite ID; a dashboard of servers, projects and jobs; deploy and roll back with a biometric confirmation. Android now, iOS later.
 
 **What exists today** (checked against the code): Halite ID has public clients with mandatory PKCE, the `authorization_code` and `refresh_token` grants, rotating 30-day refresh tokens (reuse revokes the family) and per-app roles in the ID token (D24). Its access token is opaque and only works on its own `/userinfo`: no introspection, no JWT access tokens, no revocation endpoint. Halite CI/CD has only HTML pages (htmx, server-sent events) with cookie sessions, and no JSON API. **So M2 needs server work in Halite ID and Halite CI/CD first.**
 
-**Defaults chosen by halite-app-dev:** tokens kept in a file encrypted under the vault's data key, never in backups; TLS with rustls and bundled Mozilla roots; signing out discards the tokens and asks Halite ID to revoke them (an RFC 7009 endpoint).
+**Defaults chosen by the app's developer:** tokens kept in a file encrypted under the vault's data key, never in backups; TLS with rustls and bundled Mozilla roots; signing out discards the tokens and asks Halite ID to revoke them (an RFC 7009 endpoint).
 
-**Server stories** (halite-dev):
+**Server stories** (server side):
 | Story | Scope |
 |---|---|
 | **ID-A** | The `halite-app` public client with the App Link redirect (D41); JWT access tokens per resource (audience, roles, 10 minutes; D39); the revocation endpoint; `assetlinks.json`; the callback fallback page. |
 | **CICD-A** | A JSON API v1 under `/api/v1` with Bearer JWTs and the same roles as the web pages: servers, projects (with versions), jobs (with log), deploy, rollback, abandon; audit entries marked "from the Halite app"; rate limits; idempotency keys on POSTs. |
 | **CICD-B** | Device keys (register, list and revoke on the account page); deploy and rollback require a signature from a registered key over the request and a nonce (D40). |
 
-**App stories** (halite-app-dev):
+**App stories** (the app):
 | Story | Scope |
 |---|---|
 | **M2-S1 Network and sign-in** | A `halite-app-net` crate with rustls; OpenID Connect with discovery, PKCE, state, nonce and the ID-token check; refresh with rotation; encrypted token storage. On Android an App Link activity hands the URL to Rust; on the desktop a loopback stand-in tests against a fake Halite ID. *Status (2026-12-01):* code complete, in halite-app PR #11; the desktop uses an in-memory fake Halite ID instead of a loopback stand-in. 18 network tests and 3 interface tests. Not yet tested on a device or against the real Halite ID, which needs ID-A. Details: [02-design.md](02-design.md), "Sign-in through Halite ID". |

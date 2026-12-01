@@ -1,6 +1,6 @@
 # Halite ID security review (2026-11-29, passes to 2026-12-01)
 
-Story E6. Done by the developer, covering Halite ID's OpenID Connect flow and Halite CI/CD's new sign-in through it. Recorded here as reported; the fixes were checked against their commits by the documentation session.
+Story E6. Done by the developer, covering Halite ID's OpenID Connect flow and Halite CI/CD's new sign-in through it. Recorded here as reported; the fixes were checked against their commits by the documentation review.
 
 ## Reviewed and found sound
 - **`/authorize`:** exact `redirect_uri` match; `response_type=code` only; PKCE S256 only, required for public clients; `state` and `nonce` length-capped.
