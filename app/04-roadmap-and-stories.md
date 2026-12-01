@@ -47,7 +47,7 @@ Plan of 2026-12-01 by halite-app-dev, with the owner's decisions D39–D42. Goal
 **App stories** (halite-app-dev):
 | Story | Scope |
 |---|---|
-| **M2-S1 Network and sign-in** | A `halite-app-net` crate with rustls; OpenID Connect with discovery, PKCE, state, nonce and the ID-token check; refresh with rotation; encrypted token storage. On Android an App Link activity hands the URL to Rust; on the desktop a loopback stand-in tests against a fake Halite ID. |
+| **M2-S1 Network and sign-in** | A `halite-app-net` crate with rustls; OpenID Connect with discovery, PKCE, state, nonce and the ID-token check; refresh with rotation; encrypted token storage. On Android an App Link activity hands the URL to Rust; on the desktop a loopback stand-in tests against a fake Halite ID. *Status (2026-12-01):* code complete, in halite-app PR #11; the desktop uses an in-memory fake Halite ID instead of a loopback stand-in. 18 network tests and 3 interface tests. Not yet tested on a device or against the real Halite ID, which needs ID-A. Details: [02-design.md](02-design.md), "Sign-in through Halite ID". |
 | **M2-S2 Dashboard** | A Suite tab beside Codes: servers, projects and recent jobs; pull to refresh and polling every 5 s (D42); offline and signed-out states. |
 | **M2-S3 Project and job screens** | Versions, history, job state and the end of the log. |
 | **M2-S4 Device key, deploy and roll back** | A Keystore EC P-256 key with authentication per use (D40); pick a version, the major-version warning, a signed request, then follow the job. |

@@ -3,7 +3,7 @@
 Status: started 2026-11-29 from what's built (M1-S1 to S5, S7).
 
 ## What it protects
-The TOTP secrets: whoever has them can produce your codes.
+The TOTP secrets: whoever has them can produce your codes. From M2: the Halite ID sign-in, whose tokens act for you in the suite's apps (at first Halite CI/CD).
 
 ## How
 | Layer | Protection |
@@ -14,6 +14,7 @@ The TOTP secrets: whoever has them can produce your codes.
 | In memory | the data key and secrets are held only while unlocked and zeroized on lock; the app locks itself 60 seconds after you leave it, even in the background (D31); never shown in debug output |
 | Leaving the device | no Android cloud backup or device transfer at all; the only backup is the app's own encrypted export (M1-S7): a passphrase of at least 12 characters, stretched with Argon2id (64 MiB, 3 passes) into a ChaCha20-Poly1305 key, the header authenticated, and restore limits so a crafted file can't exhaust memory |
 | On screen | screenshots and the Recents preview blocked (`FLAG_SECURE`); copied codes marked sensitive in the clipboard; locking also clears search text, the link field and the editor, so no account names stay on screen behind the lock (M1-S5) |
+| Sign-in (M2-S1, halite-app PR #11) | tokens sealed under the vault's data key in `signin.hal` (own magic `HALS`), never in backups, deleted when the key changes, wiped from memory when dropped; HTTPS only with bundled Mozilla roots and no redirects; PKCE, `state` and `nonce`; ID tokens ES256 only, all claims checked; the callback is a verified App Link (D41), and an unexpected one is ignored |
 | Code | all `unsafe` and JNI confined to `halite-app-platform`; the Java helper never sees the vault |
 
 ## Limits and open items
@@ -26,4 +27,7 @@ The TOTP secrets: whoever has them can produce your codes.
 - **Sharing a backup** goes through a read-only, unexported provider that only serves the shared file, to the app given a one-time grant; no storage permissions.
 - **QR scanning:** the camera permission is asked only when scanning; the scanner screen blocks screenshots; camera frames and the scanned link are wiped from memory after use, and the link goes from the decoder to the vault without passing back through Java.
 - **The release signing key** (not yet made by the owner): every future update must be signed with the same key, or Android refuses to install it over the existing app; losing it means users must uninstall (and restore from a backup), and anyone holding it could sign an update that installs over the real app. Keep it off the repository, with a safe, encrypted backup.
+- **Signing out revokes only once Halite ID can:** Halite ID has no revocation endpoint yet (it's part of story ID-A). Until then the app skips that step quietly and only deletes its copy, and the refresh token stays valid at Halite ID until it expires (30 days, rotating). Only the fake Halite ID has tested revocation so far.
+- **M2-S1 not yet tested on a device or against the real Halite ID:** that needs ID-A, which brings the `halite-app` client, the App Link files and JWT access tokens.
+- **Root certificates are bundled** (webpki-roots), not the device's: a change to Mozilla's list reaches users only with an app update.
 - **If the key is lost** (new biometrics, or the screen lock removed), the vault can't be opened; the app offers restoring a backup (M1-S7) or starting over (which deletes everything).

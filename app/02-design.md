@@ -106,8 +106,30 @@ The private `halite-common` dependency is fetched with the `HALITE_COMMON_TOKEN`
 - **Permission:** `CAMERA` is asked for only when the scanner opens; the camera is declared optional (`required="false"`), so devices without one can still install the app.
 - **App:** `Platform::has_camera()` and `scan_qr(done)` (the desktop stand-in has no camera); the "Scan a QR code" button appears only when there is a camera. Pasted and scanned links share one add path, the scanned link held in wiped memory. An interface-test check confirms the camera-less desktop shows no scan button.
 
+## Sign-in through Halite ID (M2-S1, halite-app PR #11; not yet tested on a device or against the real Halite ID)
+- **`halite-app-net`**, a new crate:
+  - `http`: requests go through a `Transport` trait. The real one uses ureq 3.5 with rustls and the bundled Mozilla root certificates (webpki-roots). It allows only `https://` URLs, follows no redirects, times out after 20 s and limits bodies to 1 MiB. Debug output hides queries and bodies.
+  - `jose`: checks JWTs against Halite ID's published keys (JWKS). It accepts only ES256, so a token can't choose its algorithm or use `none`.
+  - `oidc`: the app is a public client (RFC 8252, no secret).
+    - Discovery must name exactly the configured issuer, and every endpoint must be https.
+    - The sign-in URL carries PKCE (S256), `state`, `nonce`, the scope `openid profile` and `resource=https://halite-cicd.ensui.dev` (RFC 8707, D39).
+    - The callback checks `state` first (an answer to another request is never acted on), then a 10-minute limit, `iss` when present, and the code.
+    - The ID token is checked for `iss`, `aud` and `azp`, `exp` and `iat` (with 5 minutes of clock skew), `nonce`, and a non-empty `sub`.
+    - Refresh rotates tokens; `invalid_grant` on a refresh means "signed out".
+    - Sign-out revokes the tokens through RFC 7009 when Halite ID publishes a revocation endpoint.
+  - `fake`: an in-memory Halite ID for the tests and the desktop build, following the request and response shapes agreed with halite-dev. The plan's loopback stand-in for the desktop was replaced by this.
+  - 18 tests.
+- **App:** Settings has a "Halite ID" row with Sign in, Cancel sign-in and Sign out. It shows "Signed in as <name>", or the reason a sign-in failed. Discovery and the code exchange run on worker threads, off the UI.
+- **Storage:** the sign-in is kept in `signin.hal`, sealed with ChaCha20-Poly1305 under the vault's data key, so it can only be read while the vault is unlocked. The file has its own magic, `HALS`, so a sign-in file and a vault file can't be swapped. It's never included in a backup, so a restored vault starts signed out. When the data key changes (a restore or starting over), the file is deleted, and a file that won't open is deleted too. Tokens in memory are wiped when dropped. A sign-in can't finish into a locked vault: locking cancels it, and an answer that arrives afterwards is revoked.
+- **Android:** `Bridge.signIn` opens the browser. `SignInActivity` has an auto-verified App Link filter for `https://halite-id.ensui.dev/app/callback` (D41). It hands the URL to Rust and brings the app back; a link that arrives with no sign-in waiting is ignored. The manifest adds `INTERNET` and sets `usesCleartextTraffic="false"`.
+- **Interface tests** (Slint's testing backend), 3 new ones:
+  - a sign-in stays encrypted across a restart, and signing out revokes at Halite ID;
+  - a declined sign-in shows its message;
+  - a restored vault starts signed out.
+- **Checks:** Clippy is clean for the desktop and Android, and the release APK builds.
+
 ## Licences (cargo-deny)
-Slint's 12 crates are allowed only under `LicenseRef-Slint-Royalty-free-2.0`, never under GPL-3.0 (the royalty-free licence requires showing Slint's `AboutSlint` badge). BSL-1.0 is allowed (`clipboard-win` and `error-code`, through `arboard` on desktop); `fidderr/slint` is an allowed git source.
+Slint's 12 crates are allowed only under `LicenseRef-Slint-Royalty-free-2.0`, never under GPL-3.0 (the royalty-free licence requires showing Slint's `AboutSlint` badge). BSL-1.0 is allowed (`clipboard-win` and `error-code`, through `arboard` on desktop); `fidderr/slint` is an allowed git source. CDLA-Permissive-2.0 is allowed only for `webpki-roots` (Mozilla's root certificate list, a data licence; M2-S1).
 
 ## Measured on the test device (M1-S1)
 First frame about 173 ms; content on screen 368 ms (the prototype: 194 / 348 ms). Tests pass; clippy is clean on desktop and Android; cargo-deny is clean.
