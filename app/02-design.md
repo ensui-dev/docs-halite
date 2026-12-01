@@ -58,7 +58,7 @@ Built in halite-app PR #4. **Not yet tested on the device** (it needs a screen l
 - **Screens:** Setup, Locked, and "Key lost" (offering "Restore a backup", which comes in S7, and "Start over" behind a confirmation); a Lock button.
 - **Prompts** open by themselves on a cold start and when returning to a locked app. Their answers come back through a mailbox and a `prompt-done` Slint callback, so interface state never crosses threads.
 - **Auto-lock** 60 seconds after leaving the app (D31), from Android's pause and resume events (`slint::android::init_with_event_listener`); it locks even while the app stays in the background, so the codes leave memory.
-- **Where the vault lives:** `internal_data_path()/vault` on Android; on the desktop `$HALITE_APP_DATA` or `~/.local/share/halite-app-dev`, where the stand-in keeps its unprotected key in a development file and prints a warning.
+- **Where the vault lives:** `internal_data_path()/vault` on Android; on the desktop `$HALITE_APP_DATA`, else `$XDG_DATA_HOME/halite-app-desktop`, else `~/.local/share/halite-app-desktop` (renamed from `~/.local/share/halite-app-dev` in M2-S3; an older development folder isn't moved), where the stand-in keeps its unprotected key in a development file and prints a warning.
 - 12 tests pass; clippy clean on desktop and Android; cargo-deny clean.
 
 ## Accounts (M1-S5)
@@ -151,6 +151,23 @@ The private `halite-common` dependency is fetched with the `HALITE_COMMON_TOKEN`
   - 4 API tests;
   - a formatting test (`board.rs`);
   - 2 interface tests: the page with Refresh, plus locking clearing it; and an expired token being renewed, plus a revoked sign-in signing out.
+
+## Project and job pages (M2-S3, halite-app PR #13; not yet tested on a device or against the real Halite CI/CD)
+- **API client:** three more reads, with names and ids percent-encoded in the path:
+  - `GET /projects/{name}`: the project with its versions (`version`, `published_at`, `major_from_current`) and its history (jobs);
+  - `GET /jobs/{id}`: one job;
+  - `GET /jobs/{id}/log?after=<bytes>`: the log from a byte offset, as `{offset, text, done}`.
+- **Reading what's on screen:** `suite.rs` reads whatever the visible page needs: the dashboard, a project, or a job with its log offset. Each answer records which page it was for. An answer for a page that's no longer shown is dropped, and the current page is read at once. (The interface test found a bug here, the job page staying on "Loading…" after a stale answer, which is fixed.)
+- **Interface:** the project and job lines on the Suite page are buttons.
+  - **Project page:** a status line ("Version 1.4.2 on hetzner-vc, last deploy …"), then **Versions** ("2.0.0 / Published 10 min ago, a major update", "1.4.2 / …, running now"), then **History** (buttons for jobs).
+  - **Job page:** a title ("halite-id: Deploy 0.3.0"), a status ("Running, started by owner just now" or "Succeeded, started …, ended …"), and the log in a monospace font, labelled "Log" for screen readers.
+  - **Following the log:** while the page is on screen, the log is read from the last offset every 5 seconds until the server says the job is done (D42). The view stays at the end, and at most 64 KiB is kept: the end of the log, cut at a line break.
+  - **Back** returns to the page the job was opened from, the project or the Suite page.
+  - Locking or signing out clears these pages too.
+- **Tests:**
+  - 1 API test (project, job, and the log read in pieces);
+  - 1 formatting test (versions);
+  - 1 interface test: open a project, open its running job, follow the log to the end, and check that locking clears it.
 
 ## Licences (cargo-deny)
 Slint's 12 crates are allowed only under `LicenseRef-Slint-Royalty-free-2.0`, never under GPL-3.0 (the royalty-free licence requires showing Slint's `AboutSlint` badge). BSL-1.0 is allowed (`clipboard-win` and `error-code`, through `arboard` on desktop); `fidderr/slint` is an allowed git source. CDLA-Permissive-2.0 is allowed only for `webpki-roots` (Mozilla's root certificate list, a data licence; M2-S1).
