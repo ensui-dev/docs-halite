@@ -81,6 +81,7 @@ The names match the `halite-mobile-core` repository and avoid halite-common's `h
   - 4 unit tests: the generator fills every slot, the schemes differ from Material's baseline, all apps share one action ink, and each app has its own accent.
   - CI regenerates the theme and fails if the generated code differs from the committed code. The release publishes it to GitHub Packages as `dev.ensui.halite:halite-ui-android`, next to the core (D58).
   - The iOS counterpart, `HaliteUI`, isn't built yet.
+- **App icons from the working marks** (part of halite-app PR #17): `design/marks/` is a copy of the working monograms (DS25) for Halite, Halite ID, Halite CI/CD and Halite Vault, and `design/marks/SOURCE` names the design commit. `scripts/gen-marks.py` writes an app's Android adaptive icon (accent tile, mark, themed monochrome layer) and its 24 dp notification icon as vector drawables. It's generic, so the designer's final marks can replace the SVGs with nothing else changing.
 - **Licences:** `deny.toml` allows MPL-2.0 for UniFFI's crates only, which are used unmodified (accepted by the owner, D59).
 - **The CI/CD client follows the real CICD-A and CICD-B API** as agreed for M2:
   - versions carry a `v` prefix and no publish date;
@@ -91,6 +92,13 @@ The names match the `halite-mobile-core` repository and avoid halite-common's `h
 - **Still open:**
   - how the app repositories consume the XCFramework (a `Package.swift` with URL and checksum), settled at N3;
   - *Decided:* the minimum iOS version, iOS 26 (D63); the cost of GitHub's macOS runners (D59). The owner approved renaming the repository to `halite-mobile-core` and creating `halite-vault`, `halite-id-mobile` and `halite-cicd-mobile` (D53); done after halite-app PRs #16, #13 and #15 merge.
+
+## Why a sign-in ended (built, not yet in a pull request)
+For D65 and the design's security states (DS22, pattern 17). Branch `feat/N1-signout-reason` (commit 5fc4767), stacked on halite-app PR #17:
+- In `halite-mobile-net`, `OidcError::SignedOut` carries a `SignOutReason`: `PasswordChanged`, `AuthenticatorChanged`, `SignedOutElsewhere`, `AccountReset`, `AccountDisabled`, `SessionExpired`, `RevokedByApp`, or `Unknown` for a missing or unrecognised reason.
+- It's read from the `reason` field of a refused refresh (`invalid_grant`). Halite ID sends that field only after M2, so until then every sign-out is `Unknown` and the apps show the generic text.
+- Device keys stay registered across a sign-out (D65): a test checks that the stored key still signs after a password change and a new sign-in.
+- *Open:* Halite CI/CD's API has no way to check that a stored device key is still registered without acting. Whether to ask for one is with the mobile design.
 
 ## The data key outside Rust (a known limit)
 N0 keeps the copies of the data key outside Rust few and short-lived:
