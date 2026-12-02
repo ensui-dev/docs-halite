@@ -78,5 +78,5 @@ Decisions that apply to every Halite app. Numbers are shared with the per-app de
 | — | Halite Projects without Halite ID? | D37 has Projects sign the team in through Halite ID; under D44 it should also work without it (e.g. local accounts, as Halite CI/CD has); **to confirm** |
 | — | Halite Forge's package registry (D58): formats and order | to confirm when Forge is planned: Maven and SwiftPM binary targets first (for the mobile core), Cargo and OCI likely later. Under D44 it stays optional for the other apps; Halite CI/CD keeps pulling images from any OCI registry |
 | — | Next.js engineering plan (D57) | partly decided (D61: a monorepo, hash-based CSP, the theme per device; the frontends call the APIs from the server); still open: hosting, and the rest of the plan |
-| — | Design system (D57) | being designed; the approved decisions are in [design-system.md](design-system.md) (DS1–DS22, approved 2026-12-01 and 2026-12-02) |
+| — | Design system (D57) | being designed; the approved decisions are in [design-system.md](design-system.md) (DS1–DS24, approved 2026-12-01 and 2026-12-02) |
 | — | Halite ID: let an app require PKCE even as a confidential client? | review finding 5; design choice, low severity |
