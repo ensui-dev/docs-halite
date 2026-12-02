@@ -73,3 +73,12 @@ Done by the developer with the owner's OK:
 - **Approval:** done by the developer with the owner's OK, given on 2026-12-01 ("yes for tagging, merging, and the move").
 - **Owner (D34):** `ensui` became the owner on upgrade; `user list` shows "ensui: admin (owner)".
 - With v0.3.0 production also has the owner role (D34, PR #36).
+
+## v0.4.0 (2026-12-02)
+- **Deployed:** Halite ID v0.4.0 and Halite CI/CD v0.4.0 from the GitHub releases, between 02:59 and 03:01 UTC, by the developer with the owner's OK. The checksums were verified; the installers and systemd units are identical to v0.3.0's.
+- **Backups first:** each app took a backup before the upgrade (`20261202T025949Z`).
+- **Migrations:** at version 3 in both apps.
+- **The agent** `vclubroom-prod` reconnected after the upgrade.
+- **The JSON API** (`/api/v1`, CICD-A and CICD-B) is live. It's usable once the phone app's client is registered in Halite ID, which waits for the app's client ID and signing fingerprint.
+- **Not in production yet:** halite-cicd #43 (reading your own device keys, in review), for the next release.
+- **Checked from outside** (by the documentation review, 2026-12-02): `/healthz` reports `halite-cicd` 0.4.0, `core_version` 0.5.0, status ok, with the `database` check ok; `/api/v1/servers` without a token answers 401 with `WWW-Authenticate: Bearer error="invalid_token"`.

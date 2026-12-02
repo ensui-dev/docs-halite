@@ -38,3 +38,12 @@ The owner's live installation. Specific to this deployment; the general procedur
 - **Approval:** done by the developer with the owner's OK, given on 2026-12-01 ("yes for tagging, merging, and the move").
 - **Owner (D34):** `ensui` became the owner on upgrade; `user list` shows "ensui: admin (owner)".
 - The two known issues above are gone: fresh app sign-ins work in Chromium-based browsers (#12), and only the owner can change admins (#11).
+
+## v0.4.0 (2026-12-02)
+- **Deployed:** Halite ID v0.4.0 and Halite CI/CD v0.4.0 from the GitHub releases, between 02:59 and 03:01 UTC, by the developer with the owner's OK. The checksums were verified; the installers and systemd units are identical to v0.3.0's.
+- **Backups first:** each app took a backup before the upgrade (`20261202T025949Z`).
+- **Migrations:** at version 3 in both apps.
+- **Halite CI/CD is an API:** `halite-id client resource halite-cicd https://halite-cicd.ensui.dev`, so first-party apps can get access tokens for Halite CI/CD's JSON API (ID-A).
+- **Not done yet:** registering the phone app's client and the `[android_app]` section (App Links), which wait for the app's client ID and signing-certificate fingerprint.
+- **Not in production yet:** halite-id #17 and #18 (merged after the v0.4.0 tag) and #19 (in review). They go into the next release.
+- **Checked from outside** (by the documentation review, 2026-12-02): `/healthz` reports `halite-id` 0.4.0, `core_version` 0.4.0, status ok, with the `database` check ok.
