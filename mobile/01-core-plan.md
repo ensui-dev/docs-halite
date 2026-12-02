@@ -94,11 +94,11 @@ The names match the `halite-mobile-core` repository and avoid halite-common's `h
   - *Decided:* the minimum iOS version, iOS 26 (D63); the cost of GitHub's macOS runners (D59). The owner approved renaming the repository to `halite-mobile-core` and creating `halite-vault`, `halite-id-mobile` and `halite-cicd-mobile` (D53); done after halite-app PRs #16, #13 and #15 merge.
 
 ## Why a sign-in ended (built, not yet in a pull request)
-For D65 and the design's security states (DS22, pattern 17). Branch `feat/N1-signout-reason` (commit 5fc4767), stacked on halite-app PR #17:
+For D65 and the design's security states (DS22, pattern 17). Branch `feat/N1-signout-reason` (commits 5fc4767 and 045de1b), stacked on halite-app PR #17:
 - In `halite-mobile-net`, `OidcError::SignedOut` carries a `SignOutReason`: `PasswordChanged`, `AuthenticatorChanged`, `SignedOutElsewhere`, `AccountReset`, `AccountDisabled`, `SessionExpired`, `RevokedByApp`, or `Unknown` for a missing or unrecognised reason.
 - It's read from the `reason` field of a refused refresh (`invalid_grant`). Halite ID sends that field only after M2, so until then every sign-out is `Unknown` and the apps show the generic text.
 - Device keys stay registered across a sign-out (D65): a test checks that the stored key still signs after a password change and a new sign-in.
-- *Open:* Halite CI/CD's API has no way to check that a stored device key is still registered without acting. Whether to ask for one is with the mobile design.
+- **Checking the device key:** `Api::device_key` reads `GET /api/v1/device-keys/{key_id}` and returns the key's name, when it was created and when it last signed an action, or nothing on a 404 (the key was removed, or isn't this person's). The apps call it after every sign-in and whenever they come to the front, so a removed key is set up again while the sign-in is still fresh, and the "removed" state shows before any biometric prompt (the mobile design's decision). *Not built yet on the server:* that endpoint has been requested for Halite CI/CD, beside the device-key work in halite-cicd PR #40.
 
 ## The data key outside Rust (a known limit)
 N0 keeps the copies of the data key outside Rust few and short-lived:
