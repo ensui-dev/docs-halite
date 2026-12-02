@@ -94,7 +94,7 @@ The names match the `halite-mobile-core` repository and avoid halite-common's `h
   - *Decided:* the minimum iOS version, iOS 26 (D63); the cost of GitHub's macOS runners (D59). The owner approved renaming the repository to `halite-mobile-core` and creating `halite-vault`, `halite-id-mobile` and `halite-cicd-mobile` (D53); done on 2026-12-02, after halite-app PRs #16, #13 and #15 merged.
 
 ## Why a sign-in ended (in review)
-For D65 and the design's security states (DS22, pattern 17). halite-mobile-core PR #18 (branch `feat/N1-signout-reason`, 4 commits, tip fc0c7ff), stacked on PR #17; the app's developer reports that `cargo test` passes and clippy is clean:
+For D65 and the design's security states (DS22, pattern 17). This is groundwork in the core for the Halite ID and CI/CD apps, done during N1; Halite Vault doesn't use it, so it has no N label. halite-mobile-core PR #18 (branch `feat/N1-signout-reason`, 4 commits, tip fc0c7ff), stacked on PR #17; the app's developer reports that `cargo test` passes and clippy is clean:
 - In `halite-mobile-net`, `OidcError::SignedOut` carries a `SignOutReason`: `PasswordChanged`, `AuthenticatorChanged`, `SignedOutElsewhere`, `AccountReset`, `AccountDisabled`, `SessionExpired`, `RevokedByApp`, or `Unknown` for a missing or unrecognised reason.
 - It's read from the `reason` field of a refused refresh (`invalid_grant`). Halite ID sends that field only after M2, so until then every sign-out is `Unknown` and the apps show the generic text.
 - Device keys stay registered across a sign-out (D65): a test checks that the stored key still signs after a password change and a new sign-in.
