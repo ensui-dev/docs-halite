@@ -27,7 +27,16 @@ A standalone authenticator for Android (iOS later): no server, no network, its o
 ## Build
 - A native Jetpack Compose app, package `dev.ensui.halite.vault`, minSdk 30 (D32), targetSdk 36.
 - It depends on `halite-core-android` 0.1.0-dev, built locally into `~/.m2` until the core's first release tag (then from GitHub Packages, D58).
-- A placeholder Material 3 theme until the design system's tokens are agreed (DS1–DS9, [../../suite/design-system.md](../../suite/design-system.md)).
+- The suite's Compose theme, `HaliteTheme(HaliteApp.VAULT)` from `halite-ui-android` ([../01-core-plan.md](../01-core-plan.md)), generated from the approved design tokens (DS21, [../../suite/design-system.md](../../suite/design-system.md)). *Built locally and not yet committed:* it's committed after its on-device UI test.
+
+## Accessibility (built locally, not yet committed)
+The accessibility rules (DS20), as reported by the app's developer. This work is committed after its on-device UI test runs, so none of it is tested yet:
+- each code row reads as one sentence, with the digits spelled out and "changes in N seconds";
+- "Copy code" and "Show code" as custom accessibility actions;
+- "Copied" is announced, with a confirm haptic;
+- screen titles are headings; status text is a polite live region; the countdown bar stays silent;
+- after an auto-lock the app says "Locked after 1 minute away.";
+- Compose UI tests with Android's accessibility checks, run on the device against the real core.
 
 ## Design
 - **`KeyGuard`:** the vault key is in the Android Keystore under the alias `halite-vault-key`.
