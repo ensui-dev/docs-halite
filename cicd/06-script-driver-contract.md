@@ -11,7 +11,7 @@ Built in Halite CI/CD story E2-S3a (halite-cicd PR #5, merged).
 | rollback | `<script> rollback <by_flag> <login>` |
 | status | `<script> status --json` |
 
-`by_flag` defaults to `--by`; `major_flag` has no default. These two flags are the only parts a project can rename; the commands (`<version>`, `rollback`, `status --json`) and the exit codes below are fixed. The command is always the first argument (a test guarantees it). Versions are `vX.Y.Z` with 1–4 digits per part and no leading zeros (design §2.3); logins are `a-z`, `0-9`, `-`, 1–39 characters.
+`by_flag` defaults to `--by`; `major_flag` has no default. These two flags are the only parts a project can rename; the commands (`<version>`, `rollback`, `status --json`) and the exit codes below are fixed. The command is always the first argument (a test guarantees it). Versions are `vX.Y.Z` with 1–4 digits per part and no leading zeros (design §2.3), or a candidate version `vX.Y.Z-rc.N` for a project that accepts them (see "Candidate versions" below); logins are `a-z`, `0-9`, `-`, 1–39 characters.
 
 ## How the script is run
 - No shell: the script is executed directly with the argument list above.
@@ -47,7 +47,7 @@ One JSON object on stdout (at most 64 KB):
  "services": {"<name>": "<state>", ...}}
 ```
 - `live`, `previous` and `healthy` are required; `services` is optional; any other field (e.g. Virtual Clubroom's `last`) is ignored.
-- Versions must be `vX.Y.Z` or a label of `[A-Za-z0-9._@+-]`, 1–64 characters (e.g. `main@abc1234`); labels are shown but never offered as deploy targets.
+- Versions must be `vX.Y.Z`, `vX.Y.Z-rc.N` (read as a candidate version, E7-S2) or a label of `[A-Za-z0-9._@+-]`, 1–64 characters (e.g. `main@abc1234`); labels are shown but never offered as deploy targets.
 - Service names and states are cleaned into labels: other characters become `-` (`reverted ok` → `reverted-ok`); an empty value becomes `unknown`.
 - If the output isn't a valid object, or the call fails or times out, the dashboard gets a `status_error` instead.
 
@@ -64,7 +64,18 @@ timeout = "20m"                       # optional; default "30m"
 ```
 A script that follows this contract needs only `name`, `driver` and `script` (plus `env` for anything it needs, such as `HOME`). Only the two flag names can be adapted here; a script with other commands or exit codes needs a small wrapper script that translates them.
 
-**Planned, not built** (epic E7, D64): two optional additions. A declaration that the script **accepts release candidates** (`vX.Y.Z-rc.N`, deployed on QA projects only), and an optional **`refresh-data`** command (back up on production, restore on QA), called only for chains where it's enabled. It scrubs personal data by default and must report that it did; an unscrubbed copy needs a separate per-chain setting confirmed with the second factor (D64). *The exact way the script reports scrubbing is to be specified with E7-S5.* Projects that don't declare them keep working unchanged. Virtual Clubroom's deploy script needs an update to use them.
+## Candidate versions (E7-S2, D64; built, not yet in a pull request: halite-cicd branch `feat/candidate-versions`, 66077f3, stacked on `feat/chains`)
+An optional addition: projects that don't declare it work unchanged.
+- **Grammar:** `vX.Y.Z-rc.N`, where N follows the same rule as the other parts: 1–4 digits, at least 1, no leading zeros. `-rc.0`, `-rc.01`, `-rc1` and `-RC.1` are invalid. **Order:** `v1.5.0-rc.1` < `v1.5.0-rc.2` < `v1.5.0`.
+- **Agent config:** `release_candidates = true` in a `[[project]]` table; optional, default false. For QA servers only, never production (`packaging/config.example.toml`).
+- **Call:** unchanged, `<script> vX.Y.Z-rc.N <by_flag> <login>`, plus `<major_flag>` when confirmed; made only for a project that declares it.
+- **Undeclared project:** the outcome is `rejected` and no script runs, so there's no exit code. The job message is "<project> doesn't accept candidate versions such as <version>: release_candidates isn't set for it in the agent's configuration". This applies to remote jobs and the break-glass command line alike.
+- **`status --json`** may report candidate versions in `live` and `previous`; they're read as versions.
+- **Where they're offered:** see [02-design.md](02-design.md), "Deployment chains": only on a chain stage other than the last, and only when the agent declares the project.
+
+**Planned, not built** (epic E7, D64): an optional **`refresh-data`** command (back up on production, restore on QA), called only for chains where it's enabled. It scrubs personal data by default and must report that it did; an unscrubbed copy needs a separate per-chain setting confirmed with the second factor (D64). *The exact way the script reports scrubbing is to be specified with E7-S5.* Projects that don't declare it keep working unchanged.
+
+**Virtual Clubroom** has no QA stage, so it won't declare `release_candidates`, and its production `deploy.sh` stays `vX.Y.Z` only (confirmed by its developer on 2026-12-02, after the developer told them about E7-S2).
 
 **Planned, not built** (story E2-S7, later): per-project `commands` (the words for rollback and status) and `exit_codes` (e.g. `5 = "busy"`) in the agent config, so a script with different words or codes fits without a wrapper.
 

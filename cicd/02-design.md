@@ -64,7 +64,7 @@ Every value is checked when a message is decoded; a message with an invalid valu
 
 | Type | Rule |
 |---|---|
-| `Version` | `vMAJOR.MINOR.PATCH`, 1–4 digits per part, no leading zeros (stricter than a deploy script's `^v\d+\.\d+\.\d+$`) |
+| `Version` | `vMAJOR.MINOR.PATCH`, 1–4 digits per part, no leading zeros (stricter than a deploy script's `^v\d+\.\d+\.\d+$`); or, from E7-S2 (not yet in a pull request), a candidate version `vMAJOR.MINOR.PATCH-rc.N` with the same digit rule and N ≥ 1, ordered before its release |
 | `VersionLabel` | a `Version`, or any `Label` for versions that aren't releases (e.g. `main@abc1234`); only `Version`s can be deployed |
 | Project name | `a-z`, `0-9`, `-`; 1–63 characters |
 | Login | `a-z`, `0-9`, `-`; 1–39 characters (the dashboard user recorded by the deploy script) |
@@ -89,7 +89,7 @@ Every value is checked when a message is decoded; a message with an invalid valu
 ### Agent → control plane
 | Message | Fields | Meaning |
 |---|---|---|
-| `hello` | `agent_version, protocol, projects` | first message after connecting |
+| `hello` | `agent_version, protocol, projects`, optional `candidates` (E7-S2) | first message after connecting |
 | `heartbeat` | `uptime_s, load_milli` | every 15 s; load average × 1000 as an integer, so JSON never has to carry NaN or infinity |
 | `pong` | — | reply to `ping` |
 | `job_log` | `job_id, seq, stream (stdout \| stderr), line` | one line of deploy output |
@@ -300,6 +300,11 @@ Connection, heartbeat and reconnect are built in story E2-S1 (merged as halite-c
   - **Command line:** `halite-cicd chain add <name> <project> <project>...` (first stage first), `chain list`, `chain remove <name>`; each takes `--config PATH`. Audited as `chain.add` (the detail is the order, such as "qa → prod") and `chain.remove`.
   - **Pages:** a "Deployment chains" card on `/projects` lists each chain and its stages; admins can add and remove chains there (CSRF token and the admin role, otherwise 403, like every admin action). The project page says where a project sits, for example "Stage 1 of 2 in chain *app*, before *app-prod*."
   - **Not in E7-S1:** gates, approvals and promotion (E7-S4), so a chain doesn't change how deploys work yet.
+  - **Candidate versions** (E7-S2; built, not yet in a pull request: halite-cicd branch `feat/candidate-versions`, 66077f3, stacked on `feat/chains`). Script side: [06-script-driver-contract.md](06-script-driver-contract.md), "Candidate versions".
+    - **Protocol:** `hello` gains an optional `candidates` list, the projects with `release_candidates = true`. It's left out when empty, so the protocol stays at version 1. An agent that declares candidates is refused by an older control plane (unknown field).
+    - **Stored** in `agents.candidates` (PostgreSQL migration 0005, a JSON array), keeping only names the agent also lists in `projects`.
+    - **Rule:** candidates are listed, deployable and accepted by `/api/v1` only for a project that is a chain stage other than the last **and** whose agent declared it. Elsewhere the refusal reads "Candidate versions deploy only to a chain's QA stages, never its last stage, and only when that server's agent sets release_candidates for the project."
+    - **Shown as** "Candidate · v1.5.0-rc.2" (DS24). In `/api/v1`, each of a project's versions gains `candidate` (true or false).
 - **Agent hub:** one task per connected agent; commands go through a per-agent channel; job output fans out to dashboard viewers through a broadcast channel (backs the live log view).
 - **Jobs** (built in E3-S3, halite-cicd PR #12, merged):
   - **States:** `sent` (the command was handed to the agent's connection) → `running` (the first output line arrived) → `succeeded | failed | rejected | busy | broken` (the agent's outcome). If the connection drops while a job is `sent` or `running`, it becomes `lost`; when the agent reconnects and reports, `lost` is resolved to the outcome (or back to `running` if more output arrives first). There is no queued state: starting a job for an agent that isn't connected is refused (requirement F12). If the connection drops between recording the job and handing over the command, the job is recorded as `rejected` with "the agent disconnected before the job could be sent".
