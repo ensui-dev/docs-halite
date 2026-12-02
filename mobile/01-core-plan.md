@@ -81,6 +81,16 @@ The names match the `halite-mobile-core` repository and avoid halite-common's `h
   - 4 unit tests: the generator fills every slot, the schemes differ from Material's baseline, all apps share one action ink, and each app has its own accent.
   - CI regenerates the theme and fails if the generated code differs from the committed code. The release publishes it to GitHub Packages as `dev.ensui.halite:halite-ui-android`, next to the core (D58).
   - The iOS counterpart, `HaliteUI`, isn't built yet.
+- **Type, shapes and motion in the Compose theme** (built, not yet in a pull request: branch `feat/ui-type-shape-motion`, commits 4ad7b49 and 90b4fbe, on halite-mobile-core PR #17 at ea4caf1):
+  - The token copy is updated to the design commit b346ded, which adds the type role `code.row` (20/28, weight 500, monospace, tabular figures) for a Halite Vault code in a list row. Whether codes stay monospace waits on an owner decision on voice rule 8 (DS11), still open in the design workspace (W-S8-4 item 1); one option recommended by the design workspace moves `code.display` and `code.row` to the body font.
+  - `scripts/gen-ui-tokens.py` also writes `HaliteShapeTypeMotionTokens.kt`:
+    - **Type (DS15):** the system font. Each role takes its Material 3 slot's size, with the tokens' Android family and weight; the monospace roles (`mono`, `codeDisplay`, `codeRow`) get tabular figures (`tnum`). The default-family roles fill 9 Material 3 type slots and the rest keep Material's defaults. The monospace roles are only in `Halite.type`, so `titleLarge` stays the section title.
+    - **Shapes (DS17):** `radius.inner`, `control`, `container`, `dialog` and `sheet` become Material 3's `extraSmall` to `extraLarge`; `HaliteRadius` has all 7 radii.
+    - **Motion (DS18):** `HaliteMotion` has springs for `feedback`, `state`, `enter`, `exit`, `layout` and `celebrate`; `REDUCED_MS` (100 ms) is the cross-fade used under reduced motion.
+  - `HaliteTheme` passes the typography and shapes to Material and provides `Halite.type`.
+  - The package URLs and the Cargo `repository` field point at `halite-mobile-core`.
+  - Tests, as reported by the app's developer: 5 new Gradle tests pass, and `cargo test` and clippy are clean.
+  - Halite Vault keeps its own `codeRow()` style until a core release includes `Halite.type`, then switches to it.
 - **App icons from the working marks** (part of halite-mobile-core PR #17): `design/marks/` is a copy of the working monograms (DS25) for Halite, Halite ID, Halite CI/CD and Halite Vault, and `design/marks/SOURCE` names the design commit. `scripts/gen-marks.py` writes an app's Android adaptive icon (accent tile, mark, themed monochrome layer) and its 24 dp notification icon as vector drawables. It's generic, so the designer's final marks can replace the SVGs with nothing else changing.
 - **Licences:** `deny.toml` allows MPL-2.0 for UniFFI's crates only, which are used unmodified (accepted by the owner, D59).
 - **The CI/CD client follows the real CICD-A and CICD-B API** as agreed for M2:
