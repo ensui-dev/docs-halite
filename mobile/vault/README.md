@@ -4,7 +4,7 @@
 
 A standalone authenticator for Android (iOS later): no server, no network, its own encrypted vault (D51, D52). It's the first native mobile app, N1, matching the Slint app's M1 ([../../app/](../../app/)), on the shared Rust core ([../01-core-plan.md](../01-core-plan.md)).
 
-**Status (2026-12-02): the device UI tests pass on the phone.** The code is in a local repository, `~/halite/halite-vault` (commit 39f91c4). The GitHub repository `ensui-dev/halite-vault` (D62) is created after halite-app PRs #16, #13 and #15 merge (D53), so there's no pull request yet.
+**Status (2026-12-02): the device UI tests pass on the phone.** The code is in a local repository, `~/halite/halite-vault` (commit 39f91c4). The GitHub repository `ensui-dev/halite-vault` (D62) was created on 2026-12-02, private and squash-only, and is still empty. A local commit, a382df9, points the core package URL at `halite-mobile-core`; the first push is pending, so there's no pull request yet.
 
 **First device test (2026-12-01)**, on the HiBy M500 (Android 14, with a PIN lock). Results as reported by the app's developer:
 - **Passed:**
@@ -52,7 +52,7 @@ The accessibility rules (DS20), committed in the local repository (b6e942f):
 - Committed in the local repository (7d9ac7f, with the settings hint from the design review in f247ed4), with unit tests for the rules and the text.
 
 ## Icons and splash
-- The app icon, adaptive icon and notification icon come from the working "va" monogram on a flat tile (DS25; b866aaa, from the mark sources in the mobile core, halite-app PR #17).
+- The app icon, adaptive icon and notification icon come from the working "va" monogram on a flat tile (DS25; b866aaa, from the mark sources in the mobile core, halite-mobile-core PR #17).
 - The splash screen uses the page surface colour, and the reminder icon is tinted with the tile colour (42ca2f6).
 
 ## Design

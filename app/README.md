@@ -1,8 +1,8 @@
 # Halite app
 
-> **Frozen reference (D55, 2026-12-01).** The owner replaced this single Slint app with a suite of native mobile apps on a shared Rust core (D49–D54): see [../mobile/](../mobile/). After halite-app PRs #16, #13 and #15 merge, this app is frozen as a reference until the native apps reach parity, then removed. What follows documents the Slint app as built.
+> **Frozen reference (D55, 2026-12-01).** The owner replaced this single Slint app with a suite of native mobile apps on a shared Rust core (D49–D54): see [../mobile/](../mobile/). halite-app PRs #16, #13 and #15 merged on 2026-12-02, so this app is now frozen as a reference until the native apps reach parity, then removed. The repository was renamed `halite-mobile-core` the same day; PR numbers carry over. What follows documents the Slint app as built.
 
-The suite's mobile app: Android and iOS, fully in Rust (repository `ensui-dev/halite-app`, private). **Phase 0 done; Slint chosen** (2026-11-29, decision D28) after measuring Slint, Dioxus and Tauri + Leptos on Android ([phase0-prototypes.md](phase0-prototypes.md)). **M1 in progress:** [04-roadmap-and-stories.md](04-roadmap-and-stories.md); design: [02-design.md](02-design.md); security model: [03-security-model.md](03-security-model.md). Decisions: [../suite/decisions.md](../suite/decisions.md), D19–D23.
+The suite's mobile app: Android and iOS, fully in Rust (repository `ensui-dev/halite-app`, private; renamed `ensui-dev/halite-mobile-core` on 2026-12-02). **Phase 0 done; Slint chosen** (2026-11-29, decision D28) after measuring Slint, Dioxus and Tauri + Leptos on Android ([phase0-prototypes.md](phase0-prototypes.md)). **M1 in progress:** [04-roadmap-and-stories.md](04-roadmap-and-stories.md); design: [02-design.md](02-design.md); security model: [03-security-model.md](03-security-model.md). Decisions: [../suite/decisions.md](../suite/decisions.md), D19–D23.
 
 ## What it is (D19)
 An authenticator, a dashboard and a management tool for the whole suite, designed for mobile.
