@@ -27,4 +27,4 @@ Self-hosted deployments for Docker Compose projects on VPSes, with pipelines and
 | `v0.2.0` | the first tagged release: everything through epic E5, the security review fixes, CA rotation, and signing in through Halite ID (PR #34); version bump in PR #35 |
 | `v0.2.1` | the owner role (#36, D34), sha2 0.11.3 (#37, a dependency update so CI's cargo-deny passes); tagged 2026-11-30 |
 | `v0.3.0` | PostgreSQL (D38, D47) and the audit log protected from the app's own role (D48): PR #38, on halite-common `v0.4.0`; tagged 2026-12-01, **in production since 2026-12-01** |
-| *0.4.0, not yet tagged* | CICD-A, the JSON API for the Halite app (`/api/v1`, read with Halite ID access tokens): PR #39, merged 2026-12-02; CICD-B (device keys; deploy, roll back and abandon from the app) is in review as PR #40 |
+| *0.4.0, tag approved, not yet tagged* | the JSON API for the mobile apps: CICD-A (`/api/v1`, read with Halite ID access tokens), PR #39, and CICD-B (device keys; deploy, roll back and abandon from the app), PR #40; both merged 2026-12-02 ([02-design.md](02-design.md), "JSON API for the mobile apps") |
