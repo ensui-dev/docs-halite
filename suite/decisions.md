@@ -68,7 +68,7 @@ Decisions that apply to every Halite app. Numbers are shared with the per-app de
 | # | Question | Notes |
 |---|---|---|
 | — | Use a local Linux build path for iOS? | depends on the Apple SDK licence terms (D22) |
-| — | Mobile sign-in broker enforcement (D54): server design | still to plan |
+| — | Mobile sign-in broker enforcement (D54): server design | still to plan; the approved design pattern for approving a sign-in on the phone uses typed number matching, a 2-digit number shown on the sign-in page and typed on the phone (DS22), which the server design has to support |
 | — | Halite Dash's place in the order (D56) | to plan with the owner |
 | — | Stats and admin APIs each app exposes to Halite Dash (D56) | to plan |
 | — | How Halite Dash degrades when some apps aren't connected (D56, D44) | to plan; under D44, each app must stay fully manageable on its own (its own pages and command line), with Dash an optional layer on top |
@@ -78,5 +78,5 @@ Decisions that apply to every Halite app. Numbers are shared with the per-app de
 | — | Halite Projects without Halite ID? | D37 has Projects sign the team in through Halite ID; under D44 it should also work without it (e.g. local accounts, as Halite CI/CD has); **to confirm** |
 | — | Halite Forge's package registry (D58): formats and order | to confirm when Forge is planned: Maven and SwiftPM binary targets first (for the mobile core), Cargo and OCI likely later. Under D44 it stays optional for the other apps; Halite CI/CD keeps pulling images from any OCI registry |
 | — | Next.js engineering plan (D57) | partly decided (D61: a monorepo, hash-based CSP, the theme per device; the frontends call the APIs from the server); still open: hosting, and the rest of the plan |
-| — | Design system (D57) | being designed; the approved decisions are in [design-system.md](design-system.md) (DS1–DS21, approved 2026-12-01 and 2026-12-02) |
+| — | Design system (D57) | being designed; the approved decisions are in [design-system.md](design-system.md) (DS1–DS22, approved 2026-12-01 and 2026-12-02) |
 | — | Halite ID: let an app require PKCE even as a confidential client? | review finding 5; design choice, low severity |
