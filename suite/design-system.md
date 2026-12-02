@@ -2,7 +2,7 @@
 
 The one design system for the Halite web frontends and mobile apps, made before the engineering plan (D57). The full record lives in the design workspace, `~/halite/halite-design` (a local repository with no remote yet), in `DECISIONS.md`. This page lists the decisions the owner has approved. They're numbered DS1, DS2, … here, which are D1, D2, … in that file, so they don't clash with the suite's D numbers.
 
-**Status:** the first step was approved on 2026-12-01 (DS1–DS8), then DS9–DS15 the same day, and DS16–DS19 on 2026-12-02. They're on the workspace's web branch and not yet merged into its main branch; the owner merges it.
+**Status:** the first step was approved on 2026-12-01 (DS1–DS8), then DS9–DS15 the same day, and DS16–DS20 on 2026-12-02. They're on the workspace's web branch and not yet merged into its main branch; the owner merges it.
 
 | # | Decision |
 |---|---|
@@ -25,5 +25,6 @@ The one design system for the Halite web frontends and mobile apps, made before 
 | DS17 | **Shape and elevation** (`foundations/shape.md`): corner radii with a meaning (4, 8, 12, 16, 28 and full), mapped to Material 3 shapes; continuous corners on iOS; buttons on phones keep the platform's pill or capsule, and system chrome keeps its own radii. Elevation is shown by surface steps and borders, with one exception the owner approved: `shadow.overlay` on web overlays in light mode. |
 | DS18 | **Motion and haptics** (`foundations/motion.md`): motion only to show what changed; six motion roles, each with CSS timing, Material 3 springs and SwiftUI springs; with reduced motion turned on, a short cross-fade or nothing; haptics only for success, error, warning and selection, used sparingly. |
 | DS19 | **Icons** (`foundations/icons.md`): Phosphor (Regular and Fill, core 2.1.1, MIT licence, vendored) is the one icon set inside the apps on the web, Android and iOS; filled means selected; icons scale with the text; icons almost always have a label; a fixed set of status icons that stay distinct without colour or motion. The licence text ships with the vendored set and in each app's open-source notices. |
+| DS20 | **Accessibility** (`foundations/accessibility.md`): WCAG 2.2 AA is the minimum on the web, Android and iOS, with AAA text contrast in the high-contrast modes; everything works by keyboard, and focus is always visible; text scales to 200 % (AX5 on iOS) and the layout reflows; colour never carries meaning alone; forms show errors at each field and in a summary; sign-in is accessible (pasting allowed, passkeys first). Live updates announce changes of state only, never on a timer; a job's output is a log people move through line by line and is not a live region (`aria-live="off"`, also on phones). Toasts that offer an action don't dismiss themselves, and the warning before a session expires is announced. Phone rules cover headings, alternatives to gestures, time limits, Halite Vault codes, notifications, Live Updates and widgets; each platform has automated and manual checks. |
 
-DS1–DS15 were approved by the owner on 2026-12-01, and DS16–DS19 on 2026-12-02, along with the change to DS14.
+DS1–DS15 were approved by the owner on 2026-12-01, and DS16–DS20 on 2026-12-02, along with the change to DS14.
