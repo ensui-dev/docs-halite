@@ -96,7 +96,7 @@ Dependency outside this repo: Virtual Clubroom needs versioned images in a regis
 ### E7 Deployment chains (draft, D64)
 Order: after the Halite app's M2 release (halite-cicd v0.4.0 deployed), before Halite Projects.
 - **E7-S1 Chains:** the model and pages: a migration, command-line commands, audit events.
-- **E7-S2 Release candidates:** the version grammar accepts `vX.Y.Z-rc.N` on QA projects only; the script contract gains an optional "accepts release candidates" declaration ([06-script-driver-contract.md](06-script-driver-contract.md)).
+- **E7-S2 Release candidates:** the version grammar accepts `vX.Y.Z-rc.N` on QA projects only; the script contract gains an optional "accepts release candidates" declaration ([06-script-driver-contract.md](06-script-driver-contract.md)) The interface calls them "candidate versions", labelled "Candidate · v1.5.0-rc.2" (DS24, [../suite/design-system.md](../suite/design-system.md)).
 - **E7-S3 Auto-deploy to the first stage** when the registry webhook (`/hooks/`) reports a new release tag.
 - **E7-S4 Gates, approvals and promotion**, in the dashboard and in `/api/v1` as a signed action (D40), so the phone app can approve.
 - **E7-S5 Refresh QA from production:** the version, plus the opt-in `refresh-data` hook (off by default, enabled per chain, second factor required, scrubbing by default; CI/CD orchestrates and never stores the data).
