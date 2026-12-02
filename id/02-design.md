@@ -53,7 +53,7 @@ The home page greets the signed-in user; signed-out visitors are sent to `/login
 ## Pages (E2-S5)
 - **Your account** (`/account`):
   - Profile: name and email (they're sent to apps); audited `account.profile`.
-  - Change password, new authenticator, sessions: as in Halite CI/CD.
+  - Change password, new authenticator, sessions: as in Halite CI/CD, with one difference (D65): a password change or a new authenticator also revokes every refresh and access token Halite ID issued, so every app and phone is signed out, as an admin reset already did. Only the current browser session stays. Phones' device keys stay registered. The confirmation reads "Password changed. Your other sessions and apps are signed out." (halite-id PR #18). Still to build: its link to "Review phones that can deploy" in Halite CI/CD.
   - Recovery codes: how many are unused, and "Make new recovery codes" (needs the current password and a code; shows the new set once; the old codes stop working; audited `account.recovery_codes`, ok or denied).
 - **Users** (`/users`, admins): add a user (login, name, email, role member or admin), which shows the setup link; change role, reset, disable; admins can't act on themselves here, and the last enabled admin is protected.
 - **Groups** (`/groups`, admins): the list with member counts and an add form (name and "What it's for"); each group's page (`/groups/<name>`) with "Add a member" (choosing among enabled users who aren't members), "Remove from group" and "Remove this group" (with a confirmation). Audited `group.add`, `group.join`, `group.leave`, `group.remove`.
