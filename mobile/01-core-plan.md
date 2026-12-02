@@ -74,6 +74,13 @@ The names match the `halite-mobile-core` repository and avoid halite-common's `h
   - An Android job: Clippy for Android, the Kotlin tests and the AAR.
   - A macOS job: the XCFramework and the Swift tests. It runs only on pushes to main and by hand, not on pull requests, because macOS minutes are billed (D59).
   - On a `v*` tag, the release workflow publishes the AAR to GitHub Packages and attaches the zipped XCFramework, its SwiftPM checksum and the Swift bindings to the release (D58).
+- **The Compose theme, `halite-ui-android`** (commit 10edf44 on halite-app PR #17's branch; built, not yet pushed to the pull request):
+  - `design/tokens/` is a copy of the approved design tokens (DS21), and `design/tokens/SOURCE` names the design commit it came from. The copy matches that design commit file for file.
+  - `scripts/gen-ui-tokens.py` resolves every app and theme (light, dark and both high-contrast modes) and writes `HaliteColorTokens.kt`. That's a Material 3 `ColorScheme` for each app and theme with every slot filled: `primary` is the shared action ink, `secondary` and `tertiary` the app's accent, `inversePrimary` from the opposite theme. It also has `HaliteColors`, with every colour role by its iOS name.
+  - `HaliteTheme(app)` takes light or dark from the system and high contrast from Android 14's contrast setting (high only; medium stays standard). It never uses dynamic colour (a mobile design decision). It needs material3 1.4.
+  - 4 unit tests: the generator fills every slot, the schemes differ from Material's baseline, all apps share one action ink, and each app has its own accent.
+  - CI regenerates the theme and fails if the generated code differs from the committed code. The release publishes it to GitHub Packages as `dev.ensui.halite:halite-ui-android`, next to the core (D58).
+  - The iOS counterpart, `HaliteUI`, isn't built yet.
 - **Licences:** `deny.toml` allows MPL-2.0 for UniFFI's crates only, which are used unmodified (accepted by the owner, D59).
 - **The CI/CD client follows the real CICD-A and CICD-B API** as agreed for M2:
   - versions carry a `v` prefix and no publish date;
