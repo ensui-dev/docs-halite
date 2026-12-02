@@ -11,7 +11,8 @@ Status: draft for review, 2026-11-28. Story IDs follow `E<epic>-S<story>`; branc
 | **E3 Control plane core** | server skeleton, agent hub, CA and enrolment, accounts, audit | agent enrols and stays connected; admin signs in with TOTP; audit records it all |
 | **E4 Dashboard** | the web interface | deploy/rollback from the browser with live logs; history; PPR-style streamed pages |
 | **E5 Hardening and first production use** | review, backups, runbook, Virtual Clubroom in production | security review passed; Virtual Clubroom production deployed through it |
-| E6+ Later | CI tokens, notifications, signatures, stats, multi-env | as prioritised |
+| **E7 Deployment chains** (D64; draft, after the M2 release, before Halite Projects) | QA → production chains: auto-deploy to QA, promotion gates, release candidates on QA, refreshing QA from production | a release tag deploys itself to QA and is promoted to production only through the chain's gates |
+| E6+ Later | CI tokens, notifications, signatures, stats | as prioritised (several environments and approvals before production moved to E7) |
 
 Dependency outside this repo: Virtual Clubroom needs versioned images in a registry and a compose file that reads `APP_VERSION` (its CI/CD epic E22). E2 can be built and tested against a demo compose project before that lands.
 
@@ -91,6 +92,18 @@ Dependency outside this repo: Virtual Clubroom needs versioned images in a regis
   *Status (2026-11-28):* done. First real deploy (v1.1.0, 16:36 UTC), then a deploy of v1.1.1 and a rollback to v1.1.0 (20:09 and 20:11 UTC), all from the dashboard through the agent `vclubroom-prod`, all succeeded (as reported by the developer; [deployments/production.md](deployments/production.md)). With this, epic E5 is complete apart from copying backups off the server, an operations task for the owner.
 - **E5-S5 CA rotation** (added 2026-11-28) — rotate the agents' CA with one command, keeping users, projects and history; agents re-enrol with printed commands.
   *Status (2026-11-28):* merged into halite-cicd (PR #27). `halite-cicd ca show` and `ca rotate`; runbook updated.
+
+### E7 Deployment chains (draft, D64)
+Order: after the Halite app's M2 release (halite-cicd v0.4.0 deployed), before Halite Projects.
+- **E7-S1 Chains:** the model and pages: a migration, command-line commands, audit events.
+- **E7-S2 Release candidates:** the version grammar accepts `vX.Y.Z-rc.N` on QA projects only; the script contract gains an optional "accepts release candidates" declaration ([06-script-driver-contract.md](06-script-driver-contract.md)).
+- **E7-S3 Auto-deploy to the first stage** when the registry webhook (`/hooks/`) reports a new release tag.
+- **E7-S4 Gates, approvals and promotion**, in the dashboard and in `/api/v1` as a signed action (D40), so the phone app can approve.
+- **E7-S5 Refresh QA from production:** the version, plus the opt-in `refresh-data` hook (off by default, enabled per chain, second factor required, scrubbing by default; CI/CD orchestrates and never stores the data).
+- **Settled by the owner on 2026-12-01** (after the documentation review):
+  - **Auto-promote stays, clearly flagged:** turning it on for a chain needs the second factor; the dashboard marks auto-promoting chains clearly; each promotion is audited as automatic; major versions are never auto-promoted.
+  - **Data copies scrub by default:** the script must report that it scrubbed personal data. An unscrubbed copy needs a separate per-chain setting, confirmed with the second factor, stating that QA is protected like production.
+  - **Changing the script contract** affects Virtual Clubroom's deploy script (cicd/06); its maintainers are told when E7-S2 starts.
 
 ## 4.3 First three stories in order
 1. E1-S1 Workspace and CI.
