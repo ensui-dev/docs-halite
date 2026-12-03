@@ -93,7 +93,7 @@ Approved by the owner on 2026-12-03 (DS29, DS30; the mobile design's DM10–DM15
 - **6cf9559:** the icons, generated again from the new working marks (DS27's marks, design commit c142739).
 - **Tests:** 13 unit tests; lint and the build pass. The 4 interface tests compile but haven't run on a phone yet.
 - **9469737:** the DM12 wording above.
-- **Not yet:** merging accounts when restoring from Settings (DM13). The core function `Vault::merge_backup` is built (halite-mobile-core PR #23, merged on 2026-12-03; see [../01-core-plan.md](../01-core-plan.md)), and it's in core v0.1.0, which Vault moves to in halite-vault PR #2. More options on "Enter a setup key" (8 digits, 60 seconds, SHA-256/SHA-512) and a countdown per row for 60-second codes need the core's code settings (commit 67bc1c2, not yet in a pull request or a release).
+- **Not yet:** merging accounts when restoring from Settings (DM13). The core function `Vault::merge_backup` is built (halite-mobile-core PR #23, merged on 2026-12-03; see [../01-core-plan.md](../01-core-plan.md)), and it's in core v0.1.0, which Vault moves to in halite-vault PR #2. More options on "Enter a setup key" (8 digits, 60 seconds, SHA-256/SHA-512) and a countdown per row for 60-second codes need the core's code settings (halite-mobile-core PR #24, in review, not yet in a release).
 
 ## Security choices
 - **Screenshots and the Recents preview are blocked** (`FLAG_SECURE`).
