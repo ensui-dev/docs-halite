@@ -98,3 +98,6 @@ The rename and the move (D69, D70), done by the developer with the owner's OK, f
 - *Resolved on 2026-12-03:* the owner's redirect rules are in place. Checked from outside by the documentation review: `https://halite-cicd.ensui.dev/account` answers 301 to `https://deploy.halite.sh/account`.
 - **Done later on 2026-12-03** (in Halite ID, with the owner's OK; reported by the developer; see [../../id/deployments/production.md](../../id/deployments/production.md)): the `halite-cicd` client and the `cicd-*` groups are removed, and the phone app's client `halite-deploy-android` is registered. The JSON API is now usable from the phone app.
 - **Still to do:** the Hetzner agent's `server.address` (a separate OK); the cleanup around 2027-01-05.
+
+## Planned: a QA stage for Virtual Clubroom
+Reported by the developer on 2026-12-03, as relayed from Virtual Clubroom's development: the owner decided on a QA → production chain for Virtual Clubroom (its epic E41). QA will be at `qa.clubroom.ft-unix.club` on a new OVH VPS, with demo data only and no `refresh_data`. Virtual Clubroom's team asks for the Halite setup (an agent and the chain) once the VPS exists. Nothing is set up yet.

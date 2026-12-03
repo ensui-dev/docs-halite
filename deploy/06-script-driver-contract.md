@@ -85,7 +85,8 @@ An optional addition: projects that don't declare it work unchanged. The scripts
   - An export doesn't run `status --json` afterwards, because it doesn't change what's live; an import does, like a deploy.
 - **Undeclared project:** rejected without running anything: "<project> doesn't take data refreshes: refresh_data isn't set for it in the agent's configuration".
 - **Protocol:** new server messages `ExportData` (`job_id`, `project`, `by`, `unscrubbed`) and `ImportData` (`job_id`, `project`, `reference`, `by`); `JobResult` gains an optional `export` (`reference`, `scrubbed`), left out when absent. Still protocol version 1.
-- **Not yet:** the dashboard side (E7-S5b): the chain settings and "Refresh <stage> from <last stage>".
+- **The dashboard side** (E7-S5b, the chain settings and "Refresh <stage> from <last stage>"): see [02-design.md](02-design.md), "Deployment chains".
+- *Advice (documentation review):* don't put a credential in the reference, such as a signed download URL. Halite Deploy stores it in its database (`jobs.export_reference`, so also in its backups) and passes it to the import as a command-line argument. Use a name that only the scripts' own credentials can open.
 - **Virtual Clubroom:** nothing changes unless it declares `refresh_data`. The developer told its developer on 2026-12-03 (reported by the developer).
 
 **Virtual Clubroom** has no QA stage, so it won't declare `release_candidates`, and its production `deploy.sh` stays `vX.Y.Z` only (confirmed by its developer on 2026-12-02, after the developer told them about E7-S2).
