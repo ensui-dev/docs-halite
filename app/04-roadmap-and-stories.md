@@ -1,6 +1,6 @@
 # Halite app: roadmap and stories
 
-> **Frozen reference (D55, 2026-12-01).** The owner replaced this single Slint app with a suite of native mobile apps on a shared Rust core (D49–D54): see [../mobile/](../mobile/). After halite-app PRs #16, #13 and #15 merge, this app is frozen as a reference until the native apps reach parity, then removed. What follows documents the Slint app as built.
+> **Frozen reference (D55, 2026-12-01).** The owner replaced this single Slint app with a suite of native mobile apps on a shared Rust core (D49–D54): see [../mobile/](../mobile/). halite-app PRs #16, #13 and #15 merged on 2026-12-02, so this app is now frozen as a reference until the native apps reach parity, then removed. The repository was renamed `halite-mobile-core` the same day; PR numbers carry over. What follows documents the Slint app as built.
 
 **M1 is in progress** (2026-11-29; S1 started), proposed by the app's developer; the owner answered four of its five open questions (D29–D32). UI stack: Slint (decision D28). Milestones: suite decision D19.
 
@@ -21,7 +21,7 @@ Slint, Dioxus and Tauri + Leptos measured on Android; Slint chosen: [phase0-prot
 
 **Order:** S7 (encrypted backup) comes before S6 (QR scanning): backups are part of the security model, since a new fingerprint makes the vault key unusable (D30), and S6 needs a camera, which the test device may not have.
 
-**Status of the code:** S1–S8 are merged (halite-app PRs #1–#7, #9 and #10), and so are M2-S1 and M2-S2 (#11, #12). CI runs on every pull request since PR #7.
+**Status of the code:** S1–S8 are merged (halite-app PRs #1–#7, #9 and #10), and so are M2-S1 to M2-S4 (#11, #12, #13, #15) and the device-test fixes (#16, all three merged on 2026-12-02). CI runs on every pull request since PR #7.
 
 **First device test (2026-12-01)**, on the HiBy M500 (Android 14, API 34, with a secure PIN lock and a camera), with a release build signed with the test key. Results as reported by the app's developer:
 - **Passed:**
@@ -71,8 +71,8 @@ Plan of 2026-12-01 by the app's developer, with the owner's decisions D39–D42.
 |---|---|
 | **M2-S1 Network and sign-in** | A `halite-app-net` crate with rustls; OpenID Connect with discovery, PKCE, state, nonce and the ID-token check; refresh with rotation; encrypted token storage. On Android an App Link activity hands the URL to Rust; on the desktop a loopback stand-in tests against a fake Halite ID. *Status (2026-12-01):* code complete, in halite-app PR #11; the desktop uses an in-memory fake Halite ID instead of a loopback stand-in. 18 network tests and 3 interface tests. Not yet tested on a device or against the real Halite ID, which needs ID-A. Details: [02-design.md](02-design.md), "Sign-in through Halite ID". |
 | **M2-S2 Dashboard** | A Suite tab beside Codes: servers, projects and recent jobs; pull to refresh and polling every 5 s (D42); offline and signed-out states. *Status (2026-12-01):* code complete, in halite-app PR #12. Polling with ETags, token renewal, Codes and Suite tabs; a Refresh button instead of pull to refresh. 4 API tests, 1 formatting test and 2 interface tests. Not yet tested on a device or against the real Halite CI/CD, which needs CICD-A. It also carries a hardening of M2-S1's App Link hand-over. Details: [02-design.md](02-design.md), "The Suite page". |
-| **M2-S3 Project and job screens** | Versions, history, job state and the end of the log. *Status (2026-12-01):* code complete, in halite-app PR #13. Project page (versions, history) and job page with a live log (5 s, the last 64 KiB). 1 API test, 1 formatting test and 1 interface test. Not yet tested on a device or against the real Halite CI/CD (needs CICD-A). Details: [02-design.md](02-design.md), "Project and job pages". |
-| **M2-S4 Device key, deploy and roll back** | A Keystore EC P-256 key with authentication per use (D40); pick a version, the major-version warning, a signed request, then follow the job. *Status (2026-12-01):* code complete, in halite-app PR #15. Device key, registration after sign-in, signed deploy, rollback and abandon, the major-version confirmation, removal at sign-out. 6 API tests and 3 new interface tests. Not yet tested on a device or against the real Halite CI/CD (needs CICD-B). Details: [02-design.md](02-design.md), "Deploy, roll back and abandon". |
+| **M2-S3 Project and job screens** | Versions, history, job state and the end of the log. *Status (2026-12-02):* merged, halite-app PR #13. Project page (versions, history) and job page with a live log (5 s, the last 64 KiB). 1 API test, 1 formatting test and 1 interface test. Not yet tested on a device or against the real Halite CI/CD (needs CICD-A). Details: [02-design.md](02-design.md), "Project and job pages". |
+| **M2-S4 Device key, deploy and roll back** | A Keystore EC P-256 key with authentication per use (D40); pick a version, the major-version warning, a signed request, then follow the job. *Status (2026-12-02):* merged, halite-app PR #15. Device key, registration after sign-in, signed deploy, rollback and abandon, the major-version confirmation, removal at sign-out. 6 API tests and 3 new interface tests. Not yet tested on a device or against the real Halite CI/CD (needs CICD-B). Details: [02-design.md](02-design.md), "Deploy, roll back and abandon". |
 | **M2-S5 Hardening** | Sign-out and revocation, disabled accounts, expired refresh, clock skew; fuzzing the API parsing; interface tests against a fake server; a device test. |
 
 **Order:** ID-A and CICD-A first; M2-S1 can start meanwhile against a fake server.

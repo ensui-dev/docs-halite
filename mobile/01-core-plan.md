@@ -1,6 +1,6 @@
 # N0: the shared mobile core (plan)
 
-Status: **built** on 2026-12-01 (halite-app PR #17; see "As built" below), from the plan by the app's developer that followed D49–D55. Distribution (point 5) was decided by the owner on 2026-12-01 (D58). It lives in `halite-mobile-core`, today's `halite-app` repository, which is renamed later (D53).
+Status: **built** on 2026-12-01 (halite-mobile-core PR #17; see "As built" below), from the plan by the app's developer that followed D49–D55. Distribution (point 5) was decided by the owner on 2026-12-01 (D58). It lives in `halite-mobile-core`, the `halite-app` repository renamed on 2026-12-02 (D53).
 
 ## 1. Who does what
 - **Native side:** the biometric prompt and the Keystore or Keychain.
@@ -51,9 +51,9 @@ The names match the `halite-mobile-core` repository and avoid halite-common's `h
 
 ## 7. Not in N0
 - **No app screens.**
-- **N1** is Halite Vault (formerly Halite Authenticator, D62) for Android (repository `halite-vault`, D62), matching the Slint app's M1. The owner approved creating that repository (D53, D62); it's created after halite-app PRs #16, #13 and #15 merge.
+- **N1** is Halite Vault (formerly Halite Authenticator, D62) for Android (repository `halite-vault`, D62), matching the Slint app's M1. The owner approved creating that repository (D53, D62); it was created on 2026-12-02.
 
-## As built (2026-12-01, halite-app PR #17)
+## As built (2026-12-01, halite-mobile-core PR #17)
 - **Crates:**
   - `halite-mobile`: the vault, store, `OpenVault` session, accounts, `otpauth`, backups, QR decoding;
   - `halite-mobile-net`: sign-in, the Halite CI/CD client, the fake suite;
@@ -74,14 +74,24 @@ The names match the `halite-mobile-core` repository and avoid halite-common's `h
   - An Android job: Clippy for Android, the Kotlin tests and the AAR.
   - A macOS job: the XCFramework and the Swift tests. It runs only on pushes to main and by hand, not on pull requests, because macOS minutes are billed (D59).
   - On a `v*` tag, the release workflow publishes the AAR to GitHub Packages and attaches the zipped XCFramework, its SwiftPM checksum and the Swift bindings to the release (D58).
-- **The Compose theme, `halite-ui-android`** (part of halite-app PR #17):
+- **The Compose theme, `halite-ui-android`** (part of halite-mobile-core PR #17):
   - `design/tokens/` is a copy of the approved design tokens (DS21), and `design/tokens/SOURCE` names the design commit it came from. The copy matches that design commit file for file.
   - `scripts/gen-ui-tokens.py` resolves every app and theme (light, dark and both high-contrast modes) and writes `HaliteColorTokens.kt`. That's a Material 3 `ColorScheme` for each app and theme with every slot filled: `primary` is the shared action ink, `secondary` and `tertiary` the app's accent, `inversePrimary` from the opposite theme. It also has `HaliteColors`, with every colour role by its iOS name.
   - `HaliteTheme(app)` takes light or dark from the system and high contrast from Android 14's contrast setting (high only; medium stays standard). It never uses dynamic colour (a mobile design decision). It needs material3 1.4.
   - 4 unit tests: the generator fills every slot, the schemes differ from Material's baseline, all apps share one action ink, and each app has its own accent.
   - CI regenerates the theme and fails if the generated code differs from the committed code. The release publishes it to GitHub Packages as `dev.ensui.halite:halite-ui-android`, next to the core (D58).
   - The iOS counterpart, `HaliteUI`, isn't built yet.
-- **App icons from the working marks** (part of halite-app PR #17): `design/marks/` is a copy of the working monograms (DS25) for Halite, Halite ID, Halite CI/CD and Halite Vault, and `design/marks/SOURCE` names the design commit. `scripts/gen-marks.py` writes an app's Android adaptive icon (accent tile, mark, themed monochrome layer) and its 24 dp notification icon as vector drawables. It's generic, so the designer's final marks can replace the SVGs with nothing else changing.
+- **Type, shapes and motion in the Compose theme** (in review: halite-mobile-core PR #19, branch `feat/ui-type-shape-motion`, commits 4ad7b49 and 90b4fbe, stacked on PR #17):
+  - The token copy is updated to the design commit b346ded, which adds the type role `code.row` (20/28, weight 500, monospace, tabular figures) for a Halite Vault code in a list row. Whether codes stay monospace waits on an owner decision on voice rule 8 (DS11), still open in the design workspace (W-S8-4 item 1); one option recommended by the design workspace moves `code.display` and `code.row` to the body font.
+  - `scripts/gen-ui-tokens.py` also writes `HaliteShapeTypeMotionTokens.kt`:
+    - **Type (DS15):** the system font. Each role takes its Material 3 slot's size, with the tokens' Android family and weight; the monospace roles (`mono`, `codeDisplay`, `codeRow`) get tabular figures (`tnum`). The default-family roles fill 9 Material 3 type slots and the rest keep Material's defaults. The monospace roles are only in `Halite.type`, so `titleLarge` stays the section title.
+    - **Shapes (DS17):** `radius.inner`, `control`, `container`, `dialog` and `sheet` become Material 3's `extraSmall` to `extraLarge`; `HaliteRadius` has all 7 radii.
+    - **Motion (DS18):** `HaliteMotion` has springs for `feedback`, `state`, `enter`, `exit`, `layout` and `celebrate`; `REDUCED_MS` (100 ms) is the cross-fade used under reduced motion.
+  - `HaliteTheme` passes the typography and shapes to Material and provides `Halite.type`.
+  - The package URLs and the Cargo `repository` field point at `halite-mobile-core`.
+  - Tests, as reported by the app's developer: 5 new Gradle tests pass, and `cargo test` and clippy are clean.
+  - Halite Vault keeps its own `codeRow()` style until a core release includes `Halite.type`, then switches to it.
+- **App icons from the working marks** (part of halite-mobile-core PR #17): `design/marks/` is a copy of the working monograms (DS25) for Halite, Halite ID, Halite CI/CD and Halite Vault, and `design/marks/SOURCE` names the design commit. `scripts/gen-marks.py` writes an app's Android adaptive icon (accent tile, mark, themed monochrome layer) and its 24 dp notification icon as vector drawables. It's generic, so the designer's final marks can replace the SVGs with nothing else changing.
 - **Licences:** `deny.toml` allows MPL-2.0 for UniFFI's crates only, which are used unmodified (accepted by the owner, D59).
 - **The CI/CD client follows the real CICD-A and CICD-B API** as agreed for M2:
   - versions carry a `v` prefix and no publish date;
@@ -89,17 +99,24 @@ The names match the `halite-mobile-core` repository and avoid halite-common's `h
   - `prepare_again` for retries (the same idempotency key, a fresh nonce);
   - paging with `?before=`.
 - **Tests:** 22 in the core, 3 FFI, 30 network, 2 Kotlin and 2 Swift, plus a real QR frame scanned into a vault (Rust).
+- **A camera frame that crashed the QR decoder** (found by fuzzing in CI; fix d71c53f, part of PR #17):
+  - **Found:** some frames make rqrr 0.11 panic in its perspective maths (an assertion in `geometry.rs`).
+  - **Why it mattered:** release builds aborted on a panic, so a crafted QR code held up to the camera would have closed the app.
+  - **Fix:** `find_otpauth` catches the panic and returns "no code". The release profile now unwinds instead of aborting (`panic = "unwind"`); with abort, the catch did nothing, and UniFFI can only turn a panic into a Kotlin or Swift exception when it unwinds.
+  - **Tests:** the crash input is a regression test (`testdata/qr-frame-rqrr-overflow.bin`), bringing the core to 23 tests. The `qr_frame` fuzz target drops libFuzzer's abort-on-any-panic hook, so only a panic that escapes `find_otpauth` counts as a crash.
+  - **Scope** (the app's developer, 2026-12-03): Halite Vault has no QR decoder of its own. It sends camera frames to the core (`Vault.addFromFrame` over UniFFI), and its Rust is the core's Android library, built with the core's release profile. So Vault gets the fix with the first core release that includes d71c53f. The frozen Slint app (`legacy/halite-app`) keeps the unguarded call and `panic = "abort"`, but it no longer builds (it points at the removed `halite-app-core`) and ships nothing.
 - **Still open:**
   - how the app repositories consume the XCFramework (a `Package.swift` with URL and checksum), settled at N3;
-  - *Decided:* the minimum iOS version, iOS 26 (D63); the cost of GitHub's macOS runners (D59). The owner approved renaming the repository to `halite-mobile-core` and creating `halite-vault`, `halite-id-mobile` and `halite-cicd-mobile` (D53); done after halite-app PRs #16, #13 and #15 merge.
+  - *Decided:* the minimum iOS version, iOS 26 (D63); the cost of GitHub's macOS runners (D59). The owner approved renaming the repository to `halite-mobile-core` and creating `halite-vault`, `halite-id-mobile` and `halite-cicd-mobile` (D53); done on 2026-12-02, after halite-app PRs #16, #13 and #15 merged.
 
-## Why a sign-in ended (built, not yet in a pull request)
-For D65 and the design's security states (DS22, pattern 17). Branch `feat/N1-signout-reason` (commits 5fc4767, 045de1b, e283c98 and f19d185), stacked on halite-app PR #17:
+## Why a sign-in ended (in review)
+For D65 and the design's security states (DS22, pattern 17). This is groundwork in the core for the Halite ID and CI/CD apps, done during N1; Halite Vault doesn't use it, so it has no N label. halite-mobile-core PR #18 (branch `feat/N1-signout-reason`, 5 commits, tip 5c1173f), stacked on PR #17; the app's developer reports that `cargo test` passes and clippy is clean:
 - In `halite-mobile-net`, `OidcError::SignedOut` carries a `SignOutReason`: `PasswordChanged`, `AuthenticatorChanged`, `SignedOutElsewhere`, `AccountReset`, `AccountDisabled`, `SessionExpired`, `RevokedByApp`, or `Unknown` for a missing or unrecognised reason.
 - It's read from the `reason` field of a refused refresh (`invalid_grant`). Halite ID sends that field only after M2, so until then every sign-out is `Unknown` and the apps show the generic text.
 - Device keys stay registered across a sign-out (D65): a test checks that the stored key still signs after a password change and a new sign-in.
 - **Checking the device key:** `Api::device_key` reads `GET /api/v1/device-keys/{key_id}` and returns the key's name, when it was created and when it last signed an action, or nothing on a 404 (the key was removed, or isn't this person's). The apps call it after every sign-in and whenever they come to the front, so a removed key is set up again while the sign-in is still fresh, and the "removed" state shows before any biometric prompt (the mobile design's decision). `Api::device_keys` reads `GET /api/v1/device-keys`, newest first, for "Review phones that can deploy". On the server, both reads are in review (halite-cicd PR #43, for the release after 0.4.0).
 - **One App Link per phone app** (matching halite-id PR #20): `Config::suite` (the client `halite-app` at `/app/callback`) is replaced by `Config::for_app(client_id, path, resource)`, which builds `https://halite-id.ensui.dev/app/<path>/callback`, and `Config::cicd_android()` for the client `halite-cicd-android` at `/app/cicd/callback`. There's no shared default any more.
+- **Halite Deploy on `halite.sh`** (D69, D70; commit 5c1173f, part of PR #18): `SUITE_ISSUER` is `https://id.halite.sh`, and `Config::deploy_android()` replaces `cicd_android()`: client `halite-deploy-android`, App Link `https://id.halite.sh/app/deploy/callback`, resource `https://deploy.halite.sh`. The fake server and doc comments say Halite Deploy. The app's developer reports that `cargo test` passes and clippy is clean. Sign-in from the phone works only once Halite ID runs on `id.halite.sh` and the client is registered there. The phone app will be `dev.ensui.halite.deploy` in `ensui-dev/halite-deploy-mobile`. *Not renamed yet:* the design tokens' `cicd` app key (`HaliteApp.CICD`), which comes from the design workspace and is regenerated once the design renames it.
 
 ## The data key outside Rust (a known limit)
 N0 keeps the copies of the data key outside Rust few and short-lived:
