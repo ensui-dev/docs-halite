@@ -45,8 +45,21 @@ The owner's live installation. Specific to this deployment; the general procedur
 - **Migrations:** at version 3 in both apps.
 - **Halite CI/CD is an API:** `halite-id client resource halite-cicd https://halite-cicd.ensui.dev`, so first-party apps can get access tokens for Halite CI/CD's JSON API (ID-A).
 - **Dropped (owner's decision on 2026-12-03, D70):** registering the CI/CD phone app here. It's registered once on `id.halite.sh` after the move (D69), as `halite-deploy-android` with package `dev.ensui.halite.deploy` and redirect `/app/deploy/callback`. What follows is the earlier plan, kept for the security note, which still applies: registering the CI/CD phone app's client and its `[[android_app]]` table (App Links). The owner approved doing it after v0.5.0 is released and deployed (D66), which needs halite-id PR #20 (merged; see [../02-design.md](../02-design.md)). The app's developer has sent the values: client `halite-cicd-android`, redirect `https://halite-id.ensui.dev/app/cicd/callback`, package `dev.ensui.halite.cicd`, and the fingerprint of the **debug** signing key. *From the documentation review:* App Links verified with the debug key's fingerprint are fine for testing, but the release key's fingerprint must replace it (or be added) before the app is used for real (the owner's decision, D67; it's a release blocker for the CI/CD phone app), because anyone with that debug keystore could build an app that poses as the CI/CD app and receives its sign-ins (PKCE doesn't help when that app started the sign-in itself). The old `halite-app` client retires with the all-in-one app.
-- **Not in production yet:** halite-id #17, #18, #19 and #20, merged after the v0.4.0 tag. They go into the next release.
+- **Not in production yet:** halite-id #17, #18, #19 and #20, merged after the v0.4.0 tag. They went out in v0.5.0 (below).
 - **Checked from outside** (by the documentation review, 2026-12-02): `/healthz` reports `halite-id` 0.4.0, `core_version` 0.4.0, status ok, with the `database` check ok.
+
+## v0.5.0 (2026-12-03)
+- **Deployed:** Halite ID v0.5.0 at 03:08 UTC, by the developer under the owner's earlier OK (D66). From the GitHub release (tag `v0.5.0` on cc77542). The x86_64 archive's SHA-256 was verified locally and on the server, and it matches the release's `SHA256SUMS` (checked by the documentation review). `install-id.sh` and the three systemd units are byte-identical to v0.4.0's and to the installed copies. The release files are kept in `~debian/halite-id-v050`.
+- **Backup first:** `20261203T030847Z`.
+- **Migrations:** 1–4 applied; 4 adds `device_keys_url` and `device_keys_verb` (halite-id PR #19).
+- **What's new in production:**
+  - A password or authenticator change signs out every app and phone too (D65; #18).
+  - The confirmation reads "… signed out within 10 minutes." (DS26; #19).
+  - A replacement authenticator is labelled Halite ID (#17).
+  - Several phone apps can have App Links (#20), though none is configured yet.
+  - The "Review phones that can deploy" link appears only once an app registers its list, which waits for the move.
+- **Not done, per D70:** the CI/CD phone app's client and its `[[android_app]]` table. They're registered after the move, on `id.halite.sh`, as `halite-deploy-android` with path `deploy`. `client device-keys-url halite-cicd …` waits for the move too.
+- **Checked from outside** (by the documentation review, 2026-12-03): `/healthz` reports `halite-id` 0.5.0, `core_version` 0.5.0, status ok, with the `database` check ok. Halite CI/CD's `/healthz` still answers 200.
 
 ## Next: id.halite.sh (planned)
 The move (D69) is planned in [../../suite/halite-sh-migration.md](../../suite/halite-sh-migration.md): a new `public_url`, so the issuer changes and everyone signs in again; a new `halite-deploy` client and groups; the phone app's client registered there. Nothing is scheduled, and each step needs the owner's OK.
