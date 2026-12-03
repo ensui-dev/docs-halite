@@ -319,6 +319,26 @@ Connection, heartbeat and reconnect are built in story E2-S1 (merged as halite-c
     - **Stored** (PostgreSQL migration 0006): `project_status`, one row per project with the last check (`checked_at`, `healthy`, `live`, `previous`, `services` as JSON, `error`), deleted with the project.
     - **Page:** a "Health" card on the project page: a healthy or unhealthy badge, the live and previous versions, the services, and "Checked N ago"; before any check, "Not checked yet. A check runs the script's status command on the server." Deployers and admins get "Check now" (`POST /projects/<name>/status`, CSRF token; the page waits for the answer). A viewer gets 403 and sees the card without the button. A check within 10 s of the last one reuses its answer.
     - **Not audited** (a read-only script command), and not in `/api/v1` yet.
+  - **Gates and promotion** (E7-S4b, D68, D75; built on the branch `feat/chain-gates` (98ac8db), not yet in a pull request). As reported by the developer and checked against that commit:
+    - **Stored** (PostgreSQL migration 0007): `chains.approver_role` (`admin` or `deployer`, default `admin`) and `chains.min_hours` (0 to 720, default 0); a new table `approvals` (`project_id`, the stage the version may go to; `version`; `approved_by`; `approved_at`), keyed by stage and version, so the first approval stays.
+    - **Gates** (D68), all required to promote a version to the next stage:
+      1. it's live on the stage before, and the last finished job there succeeded and left it live; that job's finish time starts the clock;
+      2. a fresh `status --json` from the stage before reports it healthy with that version live, checked when promoting (a check within 10 s is reused);
+      3. the chain's minimum hours have passed since gate 1's job ("ready in 3 h 20 min" until then);
+      4. it's approved for the next stage.
+
+      Also refused: a version already live on the next stage, and a candidate version going to a stage that doesn't take candidates. Promoting to another major version needs the usual review checkbox.
+    - **Later stages take versions only by promotion** (D75): on the dashboard and in `/api/v1`. Admins may deploy there directly by ticking a required box, "Skip the chain's gates (not promoted from <prev>; recorded in the audit log)"; deployers see no Deploy buttons there, and the page says "Versions arrive here by promotion from <prev>, on its page." Rolling back is never gated. Removing the chain lifts the rule.
+    - **Pages:** a stage that has a next one gets a "Promotion to <next>" card. It shows each gate as done or not yet, and "Approved by X, N ago". It has two buttons:
+      - "Approve vX for <next>", for the chain's approver role (deployers and up when it's `deployer`);
+      - "Promote vX to <next>", for deployers and admins, once gates 1, 3 and 4 pass and the next stage's agent is online and idle (gate 2 is checked on the click).
+
+      The chains card on `/projects` gains a Gates column, such as "approval by an admin, no minimum time" or "approval by a deployer or admin, 24 h on each stage first", and an admin form (Approved by, Hours on each stage first, Save gates).
+    - **Routes:** `POST /projects/{next}/approve` and `POST /projects/{next}/promote` (form: CSRF token, `version`, `major`); `POST /chains/{name}/gates` (`approver`, `min_hours`; admins only).
+    - **`/api/v1`:** a deploy to a later stage answers 409 `promotion_required` to deployers. Admins get 409 `bypass_confirmation_required` unless the body has `"bypass_gates": true`. Approving and promoting through the API are E7-S4c.
+    - **Command line:** `halite-deploy chain gates <name> --approver admin|deployer --min-hours N`; `chain list` prints the gates.
+    - **Audit:** `chain.approve` (ok, or denied with the reason; detail "vX from <prev>"); `chain.promote` (ok with "vX from <prev>: job N", or denied with the reason); `chain.bypass` (ok with "vX, not promoted from <prev> (chain C)"); `chain.gates` (such as "approver deployer, minimum 24 h").
+    - *To review (documentation review):* an approval never expires. It stays valid if the version is rolled back on the stage before and deployed there again later; gates 1 to 3 are checked again, but not who approved it or when. An admin's bypass needs only the checkbox, not the second factor that D64 asks for when turning on auto-promote.
 - **Agent hub:** one task per connected agent; commands go through a per-agent channel; job output fans out to dashboard viewers through a broadcast channel (backs the live log view).
 - **Jobs** (built in E3-S3, halite-cicd PR #12, merged):
   - **States:** `sent` (the command was handed to the agent's connection) → `running` (the first output line arrived) → `succeeded | failed | rejected | busy | broken` (the agent's outcome). If the connection drops while a job is `sent` or `running`, it becomes `lost`; when the agent reconnects and reports, `lost` is resolved to the outcome (or back to `running` if more output arrives first). There is no queued state: starting a job for an agent that isn't connected is refused (requirement F12). If the connection drops between recording the job and handing over the command, the job is recorded as `rejected` with "the agent disconnected before the job could be sent".
