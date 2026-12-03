@@ -56,7 +56,7 @@ The names match the `halite-mobile-core` repository and avoid halite-common's `h
 ## As built (2026-12-01, halite-mobile-core PR #17)
 - **Crates:**
   - `halite-mobile`: the vault, store, `OpenVault` session, accounts, `otpauth`, backups, QR decoding;
-  - `halite-mobile-net`: sign-in, the Halite CI/CD client, the fake suite;
+  - `halite-mobile-net`: sign-in, the Halite Deploy client, the fake suite;
   - `halite-mobile-ffi`: the UniFFI 0.33 exports, plus the `uniffi-bindgen` binary.
   - The Slint app and the phase 0 prototypes are in `legacy/`, not built (D55).
 - **Exported API:**
@@ -91,7 +91,7 @@ The names match the `halite-mobile-core` repository and avoid halite-common's `h
   - The package URLs and the Cargo `repository` field point at `halite-mobile-core`.
   - Tests, as reported by the app's developer: 5 new Gradle tests pass, and `cargo test` and clippy are clean.
   - Halite Vault keeps its own `codeRow()` style until a core release includes `Halite.type`, then switches to it.
-- **App icons from the working marks** (part of halite-mobile-core PR #17): `design/marks/` is a copy of the working monograms (DS25) for Halite, Halite ID, Halite CI/CD and Halite Vault, and `design/marks/SOURCE` names the design commit. `scripts/gen-marks.py` writes an app's Android adaptive icon (accent tile, mark, themed monochrome layer) and its 24 dp notification icon as vector drawables. It's generic, so the designer's final marks can replace the SVGs with nothing else changing.
+- **App icons from the working marks** (part of halite-mobile-core PR #17): `design/marks/` is a copy of the working monograms (DS25) for Halite, Halite ID, Halite Deploy and Halite Vault, and `design/marks/SOURCE` names the design commit. `scripts/gen-marks.py` writes an app's Android adaptive icon (accent tile, mark, themed monochrome layer) and its 24 dp notification icon as vector drawables. It's generic, so the designer's final marks can replace the SVGs with nothing else changing.
 - **Licences:** `deny.toml` allows MPL-2.0 for UniFFI's crates only, which are used unmodified (accepted by the owner, D59).
 - **The CI/CD client follows the real CICD-A and CICD-B API** as agreed for M2:
   - versions carry a `v` prefix and no publish date;

@@ -17,13 +17,13 @@ Status: **draft for the owner's review**, 2026-11-28. Each requirement says wher
 | # | Requirement | Source |
 |---|---|---|
 | R8 | Every account has a second factor: an authenticator (TOTP) is mandatory at setup; passkeys and security keys can be added later; recovery codes | D18 |
-| R9 | All sign-in failures look the same; lockouts per login-and-address pair and per address; unknown logins take the same time | developer's design (as built in Halite CI/CD) |
-| R10 | Users see and end their own sessions; changing the password or authenticator signs them out everywhere else | developer's design (as built in Halite CI/CD) |
-| R11 | Admins manage users and groups; the last enabled admin can't be demoted or disabled | developer's design (as built in Halite CI/CD) |
+| R9 | All sign-in failures look the same; lockouts per login-and-address pair and per address; unknown logins take the same time | developer's design (as built in Halite Deploy) |
+| R10 | Users see and end their own sessions; changing the password or authenticator signs them out everywhere else | developer's design (as built in Halite Deploy) |
+| R11 | Admins manage users and groups; the last enabled admin can't be demoted or disabled | developer's design (as built in Halite Deploy) |
 
 ## Operations
 | # | Requirement | Source |
 |---|---|---|
-| N1 | Runs on the OVH VPS as its own service and user at `halite-id.ensui.dev`, with SQLite and daily backups like Halite CI/CD; small footprint, target under 20 MB RSS | D16; the footprint target from the developer's design |
-| N2 | Halite CI/CD keeps one local admin sign-in for when Halite ID is down | D17 |
+| N1 | Runs on the OVH VPS as its own service and user at `halite-id.ensui.dev`, with SQLite and daily backups like Halite Deploy; small footprint, target under 20 MB RSS | D16; the footprint target from the developer's design |
+| N2 | Halite Deploy keeps one local admin sign-in for when Halite ID is down | D17 |
 | N3 | Everything security-relevant goes to the append-only audit log (halite-audit) | developer's design |

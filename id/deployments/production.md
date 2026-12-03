@@ -17,7 +17,7 @@ The owner's live installation. Specific to this deployment; the general procedur
 
 ## Admin and first app (2026-11-29)
 - The owner completed setting up the admin account `ensui` (from a reissued link; the first expired unused).
-- Halite CI/CD is connected: client `halite-cicd`, groups `cicd-admins`, `cicd-deployers`, `cicd-viewers` mapped to its roles, and Halite CI/CD v0.2.0 signing in through Halite ID ([../../cicd/deployments/production.md](../../cicd/deployments/production.md)).
+- Halite CI/CD is connected: client `halite-cicd`, groups `cicd-admins`, `cicd-deployers`, `cicd-viewers` mapped to its roles, and Halite CI/CD v0.2.0 signing in through Halite ID ([../../deploy/deployments/production.md](../../deploy/deployments/production.md)).
 
 ## Known issues in v0.1.0 (fixed in production by v0.3.0 on 2026-12-01)
 - **Signing in to an app from scratch fails in Chromium-based browsers** (Chrome, Edge, Brave…; Firefox not checked): if you aren't already signed in to Halite ID, the redirect back to the app after the sign-in form is blocked by the browser. *Workaround:* sign in at `https://halite-id.ensui.dev` first, then use "Sign in with Halite ID" in the app. Consent pages (third-party apps only; none registered yet) are affected the same way. Fixed by halite-id PR #12.
@@ -33,7 +33,7 @@ The owner's live installation. Specific to this deployment; the general procedur
 - **PostgreSQL 17** on the same server: the Unix socket for the apps, and TCP on loopback only (`127.0.0.1:5432` and `[::1]:5432`, Debian's default `listen_addresses = 'localhost'`); nftables doesn't open 5432. The apps connect over the socket with peer authentication, so there's no database password.
 - **Data:** copied over from SQLite by the installer's one-time move. The old file is kept as `halite.db.pre-postgres`; it can be deleted once everything is confirmed well.
 - **Audit log protected (D48):** it's owned by `halite_id_owner` and the app can only add rows.
-- **Backups:** the daily backup now writes a PostgreSQL dump (format 2). Restores run as root ([../../cicd/backup-restore.md](../../cicd/backup-restore.md), "From 0.3.0").
+- **Backups:** the daily backup now writes a PostgreSQL dump (format 2). Restores run as root ([../../deploy/backup-restore.md](../../deploy/backup-restore.md), "From 0.3.0").
 - **Checked from outside** (by the documentation review, 2026-12-01): `/healthz` reports `halite-id` 0.3.0, `core_version` 0.4.0, status ok, with the `database` check ok.
 - **Approval:** done by the developer with the owner's OK, given on 2026-12-01 ("yes for tagging, merging, and the move").
 - **Owner (D34):** `ensui` became the owner on upgrade; `user list` shows "ensui: admin (owner)".

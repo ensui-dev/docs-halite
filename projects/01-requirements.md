@@ -2,7 +2,7 @@
 
 Status: **draft for review**, 2026-12-01. Written by the developer from the owner's decisions of the same day (D35–D38). The owner answered its open questions that day too (section 5; D43–D47). Facts about today's Forgejo backlog were checked against Virtual Clubroom's importer documentation; the server figures were measured by the developer on 2026-12-01.
 
-Replaces Forgejo issues (and what was left of GitHub Projects) for the team's planning and tickets. Decided by the owner on 2026-12-01: tickets, boards, epics and stories, links to Git, plus the missing pieces found below (D35); a one-time import of the Forgejo backlog (D36); the team signs in through Halite ID with roles per project (D37); OVH with PostgreSQL, and Halite CI/CD and Halite ID move to PostgreSQL too (D38).
+Replaces Forgejo issues (and what was left of GitHub Projects) for the team's planning and tickets. Decided by the owner on 2026-12-01: tickets, boards, epics and stories, links to Git, plus the missing pieces found below (D35); a one-time import of the Forgejo backlog (D36); the team signs in through Halite ID with roles per project (D37); OVH with PostgreSQL, and Halite Deploy and Halite ID move to PostgreSQL too (D38).
 
 ## 1. What we use today (what the import must carry)
 From `vclubroom/vclubroom` on tickets.ensui.dev (314 issues: 21 epics, 79 stories, 214 tasks, E01–E21):
@@ -37,9 +37,9 @@ From `vclubroom/vclubroom` on tickets.ensui.dev (314 issues: 21 epics, 79 storie
 - Full-text search across titles, descriptions and comments (PostgreSQL full-text search), with the filters above, plus jump-to-key (`VCR-123`).
 
 ### Links to Git
-- Tickets show linked **pull requests, commits and branches** from Forgejo and GitHub, received by **webhook** (signed, as in Halite CI/CD).
+- Tickets show linked **pull requests, commits and branches** from Forgejo and GitHub, received by **webhook** (signed, as in Halite Deploy).
 - Keys in branch names, commit messages and PR titles link automatically. "Closes VCR-123" in a merged PR moves the ticket to done.
-- **Halite CI/CD**: when a release containing a ticket is deployed, the ticket shows "deployed to production in v1.2.0".
+- **Halite Deploy**: when a release containing a ticket is deployed, the ticket shows "deployed to production in v1.2.0".
 
 ### People and notifications
 - Sign-in through Halite ID only; app roles per project from Halite ID groups (e.g. viewer, member, maintainer), like CI/CD.
@@ -62,7 +62,7 @@ From `vclubroom/vclubroom` on tickets.ensui.dev (314 issues: 21 epics, 79 storie
 Sprints/iterations with burndown; time tracking; custom fields; automation rules ("when the PR merges, move to review"); email notifications (D46); public or guest access (support stays in Forgejo for now and moves to Halite Desk later, D43); a Halite Docs link once Docs exists.
 
 ## 4. PostgreSQL
-Projects runs on PostgreSQL, and Halite CI/CD and Halite ID move to it (D38). The plan for the whole suite is in [../suite/postgresql.md](../suite/postgresql.md).
+Projects runs on PostgreSQL, and Halite Deploy and Halite ID move to it (D38). The plan for the whole suite is in [../suite/postgresql.md](../suite/postgresql.md).
 
 ## 5. The owner's answers (2026-12-01)
 1. **Support tickets:** `vclubroom/support` stays in Forgejo for now and isn't imported. Support gets its own app, **Halite Desk**, which can create tickets in Projects (D43).
@@ -71,4 +71,4 @@ Projects runs on PostgreSQL, and Halite CI/CD and Halite ID move to it (D38). Th
 4. **Notifications:** in-app inbox only in the first version, no email (D46).
 5. **Order:** CI/CD and ID move to PostgreSQL first, then Projects is built on it (D47).
 
-Also decided the same day: the suite is modular (D44). Projects works on its own, and its links to Git, Halite ID and Halite CI/CD are optional. How the team signs in when Halite ID isn't set up (D37 assumes it is) is **to confirm**.
+Also decided the same day: the suite is modular (D44). Projects works on its own, and its links to Git, Halite ID and Halite Deploy are optional. How the team signs in when Halite ID isn't set up (D37 assumes it is) is **to confirm**.

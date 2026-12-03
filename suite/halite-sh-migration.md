@@ -91,4 +91,4 @@ One window, with about 15 minutes in which nobody can sign in. Before it, Halite
 - **After step 3:** restore from the step 1 backups, with the v0.4.0 binaries kept in `~debian/halite-v040`. The move keeps the old config as `config.toml.before-rename`.
 
 ## Documentation
-The `cicd/` folder becomes `deploy/`, and the name Halite CI/CD becomes Halite Deploy in the text. This happens after docs PRs #104 and #105 merge, because they change many `cicd/` files.
+Done on 2026-12-03: the `cicd/` folder is now `deploy/`, and the current pages say Halite Deploy. Records of earlier events keep the old name. Commands and paths keep `halite-cicd` until Halite Deploy v0.5.0 is installed.
