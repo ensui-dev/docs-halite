@@ -64,7 +64,7 @@ timeout = "20m"                       # optional; default "30m"
 ```
 A script that follows this contract needs only `name`, `driver` and `script` (plus `env` for anything it needs, such as `HOME`). Only the two flag names can be adapted here; a script with other commands or exit codes needs a small wrapper script that translates them.
 
-## Candidate versions (E7-S2, D64; built, not yet in a pull request: halite-cicd branch `feat/candidate-versions`, 66077f3, stacked on `feat/chains`)
+## Candidate versions (E7-S2, D64; in review: halite-cicd PR #45, branch `feat/candidate-versions`, 66077f3, stacked on PR #44)
 An optional addition: projects that don't declare it work unchanged.
 - **Grammar:** `vX.Y.Z-rc.N`, where N follows the same rule as the other parts: 1–4 digits, at least 1, no leading zeros. `-rc.0`, `-rc.01`, `-rc1` and `-RC.1` are invalid. **Order:** `v1.5.0-rc.1` < `v1.5.0-rc.2` < `v1.5.0`.
 - **Agent config:** `release_candidates = true` in a `[[project]]` table; optional, default false. For QA servers only, never production (`packaging/config.example.toml`).

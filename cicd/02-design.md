@@ -64,7 +64,7 @@ Every value is checked when a message is decoded; a message with an invalid valu
 
 | Type | Rule |
 |---|---|
-| `Version` | `vMAJOR.MINOR.PATCH`, 1–4 digits per part, no leading zeros (stricter than a deploy script's `^v\d+\.\d+\.\d+$`); or, from E7-S2 (not yet in a pull request), a candidate version `vMAJOR.MINOR.PATCH-rc.N` with the same digit rule and N ≥ 1, ordered before its release |
+| `Version` | `vMAJOR.MINOR.PATCH`, 1–4 digits per part, no leading zeros (stricter than a deploy script's `^v\d+\.\d+\.\d+$`); or, from E7-S2 (in review, halite-cicd PR #45), a candidate version `vMAJOR.MINOR.PATCH-rc.N` with the same digit rule and N ≥ 1, ordered before its release |
 | `VersionLabel` | a `Version`, or any `Label` for versions that aren't releases (e.g. `main@abc1234`); only `Version`s can be deployed |
 | Project name | `a-z`, `0-9`, `-`; 1–63 characters |
 | Login | `a-z`, `0-9`, `-`; 1–39 characters (the dashboard user recorded by the deploy script) |
@@ -294,18 +294,18 @@ Connection, heartbeat and reconnect are built in story E2-S1 (merged as halite-c
     Settings changes (requirement F14) will be recorded once the control plane has settings that can change.
   - **Command line:** `halite-cicd audit [--limit N] [--config PATH]` (default 50, at most 10,000) prints `#<id> <ago>: <actor> <action> <target> <outcome> from <address> (<detail>)`, oldest first within the window. The dashboard has the same log at `/audit` (E4-S6, design §2.6).
 - **Projects** (built in E4-S3; migration 0006): `projects` (name, unique; agent; the project's name in that agent's config; image repositories as JSON; created time; the agent and agent-project pair is unique). A project maps a dashboard name to one project on one agent, so the same application can be several projects on several servers (e.g. staging and production). At most 10 image repositories, lower-case `registry/path`. Only a project that an unrevoked agent reports in its `hello` can be added.
-- **Deployment chains** (E7-S1, D64; built, not yet in a pull request: halite-cicd branch `feat/chains`, 89650fe):
+- **Deployment chains** (E7-S1, D64; in review: halite-cicd PR #44, branch `feat/chains`, 89650fe):
   - **Tables** (PostgreSQL migration 0004): `chains` (name, unique; created time) and `chain_stages` (chain, position from 0, project). A project is in at most one chain (unique), and a project in a chain can't be removed until the chain is (`ON DELETE RESTRICT`). Removing a chain removes its stages and keeps the projects.
   - **Rules:** 2 to 5 existing projects per chain, first stage first (for example QA, then production).
   - **Command line:** `halite-cicd chain add <name> <project> <project>...` (first stage first), `chain list`, `chain remove <name>`; each takes `--config PATH`. Audited as `chain.add` (the detail is the order, such as "qa → prod") and `chain.remove`.
   - **Pages:** a "Deployment chains" card on `/projects` lists each chain and its stages; admins can add and remove chains there (CSRF token and the admin role, otherwise 403, like every admin action). The project page says where a project sits, for example "Stage 1 of 2 in chain *app*, before *app-prod*."
   - **Not in E7-S1:** gates, approvals and promotion (E7-S4), so a chain doesn't change how deploys work yet.
-  - **Candidate versions** (E7-S2; built, not yet in a pull request: halite-cicd branch `feat/candidate-versions`, 66077f3, stacked on `feat/chains`). Script side: [06-script-driver-contract.md](06-script-driver-contract.md), "Candidate versions".
+  - **Candidate versions** (E7-S2; in review: halite-cicd PR #45, branch `feat/candidate-versions`, 66077f3, stacked on PR #44). Script side: [06-script-driver-contract.md](06-script-driver-contract.md), "Candidate versions".
     - **Protocol:** `hello` gains an optional `candidates` list, the projects with `release_candidates = true`. It's left out when empty, so the protocol stays at version 1. An agent that declares candidates is refused by an older control plane (unknown field).
     - **Stored** in `agents.candidates` (PostgreSQL migration 0005, a JSON array), keeping only names the agent also lists in `projects`.
     - **Rule:** candidates are listed, deployable and accepted by `/api/v1` only for a project that is a chain stage other than the last **and** whose agent declared it. Elsewhere the refusal reads "Candidate versions deploy only to a chain's QA stages, never its last stage, and only when that server's agent sets release_candidates for the project."
     - **Shown as** "Candidate · v1.5.0-rc.2" (DS24). In `/api/v1`, each of a project's versions gains `candidate` (true or false).
-  - **Auto-deploy to the first stage** (E7-S3; built, not yet in a pull request: halite-cicd branch `feat/chain-auto-deploy`, 69bbbf7 and the fix 355426e, stacked on `feat/candidate-versions`):
+  - **Auto-deploy to the first stage** (E7-S3; in review: halite-cicd PR #46, branch `feat/chain-auto-deploy`, 69bbbf7 and the fix 355426e, stacked on PR #45):
     - **When:** the signed registry webhook reports a version that wasn't in the project's cached list before, and the project is the first stage of a chain. The deploy runs as the actor and login `auto-deploy`.
     - **Rules:** only the newest new version, and only if it's newer than the live one. Candidates count only where E7-S2 allows them. Nothing happens on a project's very first read (there's no list to compare with), on later stages, or when the registry read fails.
     - **Major versions:** when the live version is a release, a new version of another major is skipped with "vX is another major version than the live vY: deploy it from the dashboard once its review is done". When nothing is live yet, or the live version is a label such as `main@abc1234`, there's no major to compare with, so the new version is deployed. That matches deploys from the dashboard, which ask for the major-version confirmation only when a release is live (intended, confirmed by the developer on 2026-12-02). D64's "never a major version" is about promotion to production, which E7-S4 enforces.
