@@ -26,7 +26,7 @@ A standalone authenticator for Android (iOS later): no server, no network, its o
 
 ## Build
 - A native Jetpack Compose app, package `dev.ensui.halite.vault`, minSdk 30 (D32), targetSdk 36.
-- It depends on `halite-core-android` 0.1.0-dev, built locally into `~/.m2` until the core's first release tag (then from GitHub Packages, D58).
+- It depends on `halite-core-android` 0.1.0-dev, built locally into `~/.m2`. The core's first release, v0.1.0, was tagged on 2026-12-03; Vault moves to its GitHub Packages build (D58) once the packages are published and it switches.
 - The suite's Compose theme, `HaliteTheme(HaliteApp.VAULT)` from `halite-ui-android` ([../01-core-plan.md](../01-core-plan.md)), generated from the approved design tokens (DS21, [../../suite/design-system.md](../../suite/design-system.md)). Code rows use the type role for codes (monospace, tabular digits).
 
 ## Accessibility
