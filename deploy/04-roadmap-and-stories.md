@@ -105,6 +105,7 @@ Order: after the Halite app's M2 release (halite-cicd v0.4.0 deployed), before H
   - **E7-S4c Approval as a signed `/api/v1` action.**
     *Status (2026-12-03):* in review as halite-deploy PR #54 (349a46f), stacked on PR #53 (an admin's bypass needs a recent second factor, D77), not yet merged. Details: [02-design.md](02-design.md), "Deployment chains".
   - **E7-S4d Auto-promote** (D64: second factor to turn on, clearly marked, audited as automatic, never a major version).
+    *Status (2026-12-03):* built on the branch `feat/auto-promote` (dbb707d), stacked on halite-deploy PR #54, not yet in a pull request. Auto-promote replaces the approval step (D78). Details: [02-design.md](02-design.md), "Deployment chains", "Auto-promote".
 - **E7-S5 Refresh QA from production:** the version, plus the opt-in `refresh-data` hook (off by default, enabled per chain, second factor required, scrubbing by default; CI/CD orchestrates and never stores the data).
 - **Settled by the owner on 2026-12-01** (after the documentation review):
   - **Auto-promote stays, clearly flagged:** turning it on for a chain needs the second factor; the dashboard marks auto-promoting chains clearly; each promotion is audited as automatic; major versions are never auto-promoted.
