@@ -1,6 +1,6 @@
 # Moving to halite.sh and renaming Halite CI/CD to Halite Deploy
 
-The plan for decisions D69 (the domain `halite.sh`) and D70 (the rename to Halite Deploy), written by the developer on 2026-12-03. **Status: planned; nothing is scheduled.** Each step on production needs the owner's OK at that moment.
+The plan for decisions D69 (the domain `halite.sh`) and D70 (the rename to Halite Deploy), written by the developer on 2026-12-03. **Status: planned; nothing is scheduled.** Each step on production needs the owner's OK at that moment. The DNSSEC and webhook steps were added at the documentation review's suggestion.
 
 Done so far:
 - The repositories `halite-cicd` → `halite-deploy` and `halite-cicd-mobile` → `halite-deploy-mobile` were renamed on 2026-12-03 (D70).
@@ -45,7 +45,7 @@ Checked read-only by the developer on 2026-12-03:
 **halite-common:** doc examples only (the issuer example in halite-oidc); no release needed.
 
 ## 2. The owner's steps before the cutover
-1. Add the `halite.sh` zone to Cloudflare, then switch its nameservers at Namecheap to the two Cloudflare names. Wait until the zone is "Active". *From the documentation review:* if DNSSEC is on at Namecheap, turn it off before switching, or the zone stops resolving. Turn it on again in Cloudflare afterwards.
+1. Add the `halite.sh` zone to Cloudflare, then switch its nameservers at Namecheap to the two Cloudflare names. Wait until the zone is "Active". If DNSSEC is on at Namecheap, turn it off before switching, or the zone stops resolving. Turn it on again in Cloudflare afterwards.
 2. In the "halite" tunnel, add the public hostnames `id.halite.sh` → `http://127.0.0.1:8081` and `deploy.halite.sh` → `http://127.0.0.1:8080`. The old hostnames stay for now.
 3. DNS: `agents.halite.sh`, A and AAAA records with the OVH server's addresses, **DNS only** (grey cloud: agents use mutual TLS directly, not through Cloudflare).
 4. "Check now" (E7-S4a) holds a request open for up to 75 s, under Cloudflare's 100 s limit. That's the same on the new zone.
@@ -67,7 +67,7 @@ One window, with about 15 minutes in which nobody can sign in. Before it, Halite
    - Browsers retry a POST as a GET after a 301. That's acceptable, because every form needs a fresh sign-in on the new host anyway.
    - Sign-ins on the old issuer don't survive the redirect, because tokens carry `iss`. The only clients are the suite's own, and they're all switched in this window.
    - `halite-agents.ensui.dev` keeps its DNS record, because agents don't go through Cloudflare.
-   - *From the documentation review:* registry and forge webhooks (`/hooks/registry/<name>`) are POSTs from GitHub or Forgejo, which don't follow redirects. So each project's webhook URL must be changed to `https://deploy.halite.sh/hooks/registry/<name>` at the registry or forge, or version-list refreshes (and, from E7-S3, auto-deploys) stop silently. The secrets stay the same.
+   - Registry and forge webhooks (`/hooks/registry/<name>`) are POSTs from GitHub or Forgejo, which don't follow redirects. So each project's webhook URL must be changed to `https://deploy.halite.sh/hooks/registry/<name>` at the registry or forge, or version-list refreshes (and, from E7-S3, auto-deploys) stop silently. The secrets stay the same.
 5. **Check:**
    - signing in to `deploy.halite.sh` through `id.halite.sh`;
    - `/api/v1` with a token whose audience is `https://deploy.halite.sh`;
