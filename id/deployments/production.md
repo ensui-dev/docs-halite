@@ -69,4 +69,17 @@ The move (D69), done by the developer with the owner's OK, following [../../suit
 - **New groups:** `deploy-admins` (the owner, `ensui`), `deploy-deployers` and `deploy-viewers`, mapped to Halite Deploy's admin, deployer and viewer roles, with automatic approval.
 - **Checked from outside** (by the documentation review, 2026-12-03): `https://id.halite.sh/.well-known/openid-configuration` answers with the issuer `https://id.halite.sh`.
 - **Gap (documentation review, 2026-12-03):** right after the cutover, `halite-id.ensui.dev` and `halite-cicd.ensui.dev` didn't resolve at all (NXDOMAIN on public DNS), although the plan keeps the old tunnel hostnames for about a month. Old links and bookmarks therefore fail instead of redirecting, and Cloudflare's redirect rules only act on a hostname that has a proxied DNS record. The redirects need those records (the old tunnel hostnames again, or proxied placeholder records).
-- **Still to do:** removing the old `halite-cicd` client and the `cicd-*` groups after the owner's check; registering the phone app's client `halite-deploy-android` with its `[[android_app]]` table (D67's debug key until the release key exists).
+- *Resolved on 2026-12-03:* the owner's redirect rules are in place (below).
+
+## After the move (2026-12-03)
+Done by the developer with the owner's OK, as reported by the developer:
+- **The old client and groups:** the `halite-cicd` client and the `cicd-admins`, `cicd-deployers` and `cicd-viewers` groups are removed.
+- **The phone app's client `halite-deploy-android`:** public, first-party, redirect `https://id.halite.sh/app/deploy/callback`. It has no resource of its own: `halite-deploy` is the API, and a first-party client may ask for tokens for it.
+- **`[[android_app]]`:** name "Halite Deploy", path `deploy`, package `dev.ensui.halite.deploy`, with the **debug** key's fingerprint. Under D67 the release key's fingerprint must replace it before the app is used for real; that's a release blocker.
+- **Redirects** (the owner, the `ensui.dev` zone): `halite-id.ensui.dev` → `id.halite.sh` and `halite-cicd.ensui.dev` → `deploy.halite.sh`, both 301, keeping path and query.
+- **Checked from outside** (by the documentation review, 2026-12-03):
+  - `assetlinks.json` lists one app, `dev.ensui.halite.deploy`, with one fingerprint;
+  - `/app/deploy/callback` answers 200 and the old `/app/cicd/callback` answers 404;
+  - `https://halite-id.ensui.dev/some/path?x=1` answers 301 to `https://id.halite.sh/some/path?x=1`.
+- *Not checked by the documentation review:* the removal of the old client and groups, which can only be seen on the server.
+- **Still to do:** `client device-keys-url halite-deploy …` (D65), which is optional; the release key's fingerprint (D67); the cleanup around 2027-01-05.

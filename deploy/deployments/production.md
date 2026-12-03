@@ -79,7 +79,7 @@ Done by the developer with the owner's OK:
 - **Backups first:** each app took a backup before the upgrade (`20261202T025949Z`).
 - **Migrations:** at version 3 in both apps.
 - **The agent** `vclubroom-prod` reconnected after the upgrade.
-- **The JSON API** (`/api/v1`, CICD-A and CICD-B) is live. It's usable once the phone app's client is registered in Halite ID, which waits for the app's client ID and signing fingerprint.
+- **The JSON API** (`/api/v1`, CICD-A and CICD-B) is live. It's usable once the phone app's client is registered in Halite ID, which waits for the app's client ID and signing fingerprint (registered on 2026-12-03, below).
 - **Not in production then** (in production since 2026-12-03, below): halite-deploy #43–#48, merged on 2026-12-03: reading your own device keys (#43) and epic E7 up to E7-S4a (#44–#46, #48), plus a dependency fix (#47). They're in Halite Deploy v0.5.0 with the rename (D70, halite-deploy PR #50), tagged on 2026-12-03 on bf797c1 (version bump PR #51); it's installed in the cutover below.
 - **Checked from outside** (by the documentation review, 2026-12-02): `/healthz` reports `halite-cicd` 0.4.0, `core_version` 0.5.0, status ok, with the `database` check ok; `/api/v1/servers` without a token answers 401 with `WWW-Authenticate: Bearer error="invalid_token"`.
 
@@ -95,4 +95,6 @@ The rename and the move (D69, D70), done by the developer with the owner's OK, f
 - **Webhooks:** none to change, because the `vclubroom` project has no webhook secret set.
 - **Checked from outside** (by the documentation review, 2026-12-03): `https://deploy.halite.sh/healthz` reports `halite-deploy` 0.5.0, `core_version` 0.5.0, status ok, with the `database` check ok; `/api/v1/servers` without a token answers 401 with `WWW-Authenticate: Bearer error="invalid_token"`; `agents.halite.sh` and `halite-agents.ensui.dev` both resolve.
 - **Gap (documentation review, 2026-12-03):** right after the cutover, `halite-id.ensui.dev` and `halite-cicd.ensui.dev` didn't resolve at all (NXDOMAIN on public DNS), although the plan keeps the old tunnel hostnames for about a month. Old links and bookmarks therefore fail instead of redirecting, and Cloudflare's redirect rules only act on a hostname that has a proxied DNS record. The redirects need those records (the old tunnel hostnames again, or proxied placeholder records).
-- **Still to do:** the owner's 301 redirects; removing the `halite-cicd` client and the `cicd-*` groups after the owner's check; registering `halite-deploy-android`; the Hetzner agent's `server.address` (a separate OK); the cleanup around 2027-01-05.
+- *Resolved on 2026-12-03:* the owner's redirect rules are in place. Checked from outside by the documentation review: `https://halite-cicd.ensui.dev/account` answers 301 to `https://deploy.halite.sh/account`.
+- **Done later on 2026-12-03** (in Halite ID, with the owner's OK; reported by the developer; see [../../id/deployments/production.md](../../id/deployments/production.md)): the `halite-cicd` client and the `cicd-*` groups are removed, and the phone app's client `halite-deploy-android` is registered. The JSON API is now usable from the phone app.
+- **Still to do:** the Hetzner agent's `server.address` (a separate OK); the cleanup around 2027-01-05.
