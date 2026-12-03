@@ -1,0 +1,94 @@
+# Moving to halite.sh and renaming Halite CI/CD to Halite Deploy
+
+The plan for decisions D69 (the domain `halite.sh`) and D70 (the rename to Halite Deploy), written by the developer on 2026-12-03. **Status: planned; nothing is scheduled.** Each step on production needs the owner's OK at that moment. The DNSSEC and webhook steps were added at the documentation review's suggestion.
+
+Done so far:
+- The repositories `halite-cicd` → `halite-deploy` and `halite-cicd-mobile` → `halite-deploy-mobile` were renamed on 2026-12-03 (D70).
+- The phone core points at the new names (halite-mobile-core PR #18, commit 5c1173f; [../mobile/01-core-plan.md](../mobile/01-core-plan.md)).
+
+## What production has today
+Checked read-only by the developer on 2026-12-03:
+- **Halite ID clients:** one, `halite-cicd` (confidential, first-party).
+- **Halite ID groups:** `cicd-admins` (1 member), `cicd-deployers` and `cicd-viewers` (0 each).
+- **Passkeys:** none registered, so the change of relying party ID (D69) costs nothing.
+- **Agents:** one, `vclubroom-prod` on Virtual Clubroom's Hetzner server.
+- **Databases:** `halite_cicd` and `halite_id`.
+- **Addresses:** Halite ID at `halite-id.ensui.dev`, Halite CI/CD at `halite-cicd.ensui.dev`, agents at `halite-agents.ensui.dev:7443`.
+
+## 1. Code (no change to production)
+**halite-deploy:** branch `chore/rename-deploy`, stacked on the E7 stack (halite-deploy PR #48). It's in progress, with no pull request yet.
+- **Names:**
+  - crates `halite-cicd` → `halite-deploy` and `halite-cicd-proto` → `halite-deploy-proto`; `halite-agent` keeps its name;
+  - the binary `halite-deploy`, and "Halite Deploy" in the interface.
+- **Packaging:**
+  - the units `halite-deploy.service` and `halite-deploy-backup.service`/`.timer`;
+  - the user and group `halite-deploy`;
+  - `/etc/halite-deploy` and `/var/lib/halite-deploy`;
+  - `install-deploy.sh`, with release archives named `halite-deploy-*`.
+- **Database:** the default name `halite_deploy`, with the roles `halite_deploy` and `halite_deploy_owner` (in `db-setup-sql` and `db-protect-sql`).
+- **Moving an existing install:** a one-time step in `install-deploy.sh`. It runs only when `/etc/halite-cicd` exists and `/etc/halite-deploy` doesn't. It:
+  1. stops and disables the old units;
+  2. takes a backup;
+  3. renames the database and roles (`ALTER … RENAME`). SCRAM passwords survive a rename and MD5 ones don't, so the step checks which kind is in use;
+  4. renames the system user and group;
+  5. moves `/etc` and `/var/lib`;
+  6. rewrites `database_url` and `data_dir` in `config.toml`, keeping the old file as `config.toml.before-rename`;
+  7. installs the new units.
+
+  It's tested in a throwaway Debian 13 container against a copy set up like the v0.4.0 install, never on production.
+- **Agent listener certificate:** a new optional setting, `[agents] aliases = ["halite-agents.ensui.dev"]`, adds extra names to the listener certificate. The CA stays the same, so agents keep their pinned CA and their certificates. Only each agent's `server.address` changes, at its own pace. The CA's common name ("Halite CI/CD agents CA …") stays as it is: it's inside the pinned CA and only cosmetic.
+- **Halite ID groups in the config:** the role mapping follows the new names, `deploy-admins`, `deploy-deployers` and `deploy-viewers`.
+- **Release:** Halite Deploy v0.5.0 holds E7-S1 to E7-S4a plus the rename.
+
+**halite-id:** no code change, because the domain is configuration (`public_url`). Docs and test examples change from `halite-cicd.ensui.dev` to `deploy.halite.sh`, released after v0.5.0.
+
+**halite-common:** doc examples only (the issuer example in halite-oidc); no release needed.
+
+## 2. The owner's steps before the cutover
+1. Add the `halite.sh` zone to Cloudflare, then switch its nameservers at Namecheap to the two Cloudflare names. Wait until the zone is "Active". If DNSSEC is on at Namecheap, turn it off before switching, or the zone stops resolving. Turn it on again in Cloudflare afterwards.
+2. In the "halite" tunnel, add the public hostnames `id.halite.sh` → `http://127.0.0.1:8081` and `deploy.halite.sh` → `http://127.0.0.1:8080`. The old hostnames stay for now.
+3. DNS: `agents.halite.sh`, A and AAAA records with the OVH server's addresses, **DNS only** (grey cloud: agents use mutual TLS directly, not through Cloudflare).
+4. "Check now" (E7-S4a) holds a request open for up to 75 s, under Cloudflare's 100 s limit. That's the same on the new zone.
+
+## 3. Cutover on OVH
+One window, with about 15 minutes in which nobody can sign in. Before it, Halite ID v0.5.0 is already deployed under the old name (D66).
+1. **Back up both apps** (`systemctl start halite-id-backup halite-cicd-backup`).
+2. **Halite ID** (back up `config.toml` first):
+   - Set `public_url = "https://id.halite.sh"` and restart.
+   - The issuer changes, so every Halite ID session, refresh token and access token stops working, and everyone signs in again. The cookies are host-only, so they wouldn't carry over anyway.
+   - New client: `client add halite-deploy --name "Halite Deploy" --redirect https://deploy.halite.sh/auth/callback --first-party`, then `client resource halite-deploy https://deploy.halite.sh`. Access tokens for Halite Deploy's API then have the audience `https://deploy.halite.sh`. The new secret goes into `/etc/halite-deploy/halite-id-secret` (0600) and is never printed.
+   - New groups: `deploy-admins`, `deploy-deployers` and `deploy-viewers`. The owner joins `deploy-admins`, and `app role set halite-deploy admin|deployer|viewer --group …` maps them, with automatic approval.
+3. **Halite Deploy v0.5.0:**
+   - Download the release and verify its checksums. Compare the new installer with the copy already on the server before running it.
+   - Run `sudo sh ./install-deploy.sh`, which moves the install (section 1).
+   - Config: `public_url = "https://deploy.halite.sh"`; `[agents] address = "agents.halite.sh:7443"` and `aliases = ["halite-agents.ensui.dev"]`; `[halite_id] issuer = "https://id.halite.sh"`, `client_id = "halite-deploy"` and the new secret file.
+   - Restart and check `/healthz`.
+4. **Redirects** (owner; the `ensui.dev` zone; Single Redirect rules, 301, keeping path and query): `halite-id.ensui.dev/*` → `https://id.halite.sh/*`, and `halite-cicd.ensui.dev/*` → `https://deploy.halite.sh/*`.
+   - Browsers retry a POST as a GET after a 301. That's acceptable, because every form needs a fresh sign-in on the new host anyway.
+   - Sign-ins on the old issuer don't survive the redirect, because tokens carry `iss`. The only clients are the suite's own, and they're all switched in this window.
+   - `halite-agents.ensui.dev` keeps its DNS record, because agents don't go through Cloudflare.
+   - Registry and forge webhooks (`/hooks/registry/<name>`) are POSTs from GitHub or Forgejo, which don't follow redirects. So each project's webhook URL must be changed to `https://deploy.halite.sh/hooks/registry/<name>` at the registry or forge, or version-list refreshes (and, from E7-S3, auto-deploys) stop silently. The secrets stay the same.
+5. **Check:**
+   - signing in to `deploy.halite.sh` through `id.halite.sh`;
+   - `/api/v1` with a token whose audience is `https://deploy.halite.sh`;
+   - `vclubroom-prod` still connected, on the old name through the alias;
+   - the audit logs.
+
+   Then remove the `halite-cicd` client and the `cicd-*` groups.
+6. **Phone app** (the registration moved here from D66, D70; D67 still applies), on `id.halite.sh`:
+   - `client add halite-deploy-android --name "Halite Deploy" --public --first-party --redirect https://id.halite.sh/app/deploy/callback`, then `client resource halite-deploy-android https://deploy.halite.sh`;
+   - in Halite ID's config, `[[android_app]]` with `name = "Halite Deploy"`, `path = "deploy"`, `package = "dev.ensui.halite.deploy"` and the **debug** key's fingerprint until the release key exists (D67, a release blocker; see [../id/deployments/production.md](../id/deployments/production.md));
+   - restart, then check `https://id.halite.sh/.well-known/assetlinks.json` and `/app/deploy/callback`. `assetlinks.json` now lives only on `id.halite.sh`; the old host only redirects;
+   - optionally, `client device-keys-url halite-deploy https://deploy.halite.sh/account#phones --verb deploy` (D65).
+7. **The Hetzner agent** (a separate OK, because it's Virtual Clubroom's server): set `server.address = "agents.halite.sh:7443"`, restart, and check that it reconnects. The CA and certificate are unchanged. Upgrading its binary, still a v0.2-era build, is a separate question.
+
+## 4. About a month later (around 2027-01-05)
+- Remove `aliases`; the listener certificate is reissued with one name on restart.
+- Remove the `halite-agents.ensui.dev` DNS record, both redirect rules and the old tunnel hostnames.
+
+## 5. Rollback
+- **Before step 3:** putting the old `public_url` back and restarting Halite ID undoes everything.
+- **After step 3:** restore from the step 1 backups, with the v0.4.0 binaries kept in `~debian/halite-v040`. The move keeps the old config as `config.toml.before-rename`.
+
+## Documentation
+The `cicd/` folder becomes `deploy/`, and the name Halite CI/CD becomes Halite Deploy in the text. This happens after docs PRs #104 and #105 merge, because they change many `cicd/` files.

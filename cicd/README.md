@@ -1,6 +1,8 @@
 # Halite CI/CD
 
-Self-hosted deployments for Docker Compose projects on VPSes, with pipelines and runners (CI) to follow. Code: the halite-cicd repository.
+> **Being renamed Halite Deploy** and moved to `deploy.halite.sh` (owner's decisions on 2026-12-03, D69 and D70 in [../suite/decisions.md](../suite/decisions.md)), after E7-S4a and before the rest of epic E7. The plan: [../suite/halite-sh-migration.md](../suite/halite-sh-migration.md). These pages keep the old name and the `cicd/` path until docs PRs #104 and #105 merge.
+
+Self-hosted deployments for Docker Compose projects on VPSes, with pipelines and runners (CI) to follow. Code: the `ensui-dev/halite-deploy` repository, named halite-cicd until 2026-12-03 (GitHub redirects; pull request numbers carry over, so "halite-cicd PR #44" is halite-deploy PR #44).
 
 - **halite-agent** runs on each application server. It connects *out* to the control plane over mutual TLS, accepts only a fixed set of commands (deploy a version, roll back, status) for the projects in its local config, and deploys with health checks and automatic revert.
 - **halite-cicd** is the control plane: one Rust binary with the web dashboard (axum + Maud + htmx), the agent listener, an internal CA for agent certificates, and a PostgreSQL database (SQLite until v0.2.x).
