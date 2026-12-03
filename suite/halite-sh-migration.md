@@ -16,7 +16,7 @@ Checked read-only by the developer on 2026-12-03:
 - **Addresses:** Halite ID at `halite-id.ensui.dev`, Halite CI/CD at `halite-cicd.ensui.dev`, agents at `halite-agents.ensui.dev:7443`.
 
 ## 1. Code (no change to production)
-**halite-deploy:** in review as halite-deploy PR #50 (base main; commits 8fa6a12, 10ad6f2 and a076b03), after the E7 stack merged on 2026-12-03.
+**halite-deploy:** merged on 2026-12-03 as halite-deploy PR #50, after the E7 stack; not yet released.
 - **Names:**
   - crates `halite-cicd` → `halite-deploy` and `halite-cicd-proto` → `halite-deploy-proto`; `halite-agent` keeps its name;
   - the binary `halite-deploy`, and "Halite Deploy" in the interface.
@@ -40,7 +40,7 @@ Checked read-only by the developer on 2026-12-03:
 - **Halite ID groups in the config:** the role mapping follows the new names, `deploy-admins`, `deploy-deployers` and `deploy-viewers`.
 - **Release:** Halite Deploy v0.5.0 holds E7-S1 to E7-S4a plus the rename.
 
-**halite-id:** no code change, because the domain is configuration (`public_url`). Docs and test examples change from `halite-cicd.ensui.dev` to `deploy.halite.sh`, released after v0.5.0.
+**halite-id:** no code change, because the domain is configuration (`public_url`). Its doc comments, help text, example config, installer hint and test data use the Halite Deploy names (halite-id PR #23, merged on 2026-12-03, not yet released). Because the installer's closing hint changed, `install-id.sh` is no longer byte-identical to v0.5.0's; expect that difference at the next deploy's installer comparison.
 
 **halite-common:** doc examples only (the issuer example in halite-oidc); no release needed.
 
