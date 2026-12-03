@@ -73,14 +73,14 @@ An optional addition: projects that don't declare it work unchanged.
 - **`status --json`** may report candidate versions in `live` and `previous`; they're read as versions.
 - **Where they're offered:** see [02-design.md](02-design.md), "Deployment chains": only on a chain stage other than the last, and only when the agent declares the project.
 
-## Data refresh (E7-S5a, D64, D79; in review as halite-deploy PR #56 (c0de670 and b41e1e4), stacked on PR #55, not yet merged)
+## Data refresh (E7-S5a, D64, D79; in review as halite-deploy PR #56 (c0de670 to e4aa9b6), stacked on PR #55, not yet merged)
 An optional addition: projects that don't declare it work unchanged. The scripts move the data: production's script exports a scrubbed copy to the project's own storage and reports a reference, Halite Deploy passes that reference to QA's script, and the data never passes through Halite Deploy (D79). As reported by the developer and checked against that commit:
 - **Agent config:** `refresh_data = true` in a `[[project]]` table; optional, default false. The agent's `hello` lists those projects in `refresh_data`, left out when empty.
 - **Calls,** with the same timeout, lock, environment and exit codes as deploys:
   - `<script> refresh-data export <by_flag> <login>`, plus `--unscrubbed` at the end only when the chain allows an unscrubbed copy;
   - `<script> refresh-data import <reference> <by_flag> <login>`.
 - **The export's report:** a successful export prints, as its last line on standard output, one JSON object: `{"reference": "<where>", "scrubbed": true|false}`. The reference means nothing to Halite: 1 to 1024 printable ASCII characters without spaces, not starting with `-` (an object key, a URL…), passed to the import as one argument. The dash rule keeps a script's option parser from reading the reference as an option (fix b41e1e4, part of PR #56).
-  - With no valid report, the job fails: "the export didn't print {"reference": "…", "scrubbed": true|false} as its last line on standard output". A bad reference fails it too: "the export's reference must be 1-1024 printable ASCII characters without spaces, not starting with -" (message fixed in 8cf641c, with a test in e4aa9b6; both for PR #56, not yet on GitHub when the documentation review checked).
+  - With no valid report, the job fails: "the export didn't print {"reference": "…", "scrubbed": true|false} as its last line on standard output". A bad reference fails it too: "the export's reference must be 1-1024 printable ASCII characters without spaces, not starting with -" (message fixed in 8cf641c, with a test in e4aa9b6, both part of PR #56).
   - `"scrubbed": false` without `--unscrubbed` fails it: "the export reported a copy that isn't scrubbed of personal data, which this chain doesn't allow; it won't be imported".
   - An export doesn't run `status --json` afterwards, because it doesn't change what's live; an import does, like a deploy.
 - **Undeclared project:** rejected without running anything: "<project> doesn't take data refreshes: refresh_data isn't set for it in the agent's configuration".
