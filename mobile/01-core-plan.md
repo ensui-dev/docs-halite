@@ -1,6 +1,6 @@
 # N0: the shared mobile core (plan)
 
-Status: **built** on 2026-12-01 (halite-mobile-core PR #17; see "As built" below), from the plan by the app's developer that followed D49–D55. Distribution (point 5) was decided by the owner on 2026-12-01 (D58). It lives in `halite-mobile-core`, the `halite-app` repository renamed on 2026-12-02 (D53).
+Status: **built** on 2026-12-01 and **merged on 2026-12-03** (halite-mobile-core PR #17; no release tagged yet: v0.1.0 is tagged once main's CI passes after PRs #22 and #23, both merged on 2026-12-03, D71; see "As built" below), from the plan by the app's developer that followed D49–D55. Distribution (point 5) was decided by the owner on 2026-12-01 (D58). It lives in `halite-mobile-core`, the `halite-app` repository renamed on 2026-12-02 (D53).
 
 ## 1. Who does what
 - **Native side:** the biometric prompt and the Keystore or Keychain.
@@ -81,8 +81,8 @@ The names match the `halite-mobile-core` repository and avoid halite-common's `h
   - 4 unit tests: the generator fills every slot, the schemes differ from Material's baseline, all apps share one action ink, and each app has its own accent.
   - CI regenerates the theme and fails if the generated code differs from the committed code. The release publishes it to GitHub Packages as `dev.ensui.halite:halite-ui-android`, next to the core (D58).
   - The iOS counterpart, `HaliteUI`, isn't built yet.
-- **Type, shapes and motion in the Compose theme** (in review: halite-mobile-core PR #19, branch `feat/ui-type-shape-motion`, commits 4ad7b49 and 90b4fbe, stacked on PR #17):
-  - The token copy is updated to the design commit b346ded, which adds the type role `code.row` (20/28, weight 500, monospace, tabular figures) for a Halite Vault code in a list row. *Changed by DS29 (the owner, 2026-12-03):* Vault codes (`code.display`, `code.row`) move to the body font, semibold, with tabular figures, and the app context becomes `deploy` with the namespace `sh.halite` (DS27, DS28). The app's developer copies the new tokens (design commit c142739), regenerates the theme and changes Vault's `codeRow()` to match; not done yet.
+- **Type, shapes and motion in the Compose theme** (merged on 2026-12-03: halite-mobile-core PR #19):
+  - The token copy is updated to the design commit b346ded, which adds the type role `code.row` (20/28, weight 500, monospace, tabular figures) for a Halite Vault code in a list row. *Changed by DS29 (the owner, 2026-12-03):* Vault codes (`code.display`, `code.row`) move to the body font, semibold, with tabular figures, and the app context becomes `deploy` with the namespace `sh.halite` (DS27, DS28). **Done in the core** (halite-mobile-core PR #22, merged on 2026-12-03 as 59c18cc; built as 9e658d5, first made as fcf76e6): the tokens from design commit 8b700bd and the marks from c142739; `HaliteApp.DEPLOY`; the namespace `sh.halite`; `code.row` and `code.display` in the default font, semibold, with tabular figures; the generator keeps the code roles out of Material 3's type slots. The app's developer reports that `cargo test`, clippy and the Gradle interface tests pass. Halite Vault keeps its own `codeRow()` until it uses a core release with `Halite.type`.
   - `scripts/gen-ui-tokens.py` also writes `HaliteShapeTypeMotionTokens.kt`:
     - **Type (DS15):** the system font. Each role takes its Material 3 slot's size, with the tokens' Android family and weight; the monospace roles (`mono`, `codeDisplay`, `codeRow`) get tabular figures (`tnum`). The default-family roles fill 9 Material 3 type slots and the rest keep Material's defaults. The monospace roles are only in `Halite.type`, so `titleLarge` stays the section title.
     - **Shapes (DS17):** `radius.inner`, `control`, `container`, `dialog` and `sheet` become Material 3's `extraSmall` to `extraLarge`; `HaliteRadius` has all 7 radii.
@@ -109,8 +109,17 @@ The names match the `halite-mobile-core` repository and avoid halite-common's `h
   - how the app repositories consume the XCFramework (a `Package.swift` with URL and checksum), settled at N3;
   - *Decided:* the minimum iOS version, iOS 26 (D63); the cost of GitHub's macOS runners (D59). The owner approved renaming the repository to `halite-mobile-core` and creating `halite-vault`, `halite-id-mobile` and `halite-cicd-mobile` (D53); done on 2026-12-02, after halite-app PRs #16, #13 and #15 merged.
 
-## Why a sign-in ended (in review)
-For D65 and the design's security states (DS22, pattern 17). This is groundwork in the core for the Halite ID and CI/CD apps, done during N1; Halite Vault doesn't use it, so it has no N label. halite-mobile-core PR #18 (branch `feat/N1-signout-reason`, 5 commits, tip 5c1173f), stacked on PR #17; the app's developer reports that `cargo test` passes and clippy is clean:
+- **A clean-checkout fix for the Apple build** (halite-mobile-core PR #21, merged on 2026-12-03): `scripts/build-apple.sh` creates `apple/Sources/HaliteCore/`, which holds only the generated, ignored `HaliteCore.swift`, so CI and the release job no longer fail on a fresh checkout.
+
+- **Merging a backup, and unsupported code settings in plain words** (halite-mobile-core PR #23, merged on 2026-12-03 as fdcda0e; commits b407edb and the fix 68a316f; in v0.1.0, D71):
+  - `Vault::merge_backup(BackupContents)` returns `MergeResult { added, already_here }`, for restoring from Settings without replacing what's there (the mobile design's DM13). Duplicates are matched by setup key, whatever their names; added accounts get new IDs; nothing is written when nothing is new; a `BackupContents` can be used only once.
+  - A failed merge or restore keeps the opened backup (fix 68a316f): `merge_backup` and `create_restored` use the backup up only once the write has succeeded, so a locked vault or a failed save can be retried instead of answering "already restored". Test: `a_merge_that_fails_leaves_the_backup_for_a_retry`.
+  - An `otpauth` link with settings the core can't use gets a plain sentence (DS11), for example "This account uses 8-digit codes, which Halite Vault can't make yet.", "…codes that change every 60 seconds…" or "…the SHA-512 algorithm, which Halite Vault can't make codes with yet.". Anything else: "This account uses code settings Halite Vault can't make yet."
+  - The core makes only 6-digit, 30-second, SHA-1 codes. More options on Vault's "Enter a setup key" screen wait for 8 digits, 60 seconds and SHA-256/SHA-512 in the core.
+  - Tests, as reported by the app's developer: `cargo test` (3 new tests), clippy and the Android Kotlin tests pass.
+
+## Why a sign-in ended (merged on 2026-12-03)
+For D65 and the design's security states (DS22, pattern 17). This is groundwork in the core for the Halite ID and CI/CD apps, done during N1; Halite Vault doesn't use it, so it has no N label. halite-mobile-core PR #18 (5 commits, the last 5c1173f), merged on 2026-12-03; the app's developer reports that `cargo test` passes and clippy is clean:
 - In `halite-mobile-net`, `OidcError::SignedOut` carries a `SignOutReason`: `PasswordChanged`, `AuthenticatorChanged`, `SignedOutElsewhere`, `AccountReset`, `AccountDisabled`, `SessionExpired`, `RevokedByApp`, or `Unknown` for a missing or unrecognised reason.
 - It's read from the `reason` field of a refused refresh (`invalid_grant`). Halite ID sends that field only after M2, so until then every sign-out is `Unknown` and the apps show the generic text.
 - Device keys stay registered across a sign-out (D65): a test checks that the stored key still signs after a password change and a new sign-in.

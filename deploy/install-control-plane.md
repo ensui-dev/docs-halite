@@ -70,7 +70,7 @@ Run them as the service user, never as root (they refuse to, because root-owned 
 ```sh
 sudo -u halite-cicd halite-cicd agent add <server> --config /etc/halite-cicd/config.toml
 sudo -u halite-cicd halite-cicd user add <login> --role deployer --config /etc/halite-cicd/config.toml
-# from the next release (E7-S1, halite-deploy PR #44, merged, not yet released): link projects in order, first stage first
+# from the next release (E7-S1, halite-deploy PR #44, merged, in v0.5.0, not yet in production): link projects in order, first stage first
 sudo -u halite-cicd halite-cicd chain add <name> <qa project> <production project> --config /etc/halite-cicd/config.toml
 sudo -u halite-cicd halite-cicd audit --config /etc/halite-cicd/config.toml
 ```

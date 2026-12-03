@@ -4,7 +4,7 @@
 
 A standalone authenticator for Android (iOS later): no server, no network, its own encrypted vault (D51, D52). It's the first native mobile app, N1, matching the Slint app's M1 ([../../app/](../../app/)), on the shared Rust core ([../01-core-plan.md](../01-core-plan.md)).
 
-**Status (2026-12-03): in review, halite-vault PR #1; the device UI tests pass on the phone.** The GitHub repository `ensui-dev/halite-vault` (D62) was created on 2026-12-02, private and squash-only. Its `main` was seeded with the first N1 commit, bc736bc (the owner's choice; it still carries the old name, Halite Authenticator), and PR #1 (branch `feat/N1-vault`, 12 commits, tip a382df9) holds the rest, including the rename to Halite Vault and a382df9, which points the core package URL at `halite-mobile-core`. The commits cited below are on that branch.
+**Status (2026-12-03): merged, halite-vault PR #1 (b29c994 on main); the device UI tests passed on the phone.** The GitHub repository `ensui-dev/halite-vault` (D62) was created on 2026-12-02, private and squash-only. Its `main` was seeded with the first N1 commit, bc736bc (the owner's choice; it still carries the old name, Halite Authenticator), and PR #1 (12 commits) added the rest, including the rename to Halite Vault and pointing the core package URL at `halite-mobile-core`. The commits cited below were on that pull request's branch. **Next:** the approved step 8 screens (DS30), below.
 
 **First device test (2026-12-01)**, on the HiBy M500 (Android 14, with a PIN lock). Results as reported by the app's developer:
 - **Passed:**
@@ -79,6 +79,21 @@ The accessibility rules (DS20), committed in the local repository (b6e942f):
   - backup: through the system file picker (D33), or shared through a `FileProvider` (not exported; temporary grants only);
   - settings.
   - Predictive back is on.
+
+## Step 8 screens (built, not yet in a pull request)
+Approved by the owner on 2026-12-03 (DS29, DS30; the mobile design's DM10–DM15). Local branch `feat/vault-dm10-15` on main b29c994, held back until it has run on the M500, which isn't connected now. As reported by the app's developer:
+- **47e5c01:**
+  - codes in the default font, semibold, with tabular figures (DS29);
+  - the next code shown in the last 5 seconds (DM10);
+  - letter tiles for accounts (DM11);
+  - "Delete <service> instead", for example "Delete GitHub instead" (DM12; the wording changed in 9469737, because Vault entries are deleted and the button names the service, DS11);
+  - typing "delete" to delete all accounts, from a new Settings row and on the key-lost screen (DM14);
+  - the "Accounts" layout, with an extended "Add account" button and the new empty state (DM15);
+  - a new "Enter a setup key" screen, which builds an `otpauth` link and adds it through the same checked path as a scanned or pasted link.
+- **6cf9559:** the icons, generated again from the new working marks (DS27's marks, design commit c142739).
+- **Tests:** 13 unit tests; lint and the build pass. The 4 interface tests compile but haven't run on a phone yet.
+- **9469737:** the DM12 wording above.
+- **Not yet:** merging accounts when restoring from Settings (DM13). The core function `Vault::merge_backup` is built (halite-mobile-core PR #23, merged on 2026-12-03; see [../01-core-plan.md](../01-core-plan.md)), and Vault uses it once a core release has it. More options on "Enter a setup key" (8 digits, 60 seconds, SHA-256/SHA-512) wait for the core to support them.
 
 ## Security choices
 - **Screenshots and the Recents preview are blocked** (`FLAG_SECURE`).
