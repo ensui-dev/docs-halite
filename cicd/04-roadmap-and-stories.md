@@ -95,15 +95,15 @@ Dependency outside this repo: Virtual Clubroom needs versioned images in a regis
 
 ### E7 Deployment chains (draft, D64)
 Order: after the Halite app's M2 release (halite-cicd v0.4.0 deployed), before Halite Projects.
-- **E7-S1 Chains:** the model and pages: a migration, command-line commands, audit events.
-- **E7-S2 Release candidates:** the version grammar accepts `vX.Y.Z-rc.N` on QA projects only; the script contract gains an optional "accepts release candidates" declaration ([06-script-driver-contract.md](06-script-driver-contract.md)). The interface calls them "candidate versions", labelled "Candidate · v1.5.0-rc.2" (DS24, [../suite/design-system.md](../suite/design-system.md)).
-- **E7-S3 Auto-deploy to the first stage** when the registry webhook (`/hooks/`) reports a new release tag.
+- **E7-S1 Chains:** the model and pages: a migration, command-line commands, audit events. *Status (2026-12-03):* in review, halite-cicd PR #44 (branch `feat/chains`, 89650fe). Details: [02-design.md](02-design.md), "Deployment chains". Gate settings are left out on purpose and arrive with E7-S4, so nothing configurable is shown before it's enforced.
+- **E7-S2 Release candidates:** the version grammar accepts `vX.Y.Z-rc.N` on QA projects only; the script contract gains an optional "accepts release candidates" declaration ([06-script-driver-contract.md](06-script-driver-contract.md)). The interface calls them "candidate versions", labelled "Candidate · v1.5.0-rc.2" (DS24, [../suite/design-system.md](../suite/design-system.md)). *Status (2026-12-03):* in review, halite-cicd PR #45 (branch `feat/candidate-versions`, 66077f3, stacked on PR #44). Details: [06-script-driver-contract.md](06-script-driver-contract.md), "Candidate versions", and [02-design.md](02-design.md), "Deployment chains".
+- **E7-S3 Auto-deploy to the first stage** when the registry webhook (`/hooks/`) reports a new release tag. *Status (2026-12-03):* in review, halite-cicd PR #46 (branch `feat/chain-auto-deploy`, 69bbbf7 and 355426e, stacked on PR #45). Details: [02-design.md](02-design.md), "Deployment chains"; security: [03-security-model.md](03-security-model.md), T10.
 - **E7-S4 Gates, approvals and promotion**, in the dashboard and in `/api/v1` as a signed action (D40), so the phone app can approve.
 - **E7-S5 Refresh QA from production:** the version, plus the opt-in `refresh-data` hook (off by default, enabled per chain, second factor required, scrubbing by default; CI/CD orchestrates and never stores the data).
 - **Settled by the owner on 2026-12-01** (after the documentation review):
   - **Auto-promote stays, clearly flagged:** turning it on for a chain needs the second factor; the dashboard marks auto-promoting chains clearly; each promotion is audited as automatic; major versions are never auto-promoted.
   - **Data copies scrub by default:** the script must report that it scrubbed personal data. An unscrubbed copy needs a separate per-chain setting, confirmed with the second factor, stating that QA is protected like production.
-  - **Changing the script contract** affects Virtual Clubroom's deploy script (cicd/06); its maintainers are told when E7-S2 starts.
+  - **Changing the script contract** affects Virtual Clubroom's deploy script (cicd/06); its maintainers are told when E7-S2 starts. *Done on 2026-12-02:* the developer told them the contract gains an opt-in declaration and nothing changes for their production server.
 
 ## 4.3 First three stories in order
 1. E1-S1 Workspace and CI.
