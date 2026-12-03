@@ -93,7 +93,14 @@ Approved by the owner on 2026-12-03 (DS29, DS30; the mobile design's DM10–DM15
 - **6cf9559:** the icons, generated again from the new working marks (DS27's marks, design commit c142739).
 - **Tests:** 13 unit tests; lint and the build pass. The 4 interface tests compile but haven't run on a phone yet.
 - **9469737:** the DM12 wording above.
-- **Not yet:** merging accounts when restoring from Settings (DM13). The core function `Vault::merge_backup` is built (halite-mobile-core PR #23, merged on 2026-12-03; see [../01-core-plan.md](../01-core-plan.md)), and it's in core v0.1.0, which Vault moves to in halite-vault PR #2. More options on "Enter a setup key" (8 digits, 60 seconds, SHA-256/SHA-512) and a countdown per row for 60-second codes need the core's code settings (halite-mobile-core PR #24, in review, not yet in a release).
+- **bc0992a** (branch `feat/vault-restore-merge`, stacked on `feat/vault-dm10-15`, also held for the M500 run): restoring from Settings adds a backup's new accounts (DM13).
+  - Settings gets the row "Restore from backup file", "Adds the accounts from a backup file."
+  - The restore screen reads the backup, then calls the core's `mergeBackup` (core v0.1.0; halite-mobile-core PR #23, see [../01-core-plan.md](../01-core-plan.md)). An account with the same setup key is skipped, whatever its names. The screen then says what happened, with "Done": "Added 2 accounts. 1 was already here.", "Added 1 account.", "That account was already here." or "All 4 accounts were already here."
+  - **To review with the mobile design:** the last two sentences, for when nothing is new, which the design doesn't word.
+  - **Gap (documentation review):** a backup with no accounts at all would read "All 0 accounts were already here."; it needs its own sentence, or a refusal before merging.
+  - A failed merge keeps the read backup, so the person can try again (the core's fix 68a316f).
+  - Tests: 2 new unit tests (`restoringFromSettingsAddsWhatIsNew`, `mergeSentences`); lint, the build and the interface tests' compile pass against core 0.1.0 from GitHub Packages (reported by the app's developer).
+- **Not yet:** more options on "Enter a setup key" (8 digits, 60 seconds, SHA-256/SHA-512) and a countdown per row for 60-second codes need the core's code settings (halite-mobile-core PR #24, in review, not yet in a release).
 
 ## Security choices
 - **Screenshots and the Recents preview are blocked** (`FLAG_SECURE`).
