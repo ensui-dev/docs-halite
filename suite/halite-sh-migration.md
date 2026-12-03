@@ -67,6 +67,7 @@ One window, with about 15 minutes in which nobody can sign in. Before it, Halite
    - Browsers retry a POST as a GET after a 301. That's acceptable, because every form needs a fresh sign-in on the new host anyway.
    - Sign-ins on the old issuer don't survive the redirect, because tokens carry `iss`. The only clients are the suite's own, and they're all switched in this window.
    - `halite-agents.ensui.dev` keeps its DNS record, because agents don't go through Cloudflare.
+   - *From the documentation review:* registry and forge webhooks (`/hooks/registry/<name>`) are POSTs from GitHub or Forgejo, which don't follow redirects. So each project's webhook URL must be changed to `https://deploy.halite.sh/hooks/registry/<name>` at the registry or forge, or version-list refreshes (and, from E7-S3, auto-deploys) stop silently. The secrets stay the same.
 5. **Check:**
    - signing in to `deploy.halite.sh` through `id.halite.sh`;
    - `/api/v1` with a token whose audience is `https://deploy.halite.sh`;
