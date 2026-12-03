@@ -82,3 +82,6 @@ Done by the developer with the owner's OK:
 - **The JSON API** (`/api/v1`, CICD-A and CICD-B) is live. It's usable once the phone app's client is registered in Halite ID, which waits for the app's client ID and signing fingerprint.
 - **Not in production yet:** halite-cicd #43 (reading your own device keys, in review), for the next release.
 - **Checked from outside** (by the documentation review, 2026-12-02): `/healthz` reports `halite-cicd` 0.4.0, `core_version` 0.5.0, status ok, with the `database` check ok; `/api/v1/servers` without a token answers 401 with `WWW-Authenticate: Bearer error="invalid_token"`.
+
+## Next: Halite Deploy on deploy.halite.sh (planned)
+The rename and the move (D69, D70) are planned in [../../suite/halite-sh-migration.md](../../suite/halite-sh-migration.md); nothing is scheduled, and each step needs the owner's OK.
