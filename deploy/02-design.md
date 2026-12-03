@@ -349,7 +349,7 @@ Connection, heartbeat and reconnect are built in story E2-S1 (merged as halite-c
     - `POST /api/v1/projects/{next}/approve` with `{version}` needs the chain's approver role (otherwise 403 `insufficient_role`) and answers 200 with `{project, version, approved_by, approved_at, new}`.
     - `POST /api/v1/projects/{next}/promote` with `{version, confirm_major}` answers 202 with the job; its health check runs fresh.
     - Both are signed actions (device key, nonce, idempotency key; D40). New 409 codes: `not_a_later_stage`, `not_approved` and `gate_not_passed`; `major_confirmation_required` applies as for deploys. Audited as `chain.approve` and `chain.promote`, with the device key in the detail.
-  - **Auto-promote** (E7-S4d, D64, D78; built on the branch `feat/auto-promote` (dbb707d), stacked on PR #54, not yet in a pull request; PostgreSQL migration 0009). As reported by the developer and checked against that commit:
+  - **Auto-promote** (E7-S4d, D64, D78; in review as halite-deploy PR #55 (dbb707d), stacked on PR #54, not yet merged; PostgreSQL migration 0009). As reported by the developer and checked against that commit:
     - **Stored:** `chains.auto_promote` (off by default).
     - **How:** a background task runs every minute (`auto_promote::run`) as the actor and login `auto-promote`, now reserved like `auto-deploy`. For each step of each auto-promoting chain, it promotes when:
       - the stage before has a release live after a successful job, and nothing blocks it (the minimum time is over, it isn't already on the next stage, the candidate rule allows it);
