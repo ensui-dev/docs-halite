@@ -16,7 +16,7 @@ Checked read-only by the developer on 2026-12-03:
 - **Addresses:** Halite ID at `halite-id.ensui.dev`, Halite CI/CD at `halite-cicd.ensui.dev`, agents at `halite-agents.ensui.dev:7443`.
 
 ## 1. Code (no change to production)
-**halite-deploy:** branch `chore/rename-deploy`, stacked on the E7 stack (halite-deploy PR #48). It's in progress, with no pull request yet.
+**halite-deploy:** in review as halite-deploy PR #50 (base main), after the E7 stack merged on 2026-12-03.
 - **Names:**
   - crates `halite-cicd` → `halite-deploy` and `halite-cicd-proto` → `halite-deploy-proto`; `halite-agent` keeps its name;
   - the binary `halite-deploy`, and "Halite Deploy" in the interface.
