@@ -4,7 +4,7 @@
 
 A standalone authenticator for Android (iOS later): no server, no network, its own encrypted vault (D51, D52). It's the first native mobile app, N1, matching the Slint app's M1 ([../../app/](../../app/)), on the shared Rust core ([../01-core-plan.md](../01-core-plan.md)).
 
-**Status (2026-12-02): the device UI tests pass on the phone.** The code is in a local repository, `~/halite/halite-vault` (commit 39f91c4). The GitHub repository `ensui-dev/halite-vault` (D62) was created on 2026-12-02, private and squash-only, and is still empty. A local commit, a382df9, points the core package URL at `halite-mobile-core`; the first push is pending, so there's no pull request yet.
+**Status (2026-12-03): in review, halite-vault PR #1; the device UI tests pass on the phone.** The GitHub repository `ensui-dev/halite-vault` (D62) was created on 2026-12-02, private and squash-only. Its `main` was seeded with the first N1 commit, bc736bc (the owner's choice; it still carries the old name, Halite Authenticator), and PR #1 (branch `feat/N1-vault`, 12 commits, tip a382df9) holds the rest, including the rename to Halite Vault and a382df9, which points the core package URL at `halite-mobile-core`. The commits cited below are on that branch.
 
 **First device test (2026-12-01)**, on the HiBy M500 (Android 14, with a PIN lock). Results as reported by the app's developer:
 - **Passed:**

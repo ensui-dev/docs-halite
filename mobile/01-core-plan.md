@@ -81,7 +81,7 @@ The names match the `halite-mobile-core` repository and avoid halite-common's `h
   - 4 unit tests: the generator fills every slot, the schemes differ from Material's baseline, all apps share one action ink, and each app has its own accent.
   - CI regenerates the theme and fails if the generated code differs from the committed code. The release publishes it to GitHub Packages as `dev.ensui.halite:halite-ui-android`, next to the core (D58).
   - The iOS counterpart, `HaliteUI`, isn't built yet.
-- **Type, shapes and motion in the Compose theme** (built, not yet in a pull request: branch `feat/ui-type-shape-motion`, commits 4ad7b49 and 90b4fbe, on halite-mobile-core PR #17 at ea4caf1):
+- **Type, shapes and motion in the Compose theme** (in review: halite-mobile-core PR #19, branch `feat/ui-type-shape-motion`, commits 4ad7b49 and 90b4fbe, stacked on PR #17):
   - The token copy is updated to the design commit b346ded, which adds the type role `code.row` (20/28, weight 500, monospace, tabular figures) for a Halite Vault code in a list row. Whether codes stay monospace waits on an owner decision on voice rule 8 (DS11), still open in the design workspace (W-S8-4 item 1); one option recommended by the design workspace moves `code.display` and `code.row` to the body font.
   - `scripts/gen-ui-tokens.py` also writes `HaliteShapeTypeMotionTokens.kt`:
     - **Type (DS15):** the system font. Each role takes its Material 3 slot's size, with the tokens' Android family and weight; the monospace roles (`mono`, `codeDisplay`, `codeRow`) get tabular figures (`tnum`). The default-family roles fill 9 Material 3 type slots and the rest keep Material's defaults. The monospace roles are only in `Halite.type`, so `titleLarge` stays the section title.
