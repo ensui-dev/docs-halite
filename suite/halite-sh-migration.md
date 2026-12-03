@@ -16,7 +16,7 @@ Checked read-only by the developer on 2026-12-03:
 - **Addresses:** Halite ID at `halite-id.ensui.dev`, Halite CI/CD at `halite-cicd.ensui.dev`, agents at `halite-agents.ensui.dev:7443`.
 
 ## 1. Code (no change to production)
-**halite-deploy:** merged on 2026-12-03 as halite-deploy PR #50, after the E7 stack; not yet released.
+**halite-deploy:** merged on 2026-12-03 as halite-deploy PR #50, after the E7 stack; released in v0.5.0, tagged on 2026-12-03 on bf797c1 (version bump PR #51; the release build was still running when checked).
 - **Names:**
   - crates `halite-cicd` → `halite-deploy` and `halite-cicd-proto` → `halite-deploy-proto`; `halite-agent` keeps its name;
   - the binary `halite-deploy`, and "Halite Deploy" in the interface.
@@ -42,7 +42,7 @@ Checked read-only by the developer on 2026-12-03:
 
 **halite-id:** no code change, because the domain is configuration (`public_url`). Its doc comments, help text, example config, installer hint and test data use the Halite Deploy names (halite-id PR #23, merged on 2026-12-03, not yet released). Because the installer's closing hint changed, `install-id.sh` is no longer byte-identical to v0.5.0's; expect that difference at the next deploy's installer comparison.
 
-**halite-common:** doc examples only (the issuer example in halite-oidc); no release needed.
+**halite-common:** names in doc comments, examples and tests only (halite-common PR #11, merged on 2026-12-03); no release needed.
 
 ## 2. The owner's steps before the cutover
 1. Add the `halite.sh` zone to Cloudflare, then switch its nameservers at Namecheap to the two Cloudflare names. Wait until the zone is "Active". If DNSSEC is on at Namecheap, turn it off before switching, or the zone stops resolving. Turn it on again in Cloudflare afterwards.
