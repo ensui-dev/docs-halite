@@ -5,10 +5,10 @@ The owner's live installation. Specific to this deployment; the general procedur
 | | |
 |---|---|
 | Live since | 2026-11-29, installed by the developer with the owner's approval |
-| Version | **v0.3.0** since 2026-12-01 (PostgreSQL; below), from the release; before that, v0.1.0 from the x86_64 release tarball (checksum verified locally and on the server; packaging files identical to the tag) |
-| Server | the same OVH VPS-1 as the Halite CI/CD control plane (decision D16) |
+| Version | **v0.5.0** since 2026-12-03 (v0.3.0 with PostgreSQL from 2026-12-01, v0.4.0 from 2026-12-02; below), from the releases; before that, v0.1.0 from the x86_64 release tarball (checksum verified locally and on the server; packaging files identical to the tag) |
+| Server | the same OVH VPS-1 as the Halite Deploy control plane (decision D16) |
 | Service | `halite-id`, on `127.0.0.1:8081`, as the system user `halite-id`; daily `halite-id-backup.timer` |
-| Address | `https://halite-id.ensui.dev` (the issuer), a tunnel route to `http://127.0.0.1:8081` added by the owner in Cloudflare |
+| Address | `https://id.halite.sh` (the issuer) since 2026-12-03, a tunnel route to `http://127.0.0.1:8081`; `https://halite-id.ensui.dev` before |
 | First admin | `ensui` (setup link handed to the owner) |
 
 **Checked from outside** (by the developer, and again by the documentation review on 2026-11-29): `/healthz` reports ok (`halite-id` 0.1.0); the discovery document names the issuer `https://halite-id.ensui.dev`, lists `amr` and `roles` among its claims and offers only S256 PKCE; the sign-in page sends the Content Security Policy, HSTS, `X-Frame-Options: DENY` and `Referrer-Policy: same-origin`.
@@ -61,5 +61,12 @@ The owner's live installation. Specific to this deployment; the general procedur
 - **Not done, per D70:** the CI/CD phone app's client and its `[[android_app]]` table. They're registered after the move, on `id.halite.sh`, as `halite-deploy-android` with path `deploy`. `client device-keys-url halite-cicd …` waits for the move too.
 - **Checked from outside** (by the documentation review, 2026-12-03): `/healthz` reports `halite-id` 0.5.0, `core_version` 0.5.0, status ok, with the `database` check ok. Halite CI/CD's `/healthz` still answers 200.
 
-## Next: id.halite.sh (planned)
-The move (D69) is planned in [../../suite/halite-sh-migration.md](../../suite/halite-sh-migration.md): a new `public_url`, so the issuer changes and everyone signs in again; a new `halite-deploy` client and groups; the phone app's client registered there. Nothing is scheduled, and each step needs the owner's OK.
+## On id.halite.sh (2026-12-03, about 09:11–09:14 UTC)
+The move (D69), done by the developer with the owner's OK, following [../../suite/halite-sh-migration.md](../../suite/halite-sh-migration.md), section 3. As reported by the developer:
+- **Backup first:** `20261203T091141Z`.
+- **`public_url = "https://id.halite.sh"`**, so the issuer is `https://id.halite.sh` and everyone signs in again. The old config is kept as `/etc/halite-id/config.toml.before-halite-sh`.
+- **New client `halite-deploy`:** confidential, first-party, redirect `https://deploy.halite.sh/auth/callback`, resource `https://deploy.halite.sh`. Its secret is in Halite Deploy's config directory and was never printed.
+- **New groups:** `deploy-admins` (the owner, `ensui`), `deploy-deployers` and `deploy-viewers`, mapped to Halite Deploy's admin, deployer and viewer roles, with automatic approval.
+- **Checked from outside** (by the documentation review, 2026-12-03): `https://id.halite.sh/.well-known/openid-configuration` answers with the issuer `https://id.halite.sh`.
+- **Gap (documentation review, 2026-12-03):** right after the cutover, `halite-id.ensui.dev` and `halite-cicd.ensui.dev` didn't resolve at all (NXDOMAIN on public DNS), although the plan keeps the old tunnel hostnames for about a month. Old links and bookmarks therefore fail instead of redirecting, and Cloudflare's redirect rules only act on a hostname that has a proxied DNS record. The redirects need those records (the old tunnel hostnames again, or proxied placeholder records).
+- **Still to do:** removing the old `halite-cicd` client and the `cicd-*` groups after the owner's check; registering the phone app's client `halite-deploy-android` with its `[[android_app]]` table (D67's debug key until the release key exists).
