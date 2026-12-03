@@ -86,13 +86,14 @@ Approved by the owner on 2026-12-03 (DS29, DS30; the mobile design's DM10–DM15
   - codes in the default font, semibold, with tabular figures (DS29);
   - the next code shown in the last 5 seconds (DM10);
   - letter tiles for accounts (DM11);
-  - "Remove this account instead" (DM12);
+  - "Delete <service> instead", for example "Delete GitHub instead" (DM12; the wording changed in 9469737, because Vault entries are deleted and the button names the service, DS11);
   - typing "delete" to delete all accounts, from a new Settings row and on the key-lost screen (DM14);
   - the "Accounts" layout, with an extended "Add account" button and the new empty state (DM15);
   - a new "Enter a setup key" screen, which builds an `otpauth` link and adds it through the same checked path as a scanned or pasted link.
 - **6cf9559:** the icons, generated again from the new working marks (DS27's marks, design commit c142739).
 - **Tests:** 13 unit tests; lint and the build pass. The 4 interface tests compile but haven't run on a phone yet.
-- **Not yet:** merging accounts when restoring from Settings (DM13) needs a core function, `Vault::merge_backup`, which comes next.
+- **9469737:** the DM12 wording above.
+- **Not yet:** merging accounts when restoring from Settings (DM13). The core function `Vault::merge_backup` is built (b407edb, not yet in a pull request; see [../01-core-plan.md](../01-core-plan.md)), and Vault uses it once a core release has it. More options on "Enter a setup key" (8 digits, 60 seconds, SHA-256/SHA-512) wait for the core to support them.
 
 ## Security choices
 - **Screenshots and the Recents preview are blocked** (`FLAG_SECURE`).
