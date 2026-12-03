@@ -79,8 +79,8 @@ An optional addition: projects that don't declare it work unchanged. The scripts
 - **Calls,** with the same timeout, lock, environment and exit codes as deploys:
   - `<script> refresh-data export <by_flag> <login>`, plus `--unscrubbed` at the end only when the chain allows an unscrubbed copy;
   - `<script> refresh-data import <reference> <by_flag> <login>`.
-- **The export's report:** a successful export prints, as its last line on standard output, one JSON object: `{"reference": "<where>", "scrubbed": true|false}`. The reference means nothing to Halite: 1 to 1024 printable ASCII characters without spaces (an object key, a URL…), passed to the import as one argument.
-  - With no valid report, the job fails: "the export didn't print {"reference": "…", "scrubbed": true|false} as its last line on standard output". A bad reference fails it too.
+- **The export's report:** a successful export prints, as its last line on standard output, one JSON object: `{"reference": "<where>", "scrubbed": true|false}`. The reference means nothing to Halite: 1 to 1024 printable ASCII characters without spaces, not starting with `-` (an object key, a URL…), passed to the import as one argument. The dash rule keeps a script's option parser from reading the reference as an option (fix b41e1e4 for PR #56; not yet on GitHub when the documentation review checked).
+  - With no valid report, the job fails: "the export didn't print {"reference": "…", "scrubbed": true|false} as its last line on standard output". A bad reference fails it too: "the export's reference must be 1-1024 printable ASCII characters without spaces" (in b41e1e4 that message doesn't yet mention the dash rule).
   - `"scrubbed": false` without `--unscrubbed` fails it: "the export reported a copy that isn't scrubbed of personal data, which this chain doesn't allow; it won't be imported".
   - An export doesn't run `status --json` afterwards, because it doesn't change what's live; an import does, like a deploy.
 - **Undeclared project:** rejected without running anything: "<project> doesn't take data refreshes: refresh_data isn't set for it in the agent's configuration".
