@@ -1,6 +1,6 @@
 # N0: the shared mobile core (plan)
 
-Status: **built** on 2026-12-01 and **merged on 2026-12-03** (halite-mobile-core PR #17; no release tagged yet: v0.1.0 is tagged after PR #22 merges, D71; see "As built" below), from the plan by the app's developer that followed D49–D55. Distribution (point 5) was decided by the owner on 2026-12-01 (D58). It lives in `halite-mobile-core`, the `halite-app` repository renamed on 2026-12-02 (D53).
+Status: **built** on 2026-12-01 and **merged on 2026-12-03** (halite-mobile-core PR #17; no release tagged yet: v0.1.0 is tagged once PRs #22 and #23 are merged and main's CI passes, D71; see "As built" below), from the plan by the app's developer that followed D49–D55. Distribution (point 5) was decided by the owner on 2026-12-01 (D58). It lives in `halite-mobile-core`, the `halite-app` repository renamed on 2026-12-02 (D53).
 
 ## 1. Who does what
 - **Native side:** the biometric prompt and the Keystore or Keychain.
@@ -111,7 +111,7 @@ The names match the `halite-mobile-core` repository and avoid halite-common's `h
 
 - **A clean-checkout fix for the Apple build** (halite-mobile-core PR #21, merged on 2026-12-03): `scripts/build-apple.sh` creates `apple/Sources/HaliteCore/`, which holds only the generated, ignored `HaliteCore.swift`, so CI and the release job no longer fail on a fresh checkout.
 
-- **Merging a backup, and unsupported code settings in plain words** (in review: halite-mobile-core PR #23, branch `feat/core-merge-backup`, commits b407edb and the fix 68a316f, on main 5c26781; whether v0.1.0 waits for it is still open with the owner, D71):
+- **Merging a backup, and unsupported code settings in plain words** (in review: halite-mobile-core PR #23, branch `feat/core-merge-backup`, commits b407edb and the fix 68a316f, on main 5c26781; v0.1.0 waits for it, D71):
   - `Vault::merge_backup(BackupContents)` returns `MergeResult { added, already_here }`, for restoring from Settings without replacing what's there (the mobile design's DM13). Duplicates are matched by setup key, whatever their names; added accounts get new IDs; nothing is written when nothing is new; a `BackupContents` can be used only once.
   - A failed merge or restore keeps the opened backup (fix 68a316f): `merge_backup` and `create_restored` use the backup up only once the write has succeeded, so a locked vault or a failed save can be retried instead of answering "already restored". Test: `a_merge_that_fails_leaves_the_backup_for_a_retry`.
   - An `otpauth` link with settings the core can't use gets a plain sentence (DS11), for example "This account uses 8-digit codes, which Halite Vault can't make yet.", "…codes that change every 60 seconds…" or "…the SHA-512 algorithm, which Halite Vault can't make codes with yet.". Anything else: "This account uses code settings Halite Vault can't make yet."
