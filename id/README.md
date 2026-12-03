@@ -1,6 +1,6 @@
 # Halite ID
 
-Single sign-on for the Halite suite. **In production since 2026-11-29** (`https://halite-id.ensui.dev`, v0.3.0 on PostgreSQL since 2026-12-01; [deployments/production.md](deployments/production.md)); Halite CI/CD signs in through it; next: Forgejo.
+Single sign-on for the Halite suite. **Moving to `https://id.halite.sh`** (owner's decision on 2026-12-03, D69; passkeys must be registered again there). **In production since 2026-11-29** (`https://halite-id.ensui.dev`, v0.3.0 on PostgreSQL since 2026-12-01; [deployments/production.md](deployments/production.md)); Halite CI/CD signs in through it; next: Forgejo.
 
 ## Documents
 - [Requirements](01-requirements.md) (draft for review)
