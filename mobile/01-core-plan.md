@@ -1,6 +1,6 @@
 # N0: the shared mobile core (plan)
 
-Status: **built** on 2026-12-01 and **merged on 2026-12-03** (halite-mobile-core PR #17; no release tagged yet: v0.1.0 is tagged once main's CI passes after PRs #22 and #23, both merged on 2026-12-03, D71; see "As built" below), from the plan by the app's developer that followed D49–D55. Distribution (point 5) was decided by the owner on 2026-12-01 (D58). It lives in `halite-mobile-core`, the `halite-app` repository renamed on 2026-12-02 (D53).
+Status: **built** on 2026-12-01 and **merged on 2026-12-03** (halite-mobile-core PR #17; **v0.1.0 tagged on 2026-12-03** on fdcda0e, after PRs #22 and #23 merged and main's CI passed, Apple job included (D71); released the same day: `halite-core-android` and `halite-ui-android` 0.1.0 on GitHub Packages (the publish job succeeded; the listing itself not yet checked), and the GitHub release with `HaliteCoreFFI.xcframework.zip`, its SHA-256 checksum and `HaliteCore.swift` (D58); see "As built" below), from the plan by the app's developer that followed D49–D55. Distribution (point 5) was decided by the owner on 2026-12-01 (D58). It lives in `halite-mobile-core`, the `halite-app` repository renamed on 2026-12-02 (D53).
 
 ## 1. Who does what
 - **Native side:** the biometric prompt and the Keystore or Keychain.
