@@ -80,7 +80,7 @@ Done by the developer with the owner's OK:
 - **Migrations:** at version 3 in both apps.
 - **The agent** `vclubroom-prod` reconnected after the upgrade.
 - **The JSON API** (`/api/v1`, CICD-A and CICD-B) is live. It's usable once the phone app's client is registered in Halite ID, which waits for the app's client ID and signing fingerprint.
-- **Not in production yet:** halite-deploy #43–#48, merged on 2026-12-03: reading your own device keys (#43) and epic E7 up to E7-S4a (#44–#46, #48), plus a dependency fix (#47). They go out as Halite Deploy v0.5.0 with the rename (D70, halite-deploy PR #50).
+- **Not in production yet:** halite-deploy #43–#48, merged on 2026-12-03: reading your own device keys (#43) and epic E7 up to E7-S4a (#44–#46, #48), plus a dependency fix (#47). They go out as Halite Deploy v0.5.0 with the rename (D70, halite-deploy PR #50, also merged on 2026-12-03).
 - **Checked from outside** (by the documentation review, 2026-12-02): `/healthz` reports `halite-cicd` 0.4.0, `core_version` 0.5.0, status ok, with the `database` check ok; `/api/v1/servers` without a token answers 401 with `WWW-Authenticate: Bearer error="invalid_token"`.
 
 ## Next: Halite Deploy on deploy.halite.sh (planned)
