@@ -2,7 +2,7 @@
 
 Status: started 2026-11-28, written as Halite ID is built. Scope and hosting: suite decisions D15–D18 ([../suite/decisions.md](../suite/decisions.md)). Roadmap: [04-roadmap-and-stories.md](04-roadmap-and-stories.md) (draft).
 
-Halite ID shares its foundations with Halite CI/CD through halite-common (halite-core, halite-auth, halite-ui, halite-audit; [../common/README.md](../common/README.md)), so sign-in, sessions, lockouts, security headers and the audit log behave the same way in both. Where a behaviour is the same as in CI/CD, this document says so and points to [CI/CD's design](../cicd/02-design.md) instead of repeating it.
+Halite ID shares its foundations with Halite Deploy through halite-common (halite-core, halite-auth, halite-ui, halite-audit; [../common/README.md](../common/README.md)), so sign-in, sessions, lockouts, security headers and the audit log behave the same way in both. Where a behaviour is the same as in CI/CD, this document says so and points to [CI/CD's design](../deploy/02-design.md) instead of repeating it.
 
 ## Configuration (E1-S2)
 `/etc/halite-id/config.toml` by default; unknown keys are refused.
@@ -15,7 +15,7 @@ client_ip_header = "CF-Connecting-IP"      # optional
 ```
 
 ## Database
-**From 0.3.0: PostgreSQL** (D38, D47; halite-id PR #15, released in v0.3.0, in production since 2026-12-01; on halite-common's halite-db, `v0.4.0`). `database_url` in the config defaults to `postgres:///halite_id?host=/run/postgresql`: peer authentication over the Unix socket, with up to 8 connections, a 5-second wait for a free one, and a 30-second statement timeout. The migrations start again from `0001_schema`, which includes a unique index on `lower(email)`, and `0002_audit`. `halite-id migrate-from-sqlite <halite.db>` copies an old installation once. Backups are `pg_dump` plus `secret.key` ([../cicd/backup-restore.md](../cicd/backup-restore.md)). The `data_dir` keeps `secret.key` and the lock. Up to 0.2.x (in production until 2026-12-01): SQLite in `<data_dir>/halite.db`, with the same settings and file modes as halite-cicd. Migrations:
+**From 0.3.0: PostgreSQL** (D38, D47; halite-id PR #15, released in v0.3.0, in production since 2026-12-01; on halite-common's halite-db, `v0.4.0`). `database_url` in the config defaults to `postgres:///halite_id?host=/run/postgresql`: peer authentication over the Unix socket, with up to 8 connections, a 5-second wait for a free one, and a 30-second statement timeout. The migrations start again from `0001_schema`, which includes a unique index on `lower(email)`, and `0002_audit`. `halite-id migrate-from-sqlite <halite.db>` copies an old installation once. Backups are `pg_dump` plus `secret.key` ([../deploy/backup-restore.md](../deploy/backup-restore.md)). The `data_dir` keeps `secret.key` and the lock. Up to 0.2.x (in production until 2026-12-01): SQLite in `<data_dir>/halite.db`, with the same settings and file modes as halite-cicd. Migrations:
 - `0001_settings`: the settings table;
 - `0002_accounts`: `users`, `user_setups`, `sessions`, `groups`, `group_members`;
 - `0003_audit`: the audit log, which must equal halite-audit's shared schema (a test enforces it);
@@ -30,10 +30,10 @@ Merged in halite-id PR #1 (30 tests).
 - **Users:** login (`a-z`, `0-9`, `-`, 1–39 characters; becomes the `preferred_username` claim), display name (1–100 characters, no control characters), email (unique, compared case-insensitively, basic validation), role.
 - **Roles:** `admin` manages Halite ID itself; `member` can only sign in. What someone may do in each app comes from their **groups**, which each app maps to its own roles.
 - **Groups:** name (`a-z`, `0-9`, `-`, 1–39; sent to apps as is) and a description. Removing a group removes its memberships. A user's group names will become the `groups` claim.
-- **Setup links, reset, disable and sessions** work as in Halite CI/CD.
+- **Setup links, reset, disable and sessions** work as in Halite Deploy.
 
 ## Sign-in
-Ported from Halite CI/CD:
+Ported from Halite Deploy:
 - the setup page sets a password and an authenticator (the QR code and `otpauth://` link name the issuer "Halite ID");
 - two-step sign-in (`/login`, then `/login/code`), with single-use codes;
 - lockouts per login-and-address pair and per address;
@@ -41,7 +41,7 @@ Ported from Halite CI/CD:
 - the same-origin rule on POSTs and CSRF tokens on signed-in forms;
 - every change and sign-in recorded through halite-audit.
 
-The cookie is `__Host-halite-id` over HTTPS and `halite_id` over plain HTTP (local testing), so it never collides with Halite CI/CD's. Since E3-S3 it's `SameSite=Lax` rather than `Strict` (difference from Halite CI/CD): a `Strict` cookie isn't sent when an app sends someone to Halite ID, which would break single sign-on. The Origin check and CSRF tokens are unchanged, and sign-in carries a safe `next` path through both steps so people return to the app's request.
+The cookie is `__Host-halite-id` over HTTPS and `halite_id` over plain HTTP (local testing), so it never collides with Halite Deploy's. Since E3-S3 it's `SameSite=Lax` rather than `Strict` (difference from Halite Deploy): a `Strict` cookie isn't sent when an app sends someone to Halite ID, which would break single sign-on. The Origin check and CSRF tokens are unchanged, and sign-in carries a safe `next` path through both steps so people return to the app's request.
 
 The home page greets the signed-in user; signed-out visitors are sent to `/login`. Navigation: Home, plus Users and Groups for admins, and the account link.
 
@@ -53,7 +53,7 @@ The home page greets the signed-in user; signed-out visitors are sent to `/login
 ## Pages (E2-S5)
 - **Your account** (`/account`):
   - Profile: name and email (they're sent to apps); audited `account.profile`.
-  - Change password, new authenticator, sessions: as in Halite CI/CD, with one difference (D65): a password change or a new authenticator also revokes every refresh and access token Halite ID issued, so every app and phone is signed out, as an admin reset already did. Only the current browser session stays. Phones' device keys stay registered. With halite-id PR #19, the confirmation reads "Password changed. Your other sessions and apps are signed out within 10 minutes." (DS26), because access tokens already issued last that long. It links to each app's list of phones that can act for the person. An app registers its list with `halite-id client device-keys-url <id> <url> --verb <verb>` (or `--none`; migration 0004 adds `device_keys_url` and `device_keys_verb`; audited `client.device_keys_url`). With the verb `deploy` the link reads "Review phones that can deploy"; without a verb, "Review phones in <app>". With none registered there's no link (D44). The sign-out is merged (halite-id PR #18); the link, its wording and the verb are merged too (halite-id PR #19). The confirmation is also to link to "Review phones that approve your sign-ins", Halite ID's own Phones page (D65, DS26), once that page exists with the Halite ID mobile app's approvals.
+  - Change password, new authenticator, sessions: as in Halite Deploy, with one difference (D65): a password change or a new authenticator also revokes every refresh and access token Halite ID issued, so every app and phone is signed out, as an admin reset already did. Only the current browser session stays. Phones' device keys stay registered. With halite-id PR #19, the confirmation reads "Password changed. Your other sessions and apps are signed out within 10 minutes." (DS26), because access tokens already issued last that long. It links to each app's list of phones that can act for the person. An app registers its list with `halite-id client device-keys-url <id> <url> --verb <verb>` (or `--none`; migration 0004 adds `device_keys_url` and `device_keys_verb`; audited `client.device_keys_url`). With the verb `deploy` the link reads "Review phones that can deploy"; without a verb, "Review phones in <app>". With none registered there's no link (D44). The sign-out is merged (halite-id PR #18); the link, its wording and the verb are merged too (halite-id PR #19). The confirmation is also to link to "Review phones that approve your sign-ins", Halite ID's own Phones page (D65, DS26), once that page exists with the Halite ID mobile app's approvals.
   - Recovery codes: how many are unused, and "Make new recovery codes" (needs the current password and a code; shows the new set once; the old codes stop working; audited `account.recovery_codes`, ok or denied).
 - **Users** (`/users`, admins): add a user (login, name, email, role member or admin), which shows the setup link; change role, reset, disable; admins can't act on themselves here, and the last enabled admin is protected.
 - **Groups** (`/groups`, admins): the list with member counts and an add form (name and "What it's for"); each group's page (`/groups/<name>`) with "Add a member" (choosing among enabled users who aren't members), "Remove from group" and "Remove this group" (with a confirmation). Audited `group.add`, `group.join`, `group.leave`, `group.remove`.
@@ -62,7 +62,7 @@ The home page greets the signed-in user; signed-out visitors are sent to `/login
 Merged in halite-id PR #2 (56 tests, including an ID token verified against the published JWKS).
 
 ### Keys and discovery (E3-S1)
-- ES256 signing keys (ring); the key ID is the RFC 7638 thumbprint. Private keys are sealed with `<data_dir>/secret.key` (ChaCha20-Poly1305), as in Halite CI/CD. The first key is created on first use.
+- ES256 signing keys (ring); the key ID is the RFC 7638 thumbprint. Private keys are sealed with `<data_dir>/secret.key` (ChaCha20-Poly1305), as in Halite Deploy. The first key is created on first use.
 - `halite-id keys rotate` makes a new active key; retired keys stay in the JWKS for 48 hours (longer than any token they signed can live), then disappear.
 - `/.well-known/openid-configuration` (issuer = `public_url`) and `/jwks`.
 
@@ -126,7 +126,7 @@ Merged in halite-id PR #4 (71 tests).
 
 ## Production packaging (E5-S6)
 Merged in halite-id PR #7 (74 tests; installer tried in a Debian container, backup and restore by hand); released in halite-id v0.1.0. Step by step: [install.md](install.md).
-- **Backups:** `halite-id backup [--to DIR] [--keep N]` (default `<data_dir>/backups`, keeping 14) writes a consistent copy of the database (`VACUUM INTO`, safe while serving) and `secret.key`, with a checksum manifest; folders 0700, files 0600. `halite-id restore <dir>` checks the checksums and the database's integrity, refuses while Halite ID runs (`serve` holds `<data_dir>/halite-id.lock`), and moves replaced files to `pre-restore-<time>/`. A port of Halite CI/CD's backup module; a candidate for halite-common later, to avoid two copies.
+- **Backups:** `halite-id backup [--to DIR] [--keep N]` (default `<data_dir>/backups`, keeping 14) writes a consistent copy of the database (`VACUUM INTO`, safe while serving) and `secret.key`, with a checksum manifest; folders 0700, files 0600. `halite-id restore <dir>` checks the checksums and the database's integrity, refuses while Halite ID runs (`serve` holds `<data_dir>/halite-id.lock`), and moves replaced files to `pre-restore-<time>/`. A port of Halite Deploy's backup module; a candidate for halite-common later, to avoid two copies.
 - **systemd:** `halite-id.service` (user `halite-id`, `StateDirectory=halite-id`, `check` before start, the same sandbox as halite-cicd, plus network access limited to localhost: `IPAddressAllow=localhost`, `IPAddressDeny=any`, since it's reached only through the tunnel and makes no outgoing connections); `halite-id-backup.service` and `.timer` (daily at 03:00 plus up to an hour, keeping 14).
 - **Installer** `install-id.sh [--admin LOGIN --email E --name N] [--binary PATH] [--no-start]`: refuses to start while `public_url` is still the example (it's the issuer in every token).
 - **Releases:** a tag `vX.Y.Z` builds static musl tarballs for x86-64 and arm64 with `SHA256SUMS`; pull requests that touch packaging get a dry run.
@@ -136,7 +136,7 @@ Merged in halite-id PR #7 (74 tests; installer tried in a Debian container, back
 
 ## Tokens for an API, revocation and the Android app (ID-A; halite-id PR #16, released in v0.4.0, in production since 2026-12-02)
 Implements D39 and D41 for the Halite app's M2.
-- **APIs:** a registered client becomes an API with `halite-id client resource <id> <https://…>` (or `--none`). The URI is its RFC 8707 resource indicator, for example Halite CI/CD's public URL, and must be `https://host[/path]` with no query or fragment. Migration `0003_app_tokens` adds `resource` to clients (unique when set), authorization codes and refresh tokens.
+- **APIs:** a registered client becomes an API with `halite-id client resource <id> <https://…>` (or `--none`). The URI is its RFC 8707 resource indicator, for example Halite Deploy's public URL, and must be `https://host[/path]` with no query or fragment. Migration `0003_app_tokens` adds `resource` to clients (unique when set), authorization codes and refresh tokens.
 - **Asking for one:** only a first-party app may name an API with `resource` in the authorization request; others are refused. The token request may repeat the same resource but not name another, and refreshes keep it.
 - **The access token** is then a JWT for that API (RFC 9068): `typ` `at+jwt`, `aud` the resource, the person's roles in that API, valid 10 minutes, signed with the ID-token keys. The API checks it offline against `/jwks`. Without `resource`, the access token stays opaque and works only at `/userinfo`.
 - **Revocation** (`POST /revoke`, RFC 7009, listed in discovery as `revocation_endpoint`), with the same client authentication as `/token`:
@@ -144,7 +144,7 @@ Implements D39 and D41 for the Halite app's M2.
   - An opaque access token stops working at `/userinfo`. A JWT access token stays valid at an API until it expires, at most 10 minutes, because APIs check it offline.
   - Unknown tokens, and tokens of another client, get the same answer, so the endpoint can't be used to test tokens.
 - **Android app (`[android_app]`, optional):** with `package` and `sha256_cert_fingerprints` set, Halite ID serves `/.well-known/assetlinks.json` for the app (cached 1 hour) and a plain page at `/app/callback` for when the App Link doesn't open the app.
-  - *Merged (halite-id PR #20, for 0.5.0):* several phone apps, one `[[android_app]]` table each, with `name`, `path`, `package` and `sha256_cert_fingerprints`. `assetlinks.json` lists them all; each app's callback is `/app/<path>/callback` (its own fallback page, never the code), unknown paths give 404, and paths and packages must be unique, so a link resolves to a single package. The single `[android_app]` table and `/app/callback` are removed; production configures none, so nothing breaks. Halite CI/CD's phone app will use `/app/cicd/callback`.
+  - *Merged (halite-id PR #20, for 0.5.0):* several phone apps, one `[[android_app]]` table each, with `name`, `path`, `package` and `sha256_cert_fingerprints`. `assetlinks.json` lists them all; each app's callback is `/app/<path>/callback` (its own fallback page, never the code), unknown paths give 404, and paths and packages must be unique, so a link resolves to a single package. The single `[android_app]` table and `/app/callback` are removed; production configures none, so nothing breaks. Halite Deploy's phone app will use `/app/cicd/callback`.
 
 ## Command line
 Run as the owner of the data directory; every change is recorded in the audit log.
@@ -152,11 +152,11 @@ Run as the owner of the data directory; every change is recorded in the audit lo
 | Command | Does |
 |---|---|
 | `halite-id user add <login> --email E --name N [--admin]` | creates a user and prints a setup link `<public_url>/setup/hs1_…`, valid 1 hour |
-| `halite-id user reset <login>`, `user disable <login>`, `user list` | as in Halite CI/CD |
+| `halite-id user reset <login>`, `user disable <login>`, `user list` | as in Halite Deploy |
 | `halite-id group add <name> [--description T]`, `group remove <name>`, `group list` | manage groups |
 | `halite-id group join <group> <login>`, `group leave <group> <login>`, `group members <group>` | manage memberships |
 | `halite-id audit [--limit N]` | read the audit log |
-| `halite-id --version`, `check`, `serve` | as in Halite CI/CD |
+| `halite-id --version`, `check`, `serve` | as in Halite Deploy |
 
 ## Next
-The rest of E5: admin pages for app roles and access requests, an OpenID Connect client in halite-common, Halite CI/CD and Forgejo signing in through Halite ID, production.
+The rest of E5: admin pages for app roles and access requests, an OpenID Connect client in halite-common, Halite Deploy and Forgejo signing in through Halite ID, production.

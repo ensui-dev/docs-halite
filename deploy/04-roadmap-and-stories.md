@@ -107,7 +107,7 @@ Order: after the Halite app's M2 release (halite-cicd v0.4.0 deployed), before H
 - **Settled by the owner on 2026-12-01** (after the documentation review):
   - **Auto-promote stays, clearly flagged:** turning it on for a chain needs the second factor; the dashboard marks auto-promoting chains clearly; each promotion is audited as automatic; major versions are never auto-promoted.
   - **Data copies scrub by default:** the script must report that it scrubbed personal data. An unscrubbed copy needs a separate per-chain setting, confirmed with the second factor, stating that QA is protected like production.
-  - **Changing the script contract** affects Virtual Clubroom's deploy script (cicd/06); its maintainers are told when E7-S2 starts. *Done on 2026-12-02:* the developer told them the contract gains an opt-in declaration and nothing changes for their production server.
+  - **Changing the script contract** affects Virtual Clubroom's deploy script (deploy/06); its maintainers are told when E7-S2 starts. *Done on 2026-12-02:* the developer told them the contract gains an opt-in declaration and nothing changes for their production server.
 
 ## 4.3 First three stories in order
 1. E1-S1 Workspace and CI.

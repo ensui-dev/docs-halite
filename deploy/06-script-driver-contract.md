@@ -2,7 +2,7 @@
 
 Halite's generic contract for projects that deploy with their own script. Halite owns this contract; projects implement it. Virtual Clubroom's `deploy/deploy.sh` is the first implementation ([integrations/vclubroom-deploy-script.md](integrations/vclubroom-deploy-script.md)), and nothing in Halite's code is specific to it.
 
-Built in Halite CI/CD story E2-S3a (halite-cicd PR #5, merged).
+Built in Halite Deploy story E2-S3a (halite-cicd PR #5, merged).
 
 ## Calls
 | Halite action | Exact call |

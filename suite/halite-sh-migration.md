@@ -16,7 +16,7 @@ Checked read-only by the developer on 2026-12-03:
 - **Addresses:** Halite ID at `halite-id.ensui.dev`, Halite CI/CD at `halite-cicd.ensui.dev`, agents at `halite-agents.ensui.dev:7443`.
 
 ## 1. Code (no change to production)
-**halite-deploy:** in review as halite-deploy PR #50 (base main), after the E7 stack merged on 2026-12-03.
+**halite-deploy:** in review as halite-deploy PR #50 (base main; commits 8fa6a12, 10ad6f2 and a076b03), after the E7 stack merged on 2026-12-03.
 - **Names:**
   - crates `halite-cicd` → `halite-deploy` and `halite-cicd-proto` → `halite-deploy-proto`; `halite-agent` keeps its name;
   - the binary `halite-deploy`, and "Halite Deploy" in the interface.
@@ -29,13 +29,13 @@ Checked read-only by the developer on 2026-12-03:
 - **Moving an existing install:** a one-time step in `install-deploy.sh`. It runs only when `/etc/halite-cicd` exists and `/etc/halite-deploy` doesn't. It:
   1. stops and disables the old units;
   2. takes a backup;
-  3. renames the database and roles (`ALTER … RENAME`). SCRAM passwords survive a rename and MD5 ones don't, so the step checks which kind is in use;
+  3. closes the database's connections, then renames the database and both roles in a single transaction (`ALTER … RENAME`; fix a076b03, part of PR #50). The roles log in by peer authentication with no password, so a rename can't break one;
   4. renames the system user and group;
   5. moves `/etc` and `/var/lib`;
   6. rewrites `database_url` and `data_dir` in `config.toml`, keeping the old file as `config.toml.before-rename`;
   7. installs the new units.
 
-  It's tested in a throwaway Debian 13 container against a copy set up like the v0.4.0 install, never on production.
+  It was rehearsed in a throwaway Debian 13 container, never on production: a v0.4.0 install, then the new installer, with the users, the agent, the audit log and the backups intact afterwards, and a second run that changed nothing (reported by the developer).
 - **Agent listener certificate:** a new optional setting, `[agents] aliases = ["halite-agents.ensui.dev"]`, adds extra names to the listener certificate. The CA stays the same, so agents keep their pinned CA and their certificates. Only each agent's `server.address` changes, at its own pace. The CA's common name ("Halite CI/CD agents CA …") stays as it is: it's inside the pinned CA and only cosmetic.
 - **Halite ID groups in the config:** the role mapping follows the new names, `deploy-admins`, `deploy-deployers` and `deploy-viewers`.
 - **Release:** Halite Deploy v0.5.0 holds E7-S1 to E7-S4a plus the rename.
@@ -91,4 +91,4 @@ One window, with about 15 minutes in which nobody can sign in. Before it, Halite
 - **After step 3:** restore from the step 1 backups, with the v0.4.0 binaries kept in `~debian/halite-v040`. The move keeps the old config as `config.toml.before-rename`.
 
 ## Documentation
-The `cicd/` folder becomes `deploy/`, and the name Halite CI/CD becomes Halite Deploy in the text. This happens after docs PRs #104 and #105 merge, because they change many `cicd/` files.
+Done on 2026-12-03: the `cicd/` folder is now `deploy/`, and the current pages say Halite Deploy. Records of earlier events keep the old name. Commands and paths keep `halite-cicd` until Halite Deploy v0.5.0 is installed.

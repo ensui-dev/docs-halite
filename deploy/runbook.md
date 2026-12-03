@@ -1,6 +1,6 @@
-# Runbook (Halite CI/CD)
+# Runbook (Halite Deploy)
 
-Short checklists for operating Halite CI/CD. Story E5-S3. Every procedure was tried end to end on a scratch control plane and agent by the developer on 2026-11-28.
+Short checklists for operating Halite Deploy. Story E5-S3. Every procedure was tried end to end on a scratch control plane and agent by the developer on 2026-11-28.
 
 Installation and backups have their own guides, not repeated here:
 - [Installing the control plane](install-control-plane.md)

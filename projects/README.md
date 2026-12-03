@@ -4,4 +4,4 @@ Tickets, kanban boards and planning (epics, stories, milestones) for the team, r
 
 ## Documents
 - [Requirements](01-requirements.md) (draft for review)
-- [PostgreSQL for the whole suite](../suite/postgresql.md) (draft plan; Projects, Halite CI/CD and Halite ID)
+- [PostgreSQL for the whole suite](../suite/postgresql.md) (draft plan; Projects, Halite Deploy and Halite ID)
