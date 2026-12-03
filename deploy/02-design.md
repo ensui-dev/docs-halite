@@ -319,7 +319,7 @@ Connection, heartbeat and reconnect are built in story E2-S1 (merged as halite-c
     - **Stored** (PostgreSQL migration 0006): `project_status`, one row per project with the last check (`checked_at`, `healthy`, `live`, `previous`, `services` as JSON, `error`), deleted with the project.
     - **Page:** a "Health" card on the project page: a healthy or unhealthy badge, the live and previous versions, the services, and "Checked N ago"; before any check, "Not checked yet. A check runs the script's status command on the server." Deployers and admins get "Check now" (`POST /projects/<name>/status`, CSRF token; the page waits for the answer). A viewer gets 403 and sees the card without the button. A check within 10 s of the last one reuses its answer.
     - **Not audited** (a read-only script command), and not in `/api/v1` yet.
-  - **Gates and promotion** (E7-S4b, D68, D75; built on the branch `feat/chain-gates` (98ac8db), not yet in a pull request). As reported by the developer and checked against that commit:
+  - **Gates and promotion** (E7-S4b, D68, D75; in review as halite-deploy PR #52 (98ac8db), not yet merged). As reported by the developer and checked against that commit:
     - **Stored** (PostgreSQL migration 0007): `chains.approver_role` (`admin` or `deployer`, default `admin`) and `chains.min_hours` (0 to 720, default 0); a new table `approvals` (`project_id`, the stage the version may go to; `version`; `approved_by`; `approved_at`), keyed by stage and version, so the first approval stays.
     - **Gates** (D68), all required to promote a version to the next stage:
       1. it's live on the stage before, and the last finished job there succeeded and left it live; that job's finish time starts the clock;
