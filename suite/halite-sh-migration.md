@@ -16,7 +16,7 @@ Checked read-only by the developer on 2026-12-03:
 - **Addresses:** Halite ID at `halite-id.ensui.dev`, Halite CI/CD at `halite-cicd.ensui.dev`, agents at `halite-agents.ensui.dev:7443`.
 
 ## 1. Code (no change to production)
-**halite-deploy:** merged on 2026-12-03 as halite-deploy PR #50, after the E7 stack; released in v0.5.0, tagged on 2026-12-03 on bf797c1 (version bump PR #51; the release build was still running when checked).
+**halite-deploy:** merged on 2026-12-03 as halite-deploy PR #50, after the E7 stack; released in v0.5.0, tagged on 2026-12-03 on bf797c1 (version bump PR #51) and published the same day with verified checksums.
 - **Names:**
   - crates `halite-cicd` → `halite-deploy` and `halite-cicd-proto` → `halite-deploy-proto`; `halite-agent` keeps its name;
   - the binary `halite-deploy`, and "Halite Deploy" in the interface.
