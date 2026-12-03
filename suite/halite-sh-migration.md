@@ -16,7 +16,7 @@ Checked read-only by the developer on 2026-12-03:
 - **Addresses:** Halite ID at `halite-id.ensui.dev`, Halite CI/CD at `halite-cicd.ensui.dev`, agents at `halite-agents.ensui.dev:7443`.
 
 ## 1. Code (no change to production)
-**halite-deploy:** in review as halite-deploy PR #50 (base main), after the E7 stack merged on 2026-12-03.
+**halite-deploy:** in review as halite-deploy PR #50 (base main; commits 8fa6a12, 10ad6f2 and a076b03), after the E7 stack merged on 2026-12-03.
 - **Names:**
   - crates `halite-cicd` → `halite-deploy` and `halite-cicd-proto` → `halite-deploy-proto`; `halite-agent` keeps its name;
   - the binary `halite-deploy`, and "Halite Deploy" in the interface.
@@ -29,7 +29,7 @@ Checked read-only by the developer on 2026-12-03:
 - **Moving an existing install:** a one-time step in `install-deploy.sh`. It runs only when `/etc/halite-cicd` exists and `/etc/halite-deploy` doesn't. It:
   1. stops and disables the old units;
   2. takes a backup;
-  3. closes the database's connections, then renames the database and both roles in a single transaction (`ALTER … RENAME`; fix a076b03, not yet pushed to PR #50). The roles log in by peer authentication with no password, so a rename can't break one;
+  3. closes the database's connections, then renames the database and both roles in a single transaction (`ALTER … RENAME`; fix a076b03, part of PR #50). The roles log in by peer authentication with no password, so a rename can't break one;
   4. renames the system user and group;
   5. moves `/etc` and `/var/lib`;
   6. rewrites `database_url` and `data_dir` in `config.toml`, keeping the old file as `config.toml.before-rename`;
