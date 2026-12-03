@@ -109,6 +109,17 @@ Order: after the Halite app's M2 release (halite-cicd v0.4.0 deployed), before H
   - **Data copies scrub by default:** the script must report that it scrubbed personal data. An unscrubbed copy needs a separate per-chain setting, confirmed with the second factor, stating that QA is protected like production.
   - **Changing the script contract** affects Virtual Clubroom's deploy script (deploy/06); its maintainers are told when E7-S2 starts. *Done on 2026-12-02:* the developer told them the contract gains an opt-in declaration and nothing changes for their production server.
 
+### Server work for the phone apps (from the step 8 review, 2026-12-03)
+Before building the phone apps, the design workspace and the mobile design checked whether they could start. The developer then sorted the gaps they found (reported by the developer on 2026-12-03; none of it is built):
+- **New, small additions to `/api/v1`,** placed with E7-S5 or just after it:
+  - History filters, as on the dashboard's history page.
+  - The caller's own role.
+  - When the registry was last read ("registry read at") in the versions response.
+  - Revoking a server through the API.
+  - Standard output and standard error kept apart in the log API. This one is bigger, because the log is stored merged today.
+- **Live Activities:** later, with the iOS app, after the Android app's M2 and push notifications (D73).
+- **Already planned:** chains and gates (E7-S4b to E7-S4d), push notifications, Deploy's admin APIs, live updates over Server-Sent Events, and reason codes. *Not yet written as stories here,* except E7-S4b to E7-S4d.
+
 ## 4.3 First three stories in order
 1. E1-S1 Workspace and CI.
 2. E1-S2 Protocol crate.

@@ -55,3 +55,11 @@ A security review against a threat table of its own, backups, a runbook.
 
 ## Planned for the Halite app's M2
 Story **ID-A**: the `halite-app` public client with a verified App Link redirect, JWT access tokens per resource (10 minutes), a token revocation endpoint, `/.well-known/assetlinks.json` and a fallback page at the callback path (D39, D41). Details: [../app/04-roadmap-and-stories.md](../app/04-roadmap-and-stories.md), M2. *Status (2026-12-02):* **done**, halite-id PR #16, released in v0.4.0, in production since 2026-12-02. Details: [02-design.md](02-design.md), "Tokens for an API, revocation and the Android app".
+
+## Server work for the phone apps (from the step 8 review, 2026-12-03)
+Before building the phone apps, the design workspace and the mobile design checked whether they could start. The developer then sorted the gaps they found (reported by the developer on 2026-12-03; none of it is built):
+- **Decided by the owner on 2026-12-03:**
+  - `get_login_creds` in `assetlinks.json` (Android sharing sign-in credentials between the site and an app), only for the suite's own registered apps and only with release-key fingerprints (D72);
+  - disabling and re-enabling users through the API: admin-role tokens only, every change audited, never yourself or the owner; groups are read-only through the API at first (D74).
+- **Waiting on the owner:** a protocol for signing in on the same phone. It goes to the owner through the design workspace; the developer recommends Halite ID's phone app as the broker, falling back to the browser, with "ID app or browser" as the default policy ([../suite/decisions.md](../suite/decisions.md), open questions).
+- **Already planned:** a JSON API (`/api/v1`) for the phone apps, the `app_lock` claim, push notifications, and `apple-app-site-association` for iOS Universal Links (see [../mobile/README.md](../mobile/README.md)). *Not yet written as stories here.*
