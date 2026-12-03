@@ -4,7 +4,7 @@
 
 A standalone authenticator for Android (iOS later): no server, no network, its own encrypted vault (D51, D52). It's the first native mobile app, N1, matching the Slint app's M1 ([../../app/](../../app/)), on the shared Rust core ([../01-core-plan.md](../01-core-plan.md)).
 
-**Status (2026-12-01): first device test passed.** The code is in a local repository, `~/halite/halite-vault`. The GitHub repository `ensui-dev/halite-vault` (D62) is created after halite-app PRs #16, #13 and #15 merge (D53), so there's no pull request yet. 4 unit tests.
+**Status (2026-12-02): the device UI tests pass on the phone.** The code is in a local repository, `~/halite/halite-vault` (commit 39f91c4). The GitHub repository `ensui-dev/halite-vault` (D62) is created after halite-app PRs #16, #13 and #15 merge (D53), so there's no pull request yet.
 
 **First device test (2026-12-01)**, on the HiBy M500 (Android 14, with a PIN lock). Results as reported by the app's developer:
 - **Passed:**
@@ -27,16 +27,33 @@ A standalone authenticator for Android (iOS later): no server, no network, its o
 ## Build
 - A native Jetpack Compose app, package `dev.ensui.halite.vault`, minSdk 30 (D32), targetSdk 36.
 - It depends on `halite-core-android` 0.1.0-dev, built locally into `~/.m2` until the core's first release tag (then from GitHub Packages, D58).
-- The suite's Compose theme, `HaliteTheme(HaliteApp.VAULT)` from `halite-ui-android` ([../01-core-plan.md](../01-core-plan.md)), generated from the approved design tokens (DS21, [../../suite/design-system.md](../../suite/design-system.md)). *Built locally and not yet committed:* it's committed after its on-device UI test.
+- The suite's Compose theme, `HaliteTheme(HaliteApp.VAULT)` from `halite-ui-android` ([../01-core-plan.md](../01-core-plan.md)), generated from the approved design tokens (DS21, [../../suite/design-system.md](../../suite/design-system.md)). Code rows use the type role for codes (monospace, tabular digits).
 
-## Accessibility (built locally, not yet committed)
-The accessibility rules (DS20), as reported by the app's developer. This work is committed after its on-device UI test runs, so none of it is tested yet:
+## Accessibility
+The accessibility rules (DS20), committed in the local repository (b6e942f):
 - each code row reads as one sentence, with the digits spelled out and "changes in N seconds";
 - "Copy code" and "Show code" as custom accessibility actions;
 - "Copied" is announced, with a confirm haptic;
 - screen titles are headings; status text is a polite live region; the countdown bar stays silent;
 - after an auto-lock the app says "Locked after 1 minute away.";
 - Compose UI tests with Android's accessibility checks, run on the device against the real core.
+
+**Second device test (2026-12-02),** on the HiBy M500 (Android 14), as reported by the app's developer:
+- Both Compose UI tests pass on the phone: the required first backup, and search, edit, lock and unlock with the accessibility checks. The fix needed was in the tests only (18de2d6).
+- The launcher icon, the light and dark splash screens and the backup reminder (status bar and notification shade) look as designed.
+- The white frame around the icon on the M500 comes from that launcher's own icon theme; the adaptive icon itself is correct (the mobile design's check).
+- *Not checked:* themed icons, because this phone's launcher themes only the home screen. That's left for a Pixel-style launcher or the iPhone.
+- A screen-reader pass by a person (TalkBack) is still to do; the automated checks don't replace it.
+
+## Backup reminder (mobile design decision DM9)
+- A local notification (Halite Vault has no server), on by default, at most once a month, and only when accounts changed since the last backup and that backup is over 30 days old: "Back up Halite Vault" / "2 accounts aren't in your backup yet." It never names accounts.
+- A daily WorkManager check runs while the vault is locked, so the app keeps a small state outside the vault: when the last backup was saved, which account IDs it held (numbers, never names or secrets), and how many aren't in it. It lives in private preferences, outside Android's backups.
+- Saving or restoring a backup resets it. Notification permission is asked when the first backup is saved, not at first launch. Tapping the reminder opens the backup screen after unlocking. Settings has a "Backup reminders" switch.
+- Committed in the local repository (7d9ac7f, with the settings hint from the design review in f247ed4), with unit tests for the rules and the text.
+
+## Icons and splash
+- The app icon, adaptive icon and notification icon come from the working "va" monogram on a flat tile (DS25; b866aaa, from the mark sources in the mobile core, halite-app PR #17).
+- The splash screen uses the page surface colour, and the reminder icon is tinted with the tile colour (42ca2f6).
 
 ## Design
 - **`KeyGuard`:** the vault key is in the Android Keystore under the alias `halite-vault-key`.
@@ -56,6 +73,7 @@ The accessibility rules (DS20), as reported by the app's developer. This work is
   - key lost (restore or start over);
   - restore;
   - codes: search, copying marked sensitive, a 30-second countdown, and an edit mode;
+  - empty (no accounts yet): one primary action, "Add an account"; the floating add button appears only once the first account exists, so the screen doesn't offer the same action twice (DS22 pattern 1, DS23 pattern 9; Android's accessibility checks had flagged the duplicate label; 39f91c4, its UI test passing on the M500);
   - add: paste, or scan with CameraX at about 1280×720;
   - edit and delete;
   - backup: through the system file picker (D33), or shared through a `FileProvider` (not exported; temporary grants only);

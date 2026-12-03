@@ -38,3 +38,12 @@ The owner's live installation. Specific to this deployment; the general procedur
 - **Approval:** done by the developer with the owner's OK, given on 2026-12-01 ("yes for tagging, merging, and the move").
 - **Owner (D34):** `ensui` became the owner on upgrade; `user list` shows "ensui: admin (owner)".
 - The two known issues above are gone: fresh app sign-ins work in Chromium-based browsers (#12), and only the owner can change admins (#11).
+
+## v0.4.0 (2026-12-02)
+- **Deployed:** Halite ID v0.4.0 and Halite CI/CD v0.4.0 from the GitHub releases, between 02:59 and 03:01 UTC, by the developer with the owner's OK. The checksums were verified; the installers and systemd units are identical to v0.3.0's.
+- **Backups first:** each app took a backup before the upgrade (`20261202T025949Z`).
+- **Migrations:** at version 3 in both apps.
+- **Halite CI/CD is an API:** `halite-id client resource halite-cicd https://halite-cicd.ensui.dev`, so first-party apps can get access tokens for Halite CI/CD's JSON API (ID-A).
+- **Not done yet:** registering the CI/CD phone app's client and its `[[android_app]]` table (App Links). The owner approved doing it after v0.5.0 is released and deployed (D66), which needs halite-id PR #20 (in review; see [../02-design.md](../02-design.md)). The app's developer has sent the values: client `halite-cicd-android`, redirect `https://halite-id.ensui.dev/app/cicd/callback`, package `dev.ensui.halite.cicd`, and the fingerprint of the **debug** signing key. *From the documentation review:* App Links verified with the debug key's fingerprint are fine for testing, but the release key's fingerprint must replace it (or be added) before the app is used for real (the owner's decision, D67; it's a release blocker for the CI/CD phone app), because anyone with that debug keystore could build an app that poses as the CI/CD app and receives its sign-ins (PKCE doesn't help when that app started the sign-in itself). The old `halite-app` client retires with the all-in-one app.
+- **Not in production yet:** halite-id #17 and #18 (merged after the v0.4.0 tag) and #19 (in review). They go into the next release.
+- **Checked from outside** (by the documentation review, 2026-12-02): `/healthz` reports `halite-id` 0.4.0, `core_version` 0.4.0, status ok, with the `database` check ok.
