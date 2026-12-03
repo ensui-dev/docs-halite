@@ -99,7 +99,7 @@ The names match the `halite-mobile-core` repository and avoid halite-common's `h
   - `prepare_again` for retries (the same idempotency key, a fresh nonce);
   - paging with `?before=`.
 - **Tests:** 22 in the core, 3 FFI, 30 network, 2 Kotlin and 2 Swift, plus a real QR frame scanned into a vault (Rust).
-- **A camera frame that crashed the QR decoder** (found by fuzzing in CI; fix d71c53f on branch `fix/qr-panic`, going onto PR #17, not yet pushed):
+- **A camera frame that crashed the QR decoder** (found by fuzzing in CI; fix d71c53f, part of PR #17):
   - **Found:** some frames make rqrr 0.11 panic in its perspective maths (an assertion in `geometry.rs`).
   - **Why it mattered:** release builds aborted on a panic, so a crafted QR code held up to the camera would have closed the app.
   - **Fix:** `find_otpauth` catches the panic and returns "no code". The release profile now unwinds instead of aborting (`panic = "unwind"`); with abort, the catch did nothing, and UniFFI can only turn a panic into a Kotlin or Swift exception when it unwinds.
