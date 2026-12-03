@@ -25,4 +25,4 @@ Single sign-on for the Halite suite. **In production since 2026-11-29** (`https:
 | `v0.1.0` | the first release, in production since 2026-11-29: accounts, OpenID Connect provider, passkeys, app access, `amr`, production packaging (PRs #1–#4, #6, #7), the security review fixes (#8) and passkey re-authentication (#9). The installer fix (#10) came after the tag |
 | `v0.2.0` | tagged 2026-12-01: the installer fix (#10), the owner role (#11, D34), redirects after form posts (#12), sha2 0.11.3 (#13, a dependency update so CI's cargo-deny passes), a reset clears every second factor and revokes app tokens (#14) |
 | `v0.3.0` | PostgreSQL (D38, D47) and the audit log protected from the app's own role (D48): PR #15, on halite-common `v0.4.0`; tagged 2026-12-01, **in production since 2026-12-01** (production went from v0.1.0 straight to v0.3.0) |
-| *0.4.0, in review* | ID-A for the Halite app: JWT access tokens for an API, `/revoke`, `[android_app]` (D39, D41): PR #16 |
+| `v0.4.0` | ID-A for the Halite app: JWT access tokens for an API, `/revoke`, `[android_app]` (D39, D41): PR #16; tagged 2026-12-01, not yet deployed (production runs v0.3.0) |
