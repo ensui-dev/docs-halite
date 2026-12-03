@@ -2,7 +2,7 @@
 
 The one design system for the Halite web frontends and mobile apps, made before the engineering plan (D57). The full record lives in the design workspace, `~/halite/halite-design` (a local repository with no remote yet), in `DECISIONS.md`. This page lists the decisions the owner has approved. They're numbered DS1, DS2, … here, which are D1, D2, … in that file, so they don't clash with the suite's D numbers.
 
-**Status:** the first step was approved on 2026-12-01 (DS1–DS8), then DS9–DS15 the same day, DS16–DS26 on 2026-12-02, and DS27–DS31 on 2026-12-03. They're on the workspace's web branch and not yet merged into its main branch; the owner merges it.
+**Status:** the first step was approved on 2026-12-01 (DS1–DS8), then DS9–DS15 the same day, DS16–DS26 on 2026-12-02, and DS27–DS31 on 2026-12-03. All of them are in the workspace's main branch since the owner's merge on 2026-12-03 (05870f7). Later changes on its web and mobile branches wait for the next merge.
 
 | # | Decision |
 |---|---|
