@@ -103,7 +103,7 @@ Order: after the Halite app's M2 release (halite-cicd v0.4.0 deployed), before H
   - **E7-S4b Gate settings and "Promote vX to <next stage>"** on the dashboard.
     *Status (2026-12-03):* in review as halite-deploy PR #52 (98ac8db and 3edd7b8), not yet merged, with the owner's rule that later stages take versions only by promotion (D75). Details: [02-design.md](02-design.md), "Deployment chains", "Gates and promotion".
   - **E7-S4c Approval as a signed `/api/v1` action.**
-    *Status (2026-12-03):* built on the branch `feat/chain-approve-api` (349a46f), stacked on halite-deploy PR #53 (an admin's bypass needs a recent second factor, D77), not yet in a pull request. Details: [02-design.md](02-design.md), "Deployment chains".
+    *Status (2026-12-03):* in review as halite-deploy PR #54 (349a46f), stacked on PR #53 (an admin's bypass needs a recent second factor, D77), not yet merged. Details: [02-design.md](02-design.md), "Deployment chains".
   - **E7-S4d Auto-promote** (D64: second factor to turn on, clearly marked, audited as automatic, never a major version).
 - **E7-S5 Refresh QA from production:** the version, plus the opt-in `refresh-data` hook (off by default, enabled per chain, second factor required, scrubbing by default; CI/CD orchestrates and never stores the data).
 - **Settled by the owner on 2026-12-01** (after the documentation review):
