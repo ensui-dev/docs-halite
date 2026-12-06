@@ -28,7 +28,7 @@ The owner's live installation. Specific to this deployment; the general procedur
 | Install | `install.sh --user deploy`, then enrolled as `vclubroom-prod` (the enrolment command was passed machine to machine, the token never printed) |
 | Project | `name = "vclubroom"`, `driver = "script"`, `script = "/home/deploy/vclubroom/deploy/deploy.sh"`, `env = { HOME = … }`, `major_flag = "--major"`, `timeout = "20m"` |
 | Connection | over IPv6, allowed by the control plane's `/64` firewall set; agent memory 2.8 MB RSS |
-| Upgraded | 2026-11-28 17:07 UTC to a build of halite-cicd PR #26 (security review fixes: script directory checks, "text file busy" retry); `halite-agent check` run against the production config first, then `install.sh --user deploy`; reconnected within a second |
+| Upgraded | to halite-agent **0.6.0** on 2026-12-06, 23:12 UTC, connecting to `agents.halite.sh:7443` (below); first, on 2026-11-28 17:07 UTC, to a build of halite-cicd PR #26 (security review fixes: script directory checks, "text file busy" retry); `halite-agent check` run against the production config first, then `install.sh --user deploy`; reconnected within a second |
 | Fixes found | the agent unit's umask changed to 0022 (PR #25, security model §3.4); `deploy.sh` had mode 775 from the deploy user's umask and was set to 755 (install-agent.md) |
 
 ## Incident: production clone fast-forwarded (2026-11-28)
@@ -97,7 +97,7 @@ The rename and the move (D69, D70), done by the developer with the owner's OK, f
 - **Gap (documentation review, 2026-12-03):** right after the cutover, `halite-id.ensui.dev` and `halite-cicd.ensui.dev` didn't resolve at all (NXDOMAIN on public DNS), although the plan keeps the old tunnel hostnames for about a month. Old links and bookmarks therefore fail instead of redirecting, and Cloudflare's redirect rules only act on a hostname that has a proxied DNS record. The redirects need those records (the old tunnel hostnames again, or proxied placeholder records).
 - *Resolved on 2026-12-03:* the owner's redirect rules are in place. Checked from outside by the documentation review: `https://halite-cicd.ensui.dev/account` answers 301 to `https://deploy.halite.sh/account`.
 - **Done later on 2026-12-03** (in Halite ID, with the owner's OK; reported by the developer; see [../../id/deployments/production.md](../../id/deployments/production.md)): the `halite-cicd` client and the `cicd-*` groups are removed, and the phone app's client `halite-deploy-android` is registered. The JSON API is now usable from the phone app.
-- **Still to do:** the Hetzner agent's `server.address` (a separate OK); the cleanup around 2027-01-05.
+- **Still to do:** the cleanup around 2027-01-05. *Done on 2026-12-06:* the Hetzner agent's `server.address` (with v0.6.0, below); no agent uses the `halite-agents.ensui.dev` name any more.
 
 ## Virtual Clubroom's images renamed (2026-12-03)
 After the GitHub organisation rename, the `vclubroom` project's images were changed with the owner's OK, as reported by the developer:
@@ -111,7 +111,8 @@ After the GitHub organisation rename, the `vclubroom` project's images were chan
 - **Checked by the developer:** the archive's checksum, locally and on the server; the installer and the systemd units are identical to v0.5.0's.
 - **Backup first:** `20261206T231032Z`. **Migrations:** 7 to 10 applied (approvals, the confirmation fields, auto-promote, and the data-copy settings).
 - **After the deploy** (reported by the developer): `/healthz` 200, the dashboard sends people to sign in, and the agent `vclubroom-prod` reconnected within a second.
-- **The agent on the Hetzner server still runs the older agent build.** v0.6.0 agents are released, but upgrading that server needs the owner's separate OK. Data refresh (E7-S5) needs an agent at 0.6.0 with `refresh_data` set ([../06-script-driver-contract.md](../06-script-driver-contract.md)); everything else in E7 works with the current agent.
+- **The agent on the Hetzner server, upgraded at 23:12 UTC** with the owner's OK (as reported by the developer): halite-agent 0.6.0 from the release (checksum verified), and `server.address` switched to `agents.halite.sh:7443` (server name `agents.halite.sh`); the old config is kept as `config.toml.before-halite-sh`. The unit is now described as "Halite Deploy agent" and keeps `User=deploy` and `UMask=0022`. It reconnected as `vclubroom-prod` within a second; the app's containers weren't touched.
+- **Data refresh (E7-S5)** is now possible once a project sets `refresh_data` and has a chain ([../06-script-driver-contract.md](../06-script-driver-contract.md)); Virtual Clubroom has neither yet.
 - **Checked from outside** (by the documentation review, 2026-12-06): `/healthz` reports `halite-deploy` 0.6.0, `core_version` 0.5.0, status ok, with the `database` check ok; `/` answers 303 to `/login`; the release `Halite Deploy v0.6.0` and its tag (on 9aa7072) are on GitHub.
 - *Not yet used in production:* the fresh sign-in for a gate bypass (`prompt=login` against Halite ID), the first time an admin bypasses a gate.
 
