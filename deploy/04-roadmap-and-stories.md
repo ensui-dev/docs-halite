@@ -126,7 +126,7 @@ The owner decided it on 2026-12-06 (reported by the developer). Order: after Hal
 - **E8-S7 Adoption across every Halite repository,** mobile included: `.halite/changelog.toml` with Conventional Commits, a CI check on pull request titles, and release workflows that upload.
 - **From Virtual Clubroom's E19-S03:** add highlights per release, and map story-ID scopes (for example `E7-S4b`) to areas.
 
-**Addressing** (engineering, from the developer, agreed with the design workspace on 2026-12-06; not yet in the design record; it follows from D93's one changelog per chain):
+**Addressing** (engineering, from the developer, agreed with the design workspace on 2026-12-06 and recorded in its `web/api-notes.md` and D35 on the web branch, a9d13ec; it follows from D93's one changelog per chain; the project editor CD-15 gets a "Changelog address" setting):
 - **A slug per changelog,** unique, defaulting to the chain's name (or the project's, for a project without a chain). Renaming answers 301 from the old slugs. A slug can't equal another project's name unless that project is in the chain.
 - **Public:** `/p/{slug}/changelog`, plus `.atom` and `.json`, with no stage information.
 - **API:** the canonical paths are under `/api/v1/changelogs/{slug}/` (the list, `{version}`, `latest`, `summary`, held changes, entries, preview, upload, upload failures, tokens). `/api/v1/projects/{project}/changelog…` is a convenience that resolves the project to its chain's changelog and fills in the stage from that project. Read and upload tokens belong to the changelog, so one CI token serves every stage. (This replaces D89's per-project paths and E8's "project token".)
