@@ -1,6 +1,6 @@
 # Halite ID
 
-Single sign-on for the Halite suite. **Moving to `https://id.halite.sh`** (owner's decision on 2026-12-03, D69; plan: [../suite/halite-sh-migration.md](../suite/halite-sh-migration.md); passkeys must be registered again there, but none are registered in production today). **In production since 2026-11-29** (`https://halite-id.ensui.dev`, on PostgreSQL since 2026-12-01, v0.5.0 since 2026-12-03; [deployments/production.md](deployments/production.md)); Halite Deploy signs in through it; next: Forgejo.
+Single sign-on for the Halite suite. **On `https://id.halite.sh` since 2026-12-03** (owner's decision, D69; [../suite/halite-sh-migration.md](../suite/halite-sh-migration.md); passkeys would have to be registered again there, but none were registered). **In production since 2026-11-29** (`https://halite-id.ensui.dev` until 2026-12-03, on PostgreSQL since 2026-12-01, v0.5.0 since 2026-12-03; [deployments/production.md](deployments/production.md)); Halite Deploy signs in through it; next: Forgejo.
 
 ## Documents
 - [Requirements](01-requirements.md) (draft for review)

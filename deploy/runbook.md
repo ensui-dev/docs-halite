@@ -9,17 +9,17 @@ Installation and backups have their own guides, not repeated here:
 
 Commands on the control plane run as the service user. Below, `HC` stands for:
 ```sh
-sudo -u halite-cicd halite-cicd --config /etc/halite-cicd/config.toml
+sudo -u halite-deploy halite-deploy --config /etc/halite-deploy/config.toml
 ```
-so `HC agent list` means `sudo -u halite-cicd halite-cicd agent list --config /etc/halite-cicd/config.toml`.
+so `HC agent list` means `sudo -u halite-deploy halite-deploy agent list --config /etc/halite-deploy/config.toml`.
 
 ## Before running any script on a server
 - [ ] Read the copy **on that server** first (`less <path>`), not the one in the repository: it may be an older version that behaves differently. (On 2026-11-28 an old `deploy.sh` treated `status --json` as a git ref and fast-forwarded a production checkout; [deployments/production.md](deployments/production.md).)
 
 ## Upgrade the control plane
 - [ ] **To 0.3.0 only** (the move to PostgreSQL, halite-cicd PR #38; production moved on 2026-12-01): install PostgreSQL first, then follow [install-control-plane.md](install-control-plane.md), "Upgrading to 0.3.0".
-- [ ] Download the new `halite-cicd-vX.Y.Z-linux-<arch>.tar.gz` and check it against `SHA256SUMS`.
-- [ ] Unpack it on the control plane's server and run `sudo sh install-cicd.sh` from the unpacked folder. It keeps `/etc/halite-cicd/config.toml`, replaces the binary and the systemd units, and restarts the service.
+- [ ] Download the new `halite-deploy-vX.Y.Z-linux-<arch>.tar.gz` and check it against `SHA256SUMS`.
+- [ ] Unpack it on the control plane's server and run `sudo sh install-deploy.sh` from the unpacked folder. It keeps `/etc/halite-deploy/config.toml`, replaces the binary and the systemd units, and restarts the service.
 - [ ] Check health: `curl -s http://127.0.0.1:8080/healthz` shows `"status":"ok"`.
 - [ ] Check agents: `HC agent list` shows them connected again (they reconnect by themselves within seconds).
 
@@ -56,14 +56,14 @@ The firewall entry has to come first, or the agent can't connect.
 - [ ] Keep the link private: it sets the account's password. Open it and set up the account again.
 
 ## Restore the control plane
-- [ ] Follow [backup-restore.md](backup-restore.md): stop, restore, start. From 0.3.0, PostgreSQL must be running and the restore runs as root (`sudo halite-cicd restore …`, D48).
+- [ ] Follow [backup-restore.md](backup-restore.md): stop, restore, start. From 0.3.0, PostgreSQL must be running and the restore runs as root (`sudo halite-deploy restore …`, D48).
 
 ## Rotate the agents' certificate authority
-`halite-cicd ca rotate` (story E5-S5). Users, projects, history and the audit log are kept; every agent enrols again. To see the current CA: `HC ca show` (fingerprint and expiry; the CA lasts 10 years).
+`halite-deploy ca rotate` (story E5-S5). Users, projects, history and the audit log are kept; every agent enrols again. To see the current CA: `HC ca show` (fingerprint and expiry; the CA lasts 10 years).
 - [ ] Take a backup: `HC backup` ([backup-restore.md](backup-restore.md)).
-- [ ] `sudo systemctl stop halite-cicd` (rotation refuses to run while it's serving: "the control plane is running: stop it first …").
-- [ ] `HC ca rotate`. It prints the old and new CA (fingerprint and expiry), moves the old one to `/var/lib/halite-cicd/ca.old-<time>/`, and prints for every unrevoked agent: "On <name>, as root, within 15 minutes: `halite-agent enrol … --ca-sha256 <new>`".
-- [ ] `sudo systemctl start halite-cicd`.
+- [ ] `sudo systemctl stop halite-deploy` (rotation refuses to run while it's serving: "the control plane is running: stop it first …").
+- [ ] `HC ca rotate`. It prints the old and new CA (fingerprint and expiry), moves the old one to `/var/lib/halite-deploy/ca.old-<time>/`, and prints for every unrevoked agent: "On <name>, as root, within 15 minutes: `halite-agent enrol … --ca-sha256 <new>`".
+- [ ] `sudo systemctl start halite-deploy`.
 - [ ] On each server, run its printed command as root. No restart is needed: the agent reads its certificates from disk on every reconnect (tested: connected with the new CA 0.8 s after enrolling). Expect it within about a minute, since an agent the control plane refused waits up to a minute between attempts. If one doesn't show up, `sudo systemctl restart halite-agent`; this is needed when the agent's journal shows it once failed to save a renewed certificate, because it then keeps that identity in memory and prefers it over the files. A command that expired: `HC agent token <name>` prints a new one.
 - [ ] Check: `HC agent list` shows every agent enrolled and seen.
 - [ ] Securely delete `ca.old-<time>/` (it holds the old CA's private key); the encrypted backups keep a copy.

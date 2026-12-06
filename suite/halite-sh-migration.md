@@ -1,6 +1,6 @@
 # Moving to halite.sh and renaming Halite CI/CD to Halite Deploy
 
-The plan for decisions D69 (the domain `halite.sh`) and D70 (the rename to Halite Deploy), written by the developer on 2026-12-03. **Status: planned; nothing is scheduled.** Each step on production needs the owner's OK at that moment. The DNSSEC and webhook steps were added at the documentation review's suggestion.
+The plan for decisions D69 (the domain `halite.sh`) and D70 (the rename to Halite Deploy), written by the developer on 2026-12-03. **Status: the cutover was done on 2026-12-03, about 09:11–09:14 UTC** (sections 1 to 3, steps 1 to 3, by the developer with the owner's OK; the records are in [../id/deployments/production.md](../id/deployments/production.md) and [../deploy/deployments/production.md](../deploy/deployments/production.md)). The redirects (step 4), removing the old client and groups (step 5) and the phone app's client (step 6) followed the same day. **Still to do:** the Hetzner agent (step 7) and the cleanup (section 4). Each step on production needs the owner's OK at that moment. The DNSSEC and webhook steps were added at the documentation review's suggestion.
 
 Done so far:
 - The repositories `halite-cicd` → `halite-deploy` and `halite-cicd-mobile` → `halite-deploy-mobile` were renamed on 2026-12-03 (D70).
@@ -25,7 +25,7 @@ Checked read-only by the developer on 2026-12-03:
   - the user and group `halite-deploy`;
   - `/etc/halite-deploy` and `/var/lib/halite-deploy`;
   - `install-deploy.sh`, with release archives named `halite-deploy-*`.
-- **Database:** the default name `halite_deploy`, with the roles `halite_deploy` and `halite_deploy_owner` (in `db-setup-sql` and `db-protect-sql`).
+- **Database:** the default name `halite_deploy`, with the login role `halite-deploy` (the system user's name, for peer authentication) and the owner role `halite_deploy_owner` (in `db-setup-sql` and `db-protect-sql`).
 - **Moving an existing install:** a one-time step in `install-deploy.sh`. It runs only when `/etc/halite-cicd` exists and `/etc/halite-deploy` doesn't. It:
   1. stops and disables the old units;
   2. takes a backup;
@@ -52,7 +52,7 @@ Checked read-only by the developer on 2026-12-03:
 
 ## 3. Cutover on OVH
 One window, with about 15 minutes in which nobody can sign in. Before it, Halite ID v0.5.0 is already deployed under the old name (D66).
-1. **Back up both apps** (`systemctl start halite-id-backup halite-cicd-backup`).
+1. **Back up both apps** (`systemctl start halite-id-backup halite-cicd-backup`). *Done:* `20261203T091141Z` for both.
 2. **Halite ID** (back up `config.toml` first):
    - Set `public_url = "https://id.halite.sh"` and restart.
    - The issuer changes, so every Halite ID session, refresh token and access token stops working, and everyone signs in again. The cookies are host-only, so they wouldn't carry over anyway.
@@ -63,10 +63,11 @@ One window, with about 15 minutes in which nobody can sign in. Before it, Halite
    - Run `sudo sh ./install-deploy.sh`, which moves the install (section 1).
    - Config: `public_url = "https://deploy.halite.sh"`; `[agents] address = "agents.halite.sh:7443"` and `aliases = ["halite-agents.ensui.dev"]`; `[halite_id] issuer = "https://id.halite.sh"`, `client_id = "halite-deploy"` and the new secret file.
    - Restart and check `/healthz`.
-4. **Redirects** (owner; the `ensui.dev` zone; Single Redirect rules, 301, keeping path and query): `halite-id.ensui.dev/*` → `https://id.halite.sh/*`, and `halite-cicd.ensui.dev/*` → `https://deploy.halite.sh/*`.
+4. **Redirects** (owner; the `ensui.dev` zone; Single Redirect rules, 301, keeping path and query; *done on 2026-12-03*, see below): `halite-id.ensui.dev/*` → `https://id.halite.sh/*`, and `halite-cicd.ensui.dev/*` → `https://deploy.halite.sh/*`.
    - Browsers retry a POST as a GET after a 301. That's acceptable, because every form needs a fresh sign-in on the new host anyway.
    - Sign-ins on the old issuer don't survive the redirect, because tokens carry `iss`. The only clients are the suite's own, and they're all switched in this window.
    - `halite-agents.ensui.dev` keeps its DNS record, because agents don't go through Cloudflare.
+   - **Gap (documentation review, 2026-12-03):** right after the cutover, `halite-id.ensui.dev` and `halite-cicd.ensui.dev` didn't resolve at all (NXDOMAIN on public DNS), although section 2 keeps the old tunnel hostnames. Redirect rules only act on a hostname with a proxied DNS record, so those records must exist again (the old tunnel hostnames, or proxied placeholder records) before the redirects can work. Until then, old links and bookmarks fail. *Resolved on 2026-12-03:* the owner put the rules in place (reported by the developer). Checked from outside by the documentation review: `https://halite-id.ensui.dev/some/path?x=1` answers 301 to `https://id.halite.sh/some/path?x=1`, and `https://halite-cicd.ensui.dev/account` answers 301 to `https://deploy.halite.sh/account`.
    - Registry and forge webhooks (`/hooks/registry/<name>`) are POSTs from GitHub or Forgejo, which don't follow redirects. So each project's webhook URL must be changed to `https://deploy.halite.sh/hooks/registry/<name>` at the registry or forge, or version-list refreshes (and, from E7-S3, auto-deploys) stop silently. The secrets stay the same.
 5. **Check:**
    - signing in to `deploy.halite.sh` through `id.halite.sh`;
@@ -74,12 +75,12 @@ One window, with about 15 minutes in which nobody can sign in. Before it, Halite
    - `vclubroom-prod` still connected, on the old name through the alias;
    - the audit logs.
 
-   Then remove the `halite-cicd` client and the `cicd-*` groups.
-6. **Phone app** (the registration moved here from D66, D70; D67 still applies), on `id.halite.sh`:
-   - `client add halite-deploy-android --name "Halite Deploy" --public --first-party --redirect https://id.halite.sh/app/deploy/callback`, then `client resource halite-deploy-android https://deploy.halite.sh`;
+   Then remove the `halite-cicd` client and the `cicd-*` groups. *Done on 2026-12-03:* the installation, the health check, `vclubroom-prod` reconnected on the old name, migrations at 6 and clean logs (reported by the developer). The registry webhooks needed no change: the `vclubroom` project has no webhook secret set. After the owner's check, the `halite-cicd` client and the `cicd-*` groups were removed on 2026-12-03 with the owner's OK (reported by the developer).
+6. **Phone app** (the registration moved here from D66, D70; D67 still applies), on `id.halite.sh`; *done on 2026-12-03* with the owner's OK (reported by the developer):
+   - `client add halite-deploy-android --name "Halite Deploy" --public --first-party --redirect https://id.halite.sh/app/deploy/callback`. No `client resource` for it: `client resource` names the client that *is* the API, here `halite-deploy` (step 2), and a resource belongs to one client only. A first-party client may ask for tokens for any API, so the phone app asks with `resource=https://deploy.halite.sh` (correction from the developer, 2026-12-03; it matches [../id/02-design.md](../id/02-design.md));
    - in Halite ID's config, `[[android_app]]` with `name = "Halite Deploy"`, `path = "deploy"`, `package = "dev.ensui.halite.deploy"` and the **debug** key's fingerprint until the release key exists (D67, a release blocker; see [../id/deployments/production.md](../id/deployments/production.md));
-   - restart, then check `https://id.halite.sh/.well-known/assetlinks.json` and `/app/deploy/callback`. `assetlinks.json` now lives only on `id.halite.sh`; the old host only redirects;
-   - optionally, `client device-keys-url halite-deploy https://deploy.halite.sh/account#phones --verb deploy` (D65).
+   - restart, then check `https://id.halite.sh/.well-known/assetlinks.json` and `/app/deploy/callback`. `assetlinks.json` now lives only on `id.halite.sh`; the old host only redirects. *Checked from outside* by the documentation review on 2026-12-03: `assetlinks.json` lists one app, `dev.ensui.halite.deploy`, with one fingerprint (the debug key, D67), and `/app/deploy/callback` answers 200;
+   - optionally, `client device-keys-url halite-deploy https://deploy.halite.sh/account#phones --verb deploy` (D65). *Not reported as done.*
 7. **The Hetzner agent** (a separate OK, because it's Virtual Clubroom's server): set `server.address = "agents.halite.sh:7443"`, restart, and check that it reconnects. The CA and certificate are unchanged. Upgrading its binary, still a v0.2-era build, is a separate question.
 
 ## 4. About a month later (around 2027-01-05)
@@ -88,7 +89,8 @@ One window, with about 15 minutes in which nobody can sign in. Before it, Halite
 
 ## 5. Rollback
 - **Before step 3:** putting the old `public_url` back and restarting Halite ID undoes everything.
-- **After step 3:** restore from the step 1 backups, with the v0.4.0 binaries kept in `~debian/halite-v040`. The move keeps the old config as `config.toml.before-rename`.
+- **After step 3:** restore from the step 1 backups, with the v0.4.0 binaries kept in `~debian/halite-v040`. The move keeps the old config as `config.toml.before-rename`. v0.5.0 itself can't restore a backup made before the rename ([../deploy/backup-restore.md](../deploy/backup-restore.md)), so this way back needs v0.4.0.
+- **Halite ID:** its old config is kept as `/etc/halite-id/config.toml.before-halite-sh`.
 
 ## Documentation
-Done on 2026-12-03: the `cicd/` folder is now `deploy/`, and the current pages say Halite Deploy. Records of earlier events keep the old name. Commands and paths keep `halite-cicd` until Halite Deploy v0.5.0 is installed.
+Done on 2026-12-03: the `cicd/` folder is now `deploy/`, and the current pages say Halite Deploy. Records of earlier events keep the old name. Since v0.5.0 is installed (2026-12-03), the commands and paths on the current pages use `halite-deploy`.

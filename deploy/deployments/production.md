@@ -1,14 +1,14 @@
-# Production deployment (Halite CI/CD control plane)
+# Production deployment (Halite Deploy control plane)
 
 The owner's live installation. Specific to this deployment; the general procedure is in [../install-control-plane.md](../install-control-plane.md). In production since 2026-11-28, set up by the developer with the owner's go-ahead.
 
 | | |
 |---|---|
 | Server | OVH VPS-1 (decision D4), Debian 13, x86-64 |
-| Build | first installed from static binaries built locally from the work that became halite-cicd PR #23 (before the code was on GitHub). CI release builds exist since **v0.2.0** (the first tagged release, which also adds signing in through Halite ID); production ran **v0.2.0** from 2026-11-29 and runs **v0.3.0** (PostgreSQL) since 2026-12-01 (below) |
-| Dashboard | `https://halite-cicd.ensui.dev`, through a Cloudflare Tunnel: `cloudflared` runs as a service; the route is a "Published application" to `http://127.0.0.1:8080`; Cloudflare created the CNAME to `<id>.cfargotunnel.com` |
+| Build | first installed from static binaries built locally from the work that became halite-cicd PR #23 (before the code was on GitHub). CI release builds exist since **v0.2.0** (the first tagged release, which also adds signing in through Halite ID); production ran **v0.2.0** from 2026-11-29, **v0.3.0** (PostgreSQL) from 2026-12-01 and **v0.4.0** from 2026-12-02, and runs **v0.5.0**, the first release as Halite Deploy, since 2026-12-03 (below) |
+| Dashboard | `https://deploy.halite.sh` since 2026-12-03 (`https://halite-cicd.ensui.dev` before), through a Cloudflare Tunnel: `cloudflared` runs as a service; the route is a "Published application" to `http://127.0.0.1:8080`; Cloudflare created the CNAME to `<id>.cfargotunnel.com` |
 | Cloudflare Access | **not used** (see below) |
-| Agent port | `halite-agents.ensui.dev:7443`; A and AAAA records set to DNS only (Cloudflare's proxy can't carry the mutual-TLS connection); `[agents] listen = "[::]:7443"` (IPv4 and IPv6) |
+| Agent port | `agents.halite.sh:7443` since 2026-12-03, with `halite-agents.ensui.dev` kept as a second name on the listener certificate until about 2027-01-05; A and AAAA records set to DNS only (Cloudflare's proxy can't carry the mutual-TLS connection); `[agents] listen = "[::]:7443"` (IPv4 and IPv6) |
 | Firewall | nftables, `/etc/nftables.conf`, its own `table inet halite`: sets `agents_v4` and `agents_v6` (interval sets, so an agent server's whole /64 can be listed); TCP 7443 accepted from those sets, counted and dropped otherwise; everything else (SSH included) untouched; `systemctl enable --now nftables` |
 | Install | `config.toml` placed in `/etc/halite-cicd` first, then `install-cicd.sh --admin <login>`; the installer's output (containing the one-time setup link) kept in a root-only log (0600) |
 | Footprint | about 7 MB RSS right after start |
@@ -79,9 +79,22 @@ Done by the developer with the owner's OK:
 - **Backups first:** each app took a backup before the upgrade (`20261202T025949Z`).
 - **Migrations:** at version 3 in both apps.
 - **The agent** `vclubroom-prod` reconnected after the upgrade.
-- **The JSON API** (`/api/v1`, CICD-A and CICD-B) is live. It's usable once the phone app's client is registered in Halite ID, which waits for the app's client ID and signing fingerprint.
-- **Not in production yet:** halite-deploy #43–#48, merged on 2026-12-03: reading your own device keys (#43) and epic E7 up to E7-S4a (#44–#46, #48), plus a dependency fix (#47). They're in Halite Deploy v0.5.0 with the rename (D70, halite-deploy PR #50), tagged on 2026-12-03 on bf797c1 (version bump PR #51); it's installed in the cutover below.
+- **The JSON API** (`/api/v1`, CICD-A and CICD-B) is live. It's usable once the phone app's client is registered in Halite ID, which waits for the app's client ID and signing fingerprint (registered on 2026-12-03, below).
+- **Not in production then** (in production since 2026-12-03, below): halite-deploy #43–#48, merged on 2026-12-03: reading your own device keys (#43) and epic E7 up to E7-S4a (#44–#46, #48), plus a dependency fix (#47). They're in Halite Deploy v0.5.0 with the rename (D70, halite-deploy PR #50), tagged on 2026-12-03 on bf797c1 (version bump PR #51); it's installed in the cutover below.
 - **Checked from outside** (by the documentation review, 2026-12-02): `/healthz` reports `halite-cicd` 0.4.0, `core_version` 0.5.0, status ok, with the `database` check ok; `/api/v1/servers` without a token answers 401 with `WWW-Authenticate: Bearer error="invalid_token"`.
 
-## Next: Halite Deploy on deploy.halite.sh (planned)
-The rename and the move (D69, D70) are planned in [../../suite/halite-sh-migration.md](../../suite/halite-sh-migration.md); nothing is scheduled, and each step needs the owner's OK.
+## v0.5.0 on deploy.halite.sh (2026-12-03, about 09:11–09:14 UTC)
+The rename and the move (D69, D70), done by the developer with the owner's OK, following [../../suite/halite-sh-migration.md](../../suite/halite-sh-migration.md), section 3. As reported by the developer:
+- **Backups first:** both apps at `20261203T091141Z`, and the installer's own backup at `20261203T091319Z`.
+- **Installed:** Halite Deploy v0.5.0 from the GitHub release; the checksums were verified, and the installer is byte-identical to the v0.5.0 tag's.
+- **The installer moved the old install:** the database `halite_cicd` became `halite_deploy`, with both roles renamed; the system user and group were renamed; `/etc` and `/var/lib` are now under `halite-deploy`. The commands on these pages now use the new names.
+- **Config:** `public_url = "https://deploy.halite.sh"`; agents at `agents.halite.sh:7443` with `aliases = ["halite-agents.ensui.dev"]`; the issuer `https://id.halite.sh` with the new `halite-deploy` client and its secret.
+- **The listener certificate** was issued again with both names, `agents.halite.sh` and `halite-agents.ensui.dev`; the agents CA is unchanged.
+- **The agent** `vclubroom-prod` reconnected, still on the old name.
+- **Migrations:** at version 6; the logs are clean.
+- **Webhooks:** none to change, because the `vclubroom` project has no webhook secret set.
+- **Checked from outside** (by the documentation review, 2026-12-03): `https://deploy.halite.sh/healthz` reports `halite-deploy` 0.5.0, `core_version` 0.5.0, status ok, with the `database` check ok; `/api/v1/servers` without a token answers 401 with `WWW-Authenticate: Bearer error="invalid_token"`; `agents.halite.sh` and `halite-agents.ensui.dev` both resolve.
+- **Gap (documentation review, 2026-12-03):** right after the cutover, `halite-id.ensui.dev` and `halite-cicd.ensui.dev` didn't resolve at all (NXDOMAIN on public DNS), although the plan keeps the old tunnel hostnames for about a month. Old links and bookmarks therefore fail instead of redirecting, and Cloudflare's redirect rules only act on a hostname that has a proxied DNS record. The redirects need those records (the old tunnel hostnames again, or proxied placeholder records).
+- *Resolved on 2026-12-03:* the owner's redirect rules are in place. Checked from outside by the documentation review: `https://halite-cicd.ensui.dev/account` answers 301 to `https://deploy.halite.sh/account`.
+- **Done later on 2026-12-03** (in Halite ID, with the owner's OK; reported by the developer; see [../../id/deployments/production.md](../../id/deployments/production.md)): the `halite-cicd` client and the `cicd-*` groups are removed, and the phone app's client `halite-deploy-android` is registered. The JSON API is now usable from the phone app.
+- **Still to do:** the Hetzner agent's `server.address` (a separate OK); the cleanup around 2027-01-05.
