@@ -143,7 +143,14 @@ The names match the `halite-mobile-core` repository and avoid halite-common's `h
   - **Failures stop the build** with the exact line to add: a vague name ("BSD"), a name and link that disagree, a missing POM or licence, or a file dependency. Texts that differ only in layout are stored once. It works with Gradle's configuration cache.
   - **Seven more standard texts** in `licences/texts` (LGPL-2.1, GPL-2.0, EPL-1.0, EPL-2.0, CDDL-1.0, CDDL-1.1, Classpath-exception-2.0), so the tools can name them; none is on the allow-list. `licences/README.md` explains the folder. CI runs the plugin's 26 tests, and the release publishes the plugin.
   - **A trial on Vault's release build** (as reported by the app's developer, done locally; Vault doesn't use the plugin yet): 128 libraries, 9 groups, 5 texts, no problems.
-  - **Next** (planned): a shared Compose Licences screen in `halite-ui-android` that reads every `halite/licences-*.json` asset, then Halite Vault's Settings → About → Licences, which needs a core release.
+- **The shared Licences screens in `halite-ui-android`** (D95; commit f2afd1a on `feat/licences-screen`, stacked on PR #27; built, not yet in a pull request), following the design's `vault.md`, Settings → About:
+  - a plain list grouped by kind (Icons, Rust libraries, Android libraries, Swift packages), each row "name · licence"; tapping a row opens its texts;
+  - `HaliteLicences.load(context)` reads every `assets/halite/licences-*.json` and merges texts the files share; a file in any format other than 1 throws, rather than quietly showing fewer notices;
+  - `LicencesList(notices, onOpen)` and `LicenceText(group, notices)` are content only: each app supplies its own Scaffold, top bar ("Licences", or the group's name) and Back, so the library needs no icon dependency;
+  - the text view lists the packages with their versions (a package's own licence when it differs from its group's), the source link (selectable), how each text was found, then the texts in paragraphs; section titles are headings for screen readers;
+  - a small JSON reader of the library's own, so no new dependency; 5 unit tests, lint clean (as reported by the app's developer).
+  - **Design gap:** DS19 says Phosphor's MIT text ships in each app's notices, but no Android code vendors Phosphor yet: Halite Vault uses `material-icons-extended` (Apache-2.0, already listed among its Android libraries). When Phosphor is vendored into `halite-ui-android`, it ships a `licences-icons.json`, and the "Icons" section appears; the screen already supports it. Sent to the design workspace.
+  - **Next** (planned): Halite Vault's Settings → About → Licences, which needs a core release with PR #26, PR #27 and this branch.
 
 ## Why a sign-in ended (merged on 2026-12-03)
 For D65 and the design's security states (DS22, pattern 17). This is groundwork in the core for the Halite ID and CI/CD apps, done during N1; Halite Vault doesn't use it, so it has no N label. halite-mobile-core PR #18 (5 commits, the last 5c1173f), merged on 2026-12-03; the app's developer reports that `cargo test` passes and clippy is clean:
