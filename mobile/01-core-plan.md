@@ -87,6 +87,10 @@ The names match the `halite-mobile-core` repository and avoid halite-common's `h
     - **Type (DS15):** the system font. Each role takes its Material 3 slot's size, with the tokens' Android family and weight; the monospace roles (`mono`, `codeDisplay`, `codeRow`) get tabular figures (`tnum`). The default-family roles fill 9 Material 3 type slots and the rest keep Material's defaults. The monospace roles are only in `Halite.type`, so `titleLarge` stays the section title.
     - **Shapes (DS17):** `radius.inner`, `control`, `container`, `dialog` and `sheet` become Material 3's `extraSmall` to `extraLarge`; `HaliteRadius` has all 7 radii.
     - **Motion (DS18):** `HaliteMotion` has springs for `feedback`, `state`, `enter`, `exit`, `layout` and `celebrate`; `REDUCED_MS` (100 ms) is the cross-fade used under reduced motion.
+    - **The highlight, and Halite Fleet** (built on the branch `feat/tokens-highlight`, 81216d1, handed over for a pull request; not yet on GitHub when the documentation review checked):
+      - `HaliteMotion.highlight` comes from the design token `motion.transition.highlight` (2000 ms, `cubic-bezier(0, 0, 0, 1)`; in the design workspace's main since 69d0d2e). Its description: the highlight on a row or cell that changed fades over 2 s; with reduced motion it stays 2 s, then goes with a 100 ms colour change. The generator now resolves aliases and turns timed curves into a `HaliteTween`; a delay is refused (af1ed8b).
+      - The token copy moves to the design commit e5e59cf, which adds `HaliteApp.FLEET` with Halite Deploy's teal (DS33). Vault's accent (DS34) was already current (81216d1).
+      - The app's developer reports that `cargo test`, clippy and the Android UI tests (11 of 11) pass.
   - `HaliteTheme` passes the typography and shapes to Material and provides `Halite.type`.
   - The package URLs and the Cargo `repository` field point at `halite-mobile-core`.
   - Tests, as reported by the app's developer: 5 new Gradle tests pass, and `cargo test` and clippy are clean.
