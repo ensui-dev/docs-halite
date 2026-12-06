@@ -146,7 +146,7 @@ Implements D39 and D41 for the Halite app's M2.
 - **Android app (`[android_app]`, optional):** with `package` and `sha256_cert_fingerprints` set, Halite ID serves `/.well-known/assetlinks.json` for the app (cached 1 hour) and a plain page at `/app/callback` for when the App Link doesn't open the app.
   - *Merged (halite-id PR #20, for 0.5.0):* several phone apps, one `[[android_app]]` table each, with `name`, `path`, `package` and `sha256_cert_fingerprints`. `assetlinks.json` lists them all; each app's callback is `/app/<path>/callback` (its own fallback page, never the code), unknown paths give 404, and paths and packages must be unique, so a link resolves to a single package. The single `[android_app]` table and `/app/callback` are removed; production configures none, so nothing breaks. Halite Deploy's phone app uses `/app/deploy/callback` (D70; configured in production on 2026-12-03).
 
-## Asking for a fresh sign-in (halite-id PR #24, 4144b06, in review, not yet merged)
+## Asking for a fresh sign-in (halite-id PR #24, 4144b06, merged on 2026-12-06, not yet released)
 Needed by Halite Deploy's D77. As reported by the developer and checked against that commit:
 - `/authorize` honours `prompt=login` and `max_age` (seconds; 0 means the same as `prompt=login`; an unreadable value counts as 0).
 - When the session is older than `max_age`, or `prompt=login` is sent, the session ends and `/login?next=…&login=<the same login>` shows "Sign in again" with the note "The app asks you to confirm it's you: sign in again, with your second factor." The way back to `/authorize` leaves `prompt` and `max_age` out.

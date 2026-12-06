@@ -1,0 +1,23 @@
+# 4. Roadmap and stories
+
+Status: **planned**. This is the developer's engineering plan, reported on 2026-12-04 after the design handover and confirmed as current on 2026-12-06 ([README.md](README.md)). None of it is built. It was to start after halite-deploy #52 to #57 and halite-id #24 merged, which they did on 2026-12-06.
+
+## 4.1 Epics
+
+| Epic | Goal | Order |
+|---|---|---|
+| **F1 Halite Fleet** (D81–D84) | projects defined on the agent; a hub, Halite Fleet, that manages every agent for every app, with grants per app; Halite Deploy becomes one of its clients; existing setups move over | after halite-deploy #52 to #57 and halite-id #24 (merged on 2026-12-06) |
+
+## 4.2 Stories
+
+### F1 Halite Fleet (planned)
+- **F1-S1 Projects on the agent.** The agent's `[[project]]` gains images (up to 10), a description and a display name, all reported in the hello. New commands `halite-agent project add|set|remove|list`: each checks first, writes atomically and reloads. SIGHUP reloads the config, checking it first and keeping the old one if the new one is invalid. Halite Deploy reads a project's images from the hello.
+- **F1-S2 Changing a project from an app** (agent and protocol). A "change project" command, which the agent applies and reports back; refused while the agent is offline. Changing what runs needs the second factor on the web, or a device key on phones; the description and display name don't.
+- **F1-S3 Halite Deploy's project editor (CD-9),** through Deploy's own agent listener, as far as `fleet.md` describes it: Deploy on its own (D44), or while Fleet is bypassed (the way back, D83), with the same rules as Fleet. Nothing beyond that is decided.
+- **F1-S4 Shared crates in halite-common** for the agents' CA, enrolment, the agent listener and device keys, moved there from Halite Deploy.
+- **F1-S5 The hub, in a new repository `halite-fleet`** (the owner creates it). It takes over `agents.halite.sh:7443` (D82, D83) and has the listener, enrolment, agents, certificates (a warning 14 days before expiry, and "expired while offline"), sign-in through Halite ID, and the screens FL-1 to FL-14 at `fleet.halite.sh`.
+- **F1-S6 Grants and the API for apps.** Grants per app and per project (read, run, configure; none by default), and an API for apps, with Halite Deploy as a client of Fleet.
+- **F1-S7 The move** (D83). Existing agents move to Fleet with their certificates kept, every server at once. Export and import, with hand-over markers both ways (decided on 2026-12-04, D83). The installer and the production cutover each need the owner's OK.
+- **F1-S8 Device keys and phone notifications.** Fleet's own device-key registry (shared code, endpoints like Halite Deploy's, the verb "change servers"). Phone notifications as in DM21, with only Fleet notifying about agents when it's installed; push as a shared `halite-common` module; `GET /api/v1/summary`; the errors `agent_offline` (409) and `rejected_by_agent` (422) ([README.md](README.md), "Phones"). The phone app's design is done (the mobile design, DM21).
+
+**Device keys:** each app has its own device-key registry, built on shared code, so every app stays standalone (D44).
