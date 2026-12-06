@@ -144,12 +144,12 @@ The owner decided it on 2026-12-06 (reported by the developer). Order: after Hal
 
 ### Server work for the phone apps (from the step 8 review, 2026-12-03)
 Before building the phone apps, the design workspace and the mobile design checked whether they could start. The developer then sorted the gaps they found (reported by the developer on 2026-12-03; none of it is built):
-- **New, small additions to `/api/v1`,** planned after Halite Deploy 0.6.0 (reported by the developer on 2026-12-06; not yet in pull requests):
-  - History filters, as on the dashboard's history page.
-  - The caller's own role.
-  - When the registry was last read ("registry read at") in the versions response.
-  - Revoking a server through the API.
-  - Standard output and standard error kept apart in the log API. This one is bigger, because the log is stored merged today.
+- **New, small additions to `/api/v1`** (in review as halite-deploy PR #60, c6768d5, on main 9aa7072; not yet merged; planned before Halite Fleet's F1, D94):
+  - `GET /api/v1/me`: the caller's login and role (`viewer`, `deployer` or `admin`), for "Your role" and to hide actions above it.
+  - History filters: `GET /api/v1/jobs?project=&state=&requested_by=`. An unknown `state` answers 400 naming the field; empty values are ignored; the `before` cursor keeps the filters.
+  - `versions_read_at` on a project: when the registry was last read for its versions (`null` before the first read).
+  - `POST /api/v1/servers/{name}/revoke`: admins only, signed with a device key like deploys (D40), idempotent, audited as `agent.revoke`; a connected agent is cut off within seconds; an already revoked server answers 409, an unknown one 404. *For review (raised in the PR):* the device-key signature stands in for a separate second factor, as for the phone's other signed actions.
+  - `GET /api/v1/jobs/{id}/log/lines`: the output line by line as `{seq, stream, text}` (`stdout` or `stderr`), paged by `after_seq`/`next_seq` up to 1000 lines, with `done` once the job has finished. *Correction:* the lines were always stored with their stream (migration 0001), so this was smaller than this page said; `GET /jobs/{id}/log` still gives one text.
 - **Live Activities:** later, with the iOS app, after the Android app's M2 and push notifications (D73).
 - **Already planned:** chains and gates (E7-S4b to E7-S4d), push notifications, Deploy's admin APIs, live updates over Server-Sent Events, and reason codes. *Not yet written as stories here,* except E7-S4b to E7-S4d.
 
