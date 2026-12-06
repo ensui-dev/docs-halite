@@ -106,5 +106,8 @@ After the GitHub organisation rename, the `vclubroom` project's images were chan
 - **Note (documentation review):** the actor `cli:debian` is how the admin command line records its actions, but no command was run here. The row was written by hand, and only its detail says "by hand".
 - **The saved `ghcr.io` login reads the `ft-unix` images:** the registry was read again at 21:37:26 UTC, and the version list holds v1.2.0, v1.1.1 and v1.1.0 (reported by the developer).
 
+## Next: v0.6.0
+Halite Deploy 0.6.0 is halite-deploy #59 (merged on 2026-12-06, 9aa7072; only the version bump, on top of epic E7, #52 to #57). Its tag and deployment come next, after the owner's OK (reported by the developer). Halite ID v0.6.0, which it needs, has been in production since 2026-12-06 ([../../id/deployments/production.md](../../id/deployments/production.md)). *Not yet tagged or deployed.*
+
 ## Planned: a QA stage for Virtual Clubroom
 Reported by the developer on 2026-12-03, as relayed from Virtual Clubroom's development: the owner decided on a QA → production chain for Virtual Clubroom (its epic E41). QA will be at `qa.clubroom.ft-unix.club` on a new OVH VPS, with demo data only and no `refresh_data`. Virtual Clubroom's team asks for the Halite setup (an agent and the chain) once the VPS exists. Nothing is set up yet.

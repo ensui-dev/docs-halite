@@ -5,7 +5,7 @@ The owner's live installation. Specific to this deployment; the general procedur
 | | |
 |---|---|
 | Live since | 2026-11-29, installed by the developer with the owner's approval |
-| Version | **v0.5.0** since 2026-12-03 (v0.3.0 with PostgreSQL from 2026-12-01, v0.4.0 from 2026-12-02; below), from the releases; before that, v0.1.0 from the x86_64 release tarball (checksum verified locally and on the server; packaging files identical to the tag) |
+| Version | **v0.6.0** since 2026-12-06 (v0.3.0 with PostgreSQL from 2026-12-01, v0.4.0 from 2026-12-02, v0.5.0 from 2026-12-03; below), from the releases; before that, v0.1.0 from the x86_64 release tarball (checksum verified locally and on the server; packaging files identical to the tag) |
 | Server | the same OVH VPS-1 as the Halite Deploy control plane (decision D16) |
 | Service | `halite-id`, on `127.0.0.1:8081`, as the system user `halite-id`; daily `halite-id-backup.timer` |
 | Address | `https://id.halite.sh` (the issuer) since 2026-12-03, a tunnel route to `http://127.0.0.1:8081`; `https://halite-id.ensui.dev` before |
@@ -83,3 +83,9 @@ Done by the developer with the owner's OK, as reported by the developer:
   - `https://halite-id.ensui.dev/some/path?x=1` answers 301 to `https://id.halite.sh/some/path?x=1`.
 - *Not checked by the documentation review:* the removal of the old client and groups, which can only be seen on the server.
 - **Still to do:** `client device-keys-url halite-deploy …` (D65), which is optional; the release key's fingerprint (D67); the cleanup around 2027-01-05.
+
+## v0.6.0 (2026-12-06)
+- **Deployed:** Halite ID v0.6.0 at 22:51 UTC on 2026-12-06, by the developer (as reported by the developer). From the GitHub release, tag `v0.6.0` on 30953df: halite-id #25, the release bump, on top of #24 (signing in again with `prompt=login` and `max_age`, [../02-design.md](../02-design.md)) and #23 (examples and tests say Halite Deploy).
+- **Backup first:** `20261206T225150Z`. **Migrations:** none new.
+- **Why it mattered:** Halite Deploy's gate bypass needs a fresh second factor (D77, halite-deploy #53), which relies on #24, so Halite ID had to be in production first. That's now done; Halite Deploy 0.6.0 is next ([../../deploy/deployments/production.md](../../deploy/deployments/production.md)).
+- **Checked from outside** (by the documentation review, 2026-12-06): `/healthz` reports `halite-id` 0.6.0, `core_version` 0.5.0, status ok, with the `database` check ok; the release `Halite ID v0.6.0` and its tag (on 30953df) are on GitHub. *Not checked:* the archive's checksum on the server, and `prompt=login` end to end.
