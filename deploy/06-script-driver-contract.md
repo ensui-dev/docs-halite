@@ -73,7 +73,21 @@ An optional addition: projects that don't declare it work unchanged.
 - **`status --json`** may report candidate versions in `live` and `previous`; they're read as versions.
 - **Where they're offered:** see [02-design.md](02-design.md), "Deployment chains": only on a chain stage other than the last, and only when the agent declares the project.
 
-**Planned, not built** (epic E7, D64): an optional **`refresh-data`** command (back up on production, restore on QA), called only for chains where it's enabled. It scrubs personal data by default and must report that it did; an unscrubbed copy needs a separate per-chain setting confirmed with the second factor (D64). *The exact way the script reports scrubbing is to be specified with E7-S5.* Projects that don't declare it keep working unchanged.
+## Data refresh (E7-S5a, D64, D79; in review as halite-deploy PR #56 (c0de670 to e4aa9b6), stacked on PR #55, not yet merged)
+An optional addition: projects that don't declare it work unchanged. The scripts move the data: production's script exports a scrubbed copy to the project's own storage and reports a reference, Halite Deploy passes that reference to QA's script, and the data never passes through Halite Deploy (D79). As reported by the developer and checked against that commit:
+- **Agent config:** `refresh_data = true` in a `[[project]]` table; optional, default false. The agent's `hello` lists those projects in `refresh_data`, left out when empty.
+- **Calls,** with the same timeout, lock, environment and exit codes as deploys:
+  - `<script> refresh-data export <by_flag> <login>`, plus `--unscrubbed` at the end only when the chain allows an unscrubbed copy;
+  - `<script> refresh-data import <reference> <by_flag> <login>`.
+- **The export's report:** a successful export prints, as its last line on standard output, one JSON object: `{"reference": "<where>", "scrubbed": true|false}`. The reference means nothing to Halite: 1 to 1024 printable ASCII characters without spaces, not starting with `-` (an object key, a URL…), passed to the import as one argument. The dash rule keeps a script's option parser from reading the reference as an option (fix b41e1e4, part of PR #56).
+  - With no valid report, the job fails: "the export didn't print {"reference": "…", "scrubbed": true|false} as its last line on standard output". A bad reference fails it too: "the export's reference must be 1-1024 printable ASCII characters without spaces, not starting with -" (message fixed in 8cf641c, with a test in e4aa9b6, both part of PR #56).
+  - `"scrubbed": false` without `--unscrubbed` fails it: "the export reported a copy that isn't scrubbed of personal data, which this chain doesn't allow; it won't be imported".
+  - An export doesn't run `status --json` afterwards, because it doesn't change what's live; an import does, like a deploy.
+- **Undeclared project:** rejected without running anything: "<project> doesn't take data refreshes: refresh_data isn't set for it in the agent's configuration".
+- **Protocol:** new server messages `ExportData` (`job_id`, `project`, `by`, `unscrubbed`) and `ImportData` (`job_id`, `project`, `reference`, `by`); `JobResult` gains an optional `export` (`reference`, `scrubbed`), left out when absent. Still protocol version 1.
+- **The dashboard side** (E7-S5b, the chain settings and "Refresh <stage> from <last stage>"): see [02-design.md](02-design.md), "Deployment chains".
+- *Advice (documentation review):* don't put a credential in the reference, such as a signed download URL. Halite Deploy stores it in its database (`jobs.export_reference`, so also in its backups) and passes it to the import as a command-line argument. Use a name that only the scripts' own credentials can open.
+- **Virtual Clubroom:** nothing changes unless it declares `refresh_data`. The developer told its developer on 2026-12-03 (reported by the developer).
 
 **Virtual Clubroom** has no QA stage, so it won't declare `release_candidates`, and its production `deploy.sh` stays `vX.Y.Z` only (confirmed by its developer on 2026-12-02, after the developer told them about E7-S2).
 
