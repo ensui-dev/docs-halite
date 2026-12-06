@@ -40,7 +40,7 @@ Checked read-only by the developer on 2026-12-03:
 - **Halite ID groups in the config:** the role mapping follows the new names, `deploy-admins`, `deploy-deployers` and `deploy-viewers`.
 - **Release:** Halite Deploy v0.5.0 holds E7-S1 to E7-S4a plus the rename.
 
-**halite-id:** no code change, because the domain is configuration (`public_url`). Its doc comments, help text, example config, installer hint and test data use the Halite Deploy names (halite-id PR #23, merged on 2026-12-03, not yet released). Because the installer's closing hint changed, `install-id.sh` is no longer byte-identical to v0.5.0's; expect that difference at the next deploy's installer comparison.
+**halite-id:** no code change, because the domain is configuration (`public_url`). Its doc comments, help text, example config, installer hint and test data use the Halite Deploy names (halite-id PR #23, merged on 2026-12-03, released in Halite ID v0.6.0 on 2026-12-06). Because the installer's closing hint changed, `install-id.sh` is no longer byte-identical to v0.5.0's; expect that difference at the next deploy's installer comparison.
 
 **halite-common:** names in doc comments, examples and tests only (halite-common PR #11, merged on 2026-12-03); no release needed.
 
