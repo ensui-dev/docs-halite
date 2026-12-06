@@ -73,7 +73,7 @@ An optional addition: projects that don't declare it work unchanged.
 - **`status --json`** may report candidate versions in `live` and `previous`; they're read as versions.
 - **Where they're offered:** see [02-design.md](02-design.md), "Deployment chains": only on a chain stage other than the last, and only when the agent declares the project.
 
-## Data refresh (E7-S5a, D64, D79; merged on 2026-12-06 as halite-deploy PR #56 (c0de670 to e4aa9b6), not yet released)
+## Data refresh (E7-S5a, D64, D79; merged on 2026-12-06 as halite-deploy PR #56 (c0de670 to e4aa9b6), released in Halite Deploy v0.6.0, in production since 2026-12-06)
 An optional addition: projects that don't declare it work unchanged. The scripts move the data: production's script exports a scrubbed copy to the project's own storage and reports a reference, Halite Deploy passes that reference to QA's script, and the data never passes through Halite Deploy (D79). As reported by the developer and checked against that commit:
 - **Agent config:** `refresh_data = true` in a `[[project]]` table; optional, default false. The agent's `hello` lists those projects in `refresh_data`, left out when empty.
 - **Calls,** with the same timeout, lock, environment and exit codes as deploys:

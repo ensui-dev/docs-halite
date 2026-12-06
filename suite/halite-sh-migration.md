@@ -40,7 +40,7 @@ Checked read-only by the developer on 2026-12-03:
 - **Halite ID groups in the config:** the role mapping follows the new names, `deploy-admins`, `deploy-deployers` and `deploy-viewers`.
 - **Release:** Halite Deploy v0.5.0 holds E7-S1 to E7-S4a plus the rename.
 
-**halite-id:** no code change, because the domain is configuration (`public_url`). Its doc comments, help text, example config, installer hint and test data use the Halite Deploy names (halite-id PR #23, merged on 2026-12-03, not yet released). Because the installer's closing hint changed, `install-id.sh` is no longer byte-identical to v0.5.0's; expect that difference at the next deploy's installer comparison.
+**halite-id:** no code change, because the domain is configuration (`public_url`). Its doc comments, help text, example config, installer hint and test data use the Halite Deploy names (halite-id PR #23, merged on 2026-12-03, released in Halite ID v0.6.0 on 2026-12-06). Because the installer's closing hint changed, `install-id.sh` is no longer byte-identical to v0.5.0's; expect that difference at the next deploy's installer comparison.
 
 **halite-common:** names in doc comments, examples and tests only (halite-common PR #11, merged on 2026-12-03); no release needed.
 
@@ -81,7 +81,7 @@ One window, with about 15 minutes in which nobody can sign in. Before it, Halite
    - in Halite ID's config, `[[android_app]]` with `name = "Halite Deploy"`, `path = "deploy"`, `package = "dev.ensui.halite.deploy"` and the **debug** key's fingerprint until the release key exists (D67, a release blocker; see [../id/deployments/production.md](../id/deployments/production.md));
    - restart, then check `https://id.halite.sh/.well-known/assetlinks.json` and `/app/deploy/callback`. `assetlinks.json` now lives only on `id.halite.sh`; the old host only redirects. *Checked from outside* by the documentation review on 2026-12-03: `assetlinks.json` lists one app, `dev.ensui.halite.deploy`, with one fingerprint (the debug key, D67), and `/app/deploy/callback` answers 200;
    - optionally, `client device-keys-url halite-deploy https://deploy.halite.sh/account#phones --verb deploy` (D65). *Not reported as done.*
-7. **The Hetzner agent** (a separate OK, because it's Virtual Clubroom's server): set `server.address = "agents.halite.sh:7443"`, restart, and check that it reconnects. The CA and certificate are unchanged. Upgrading its binary, still a v0.2-era build, is a separate question.
+7. **The Hetzner agent** (a separate OK, because it's Virtual Clubroom's server): set `server.address = "agents.halite.sh:7443"`, restart, and check that it reconnects. *Done on 2026-12-06 at 23:12 UTC* with the owner's OK, together with the upgrade to agent 0.6.0; it reconnected within a second (reported by the developer; [../deploy/deployments/production.md](../deploy/deployments/production.md)). No agent uses `halite-agents.ensui.dev` now, so the alias can go in step 4. The CA and certificate are unchanged. Upgrading its binary, still a v0.2-era build, is a separate question.
 
 ## 4. About a month later (around 2027-01-05)
 - Remove `aliases`; the listener certificate is reissued with one name on restart.

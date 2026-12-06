@@ -5,7 +5,7 @@ The owner's live installation. Specific to this deployment; the general procedur
 | | |
 |---|---|
 | Server | OVH VPS-1 (decision D4), Debian 13, x86-64 |
-| Build | first installed from static binaries built locally from the work that became halite-cicd PR #23 (before the code was on GitHub). CI release builds exist since **v0.2.0** (the first tagged release, which also adds signing in through Halite ID); production ran **v0.2.0** from 2026-11-29, **v0.3.0** (PostgreSQL) from 2026-12-01 and **v0.4.0** from 2026-12-02, and runs **v0.5.0**, the first release as Halite Deploy, since 2026-12-03 (below) |
+| Build | first installed from static binaries built locally from the work that became halite-cicd PR #23 (before the code was on GitHub). CI release builds exist since **v0.2.0** (the first tagged release, which also adds signing in through Halite ID); production ran **v0.2.0** from 2026-11-29, **v0.3.0** (PostgreSQL) from 2026-12-01 and **v0.4.0** from 2026-12-02, **v0.5.0**, the first release as Halite Deploy, from 2026-12-03, and runs **v0.6.0** since 2026-12-06 (below) |
 | Dashboard | `https://deploy.halite.sh` since 2026-12-03 (`https://halite-cicd.ensui.dev` before), through a Cloudflare Tunnel: `cloudflared` runs as a service; the route is a "Published application" to `http://127.0.0.1:8080`; Cloudflare created the CNAME to `<id>.cfargotunnel.com` |
 | Cloudflare Access | **not used** (see below) |
 | Agent port | `agents.halite.sh:7443` since 2026-12-03, with `halite-agents.ensui.dev` kept as a second name on the listener certificate until about 2027-01-05; A and AAAA records set to DNS only (Cloudflare's proxy can't carry the mutual-TLS connection); `[agents] listen = "[::]:7443"` (IPv4 and IPv6) |
@@ -28,7 +28,7 @@ The owner's live installation. Specific to this deployment; the general procedur
 | Install | `install.sh --user deploy`, then enrolled as `vclubroom-prod` (the enrolment command was passed machine to machine, the token never printed) |
 | Project | `name = "vclubroom"`, `driver = "script"`, `script = "/home/deploy/vclubroom/deploy/deploy.sh"`, `env = { HOME = … }`, `major_flag = "--major"`, `timeout = "20m"` |
 | Connection | over IPv6, allowed by the control plane's `/64` firewall set; agent memory 2.8 MB RSS |
-| Upgraded | 2026-11-28 17:07 UTC to a build of halite-cicd PR #26 (security review fixes: script directory checks, "text file busy" retry); `halite-agent check` run against the production config first, then `install.sh --user deploy`; reconnected within a second |
+| Upgraded | to halite-agent **0.6.0** on 2026-12-06, 23:12 UTC, connecting to `agents.halite.sh:7443` (below); first, on 2026-11-28 17:07 UTC, to a build of halite-cicd PR #26 (security review fixes: script directory checks, "text file busy" retry); `halite-agent check` run against the production config first, then `install.sh --user deploy`; reconnected within a second |
 | Fixes found | the agent unit's umask changed to 0022 (PR #25, security model §3.4); `deploy.sh` had mode 775 from the deploy user's umask and was set to 755 (install-agent.md) |
 
 ## Incident: production clone fast-forwarded (2026-11-28)
@@ -97,7 +97,7 @@ The rename and the move (D69, D70), done by the developer with the owner's OK, f
 - **Gap (documentation review, 2026-12-03):** right after the cutover, `halite-id.ensui.dev` and `halite-cicd.ensui.dev` didn't resolve at all (NXDOMAIN on public DNS), although the plan keeps the old tunnel hostnames for about a month. Old links and bookmarks therefore fail instead of redirecting, and Cloudflare's redirect rules only act on a hostname that has a proxied DNS record. The redirects need those records (the old tunnel hostnames again, or proxied placeholder records).
 - *Resolved on 2026-12-03:* the owner's redirect rules are in place. Checked from outside by the documentation review: `https://halite-cicd.ensui.dev/account` answers 301 to `https://deploy.halite.sh/account`.
 - **Done later on 2026-12-03** (in Halite ID, with the owner's OK; reported by the developer; see [../../id/deployments/production.md](../../id/deployments/production.md)): the `halite-cicd` client and the `cicd-*` groups are removed, and the phone app's client `halite-deploy-android` is registered. The JSON API is now usable from the phone app.
-- **Still to do:** the Hetzner agent's `server.address` (a separate OK); the cleanup around 2027-01-05.
+- **Still to do:** the cleanup around 2027-01-05. *Done on 2026-12-06:* the Hetzner agent's `server.address` (with v0.6.0, below); no agent uses the `halite-agents.ensui.dev` name any more.
 
 ## Virtual Clubroom's images renamed (2026-12-03)
 After the GitHub organisation rename, the `vclubroom` project's images were changed with the owner's OK, as reported by the developer:
@@ -106,8 +106,15 @@ After the GitHub organisation rename, the `vclubroom` project's images were chan
 - **Note (documentation review):** the actor `cli:debian` is how the admin command line records its actions, but no command was run here. The row was written by hand, and only its detail says "by hand".
 - **The saved `ghcr.io` login reads the `ft-unix` images:** the registry was read again at 21:37:26 UTC, and the version list holds v1.2.0, v1.1.1 and v1.1.0 (reported by the developer).
 
-## Next: v0.6.0
-Halite Deploy 0.6.0 is halite-deploy #59 (merged on 2026-12-06, 9aa7072; only the version bump, on top of epic E7, #52 to #57). Its tag and deployment come next, after the owner's OK (reported by the developer). Halite ID v0.6.0, which it needs, has been in production since 2026-12-06 ([../../id/deployments/production.md](../../id/deployments/production.md)). *Not yet tagged or deployed.*
+## v0.6.0 (2026-12-06, 23:10 UTC)
+- **Deployed:** Halite Deploy v0.6.0, by the developer (as reported by the developer). From the GitHub release, tag `v0.6.0` on 9aa7072: halite-deploy #59, the version bump, on top of epic E7 (#52 to #57: gates and promotion, the bypass's fresh second factor, approving from phones, auto-promote, and refreshing an earlier stage). Halite ID v0.6.0, which the fresh second factor needs, went out first ([../../id/deployments/production.md](../../id/deployments/production.md)).
+- **Checked by the developer:** the archive's checksum, locally and on the server; the installer and the systemd units are identical to v0.5.0's.
+- **Backup first:** `20261206T231032Z`. **Migrations:** 7 to 10 applied (approvals, the confirmation fields, auto-promote, and the data-copy settings).
+- **After the deploy** (reported by the developer): `/healthz` 200, the dashboard sends people to sign in, and the agent `vclubroom-prod` reconnected within a second.
+- **The agent on the Hetzner server, upgraded at 23:12 UTC** with the owner's OK (as reported by the developer): halite-agent 0.6.0 from the release (checksum verified), and `server.address` switched to `agents.halite.sh:7443` (server name `agents.halite.sh`); the old config is kept as `config.toml.before-halite-sh`. The unit is now described as "Halite Deploy agent" and keeps `User=deploy` and `UMask=0022`. It reconnected as `vclubroom-prod` within a second; the app's containers weren't touched.
+- **Data refresh (E7-S5)** is now possible once a project sets `refresh_data` and has a chain ([../06-script-driver-contract.md](../06-script-driver-contract.md)); Virtual Clubroom has neither yet.
+- **Checked from outside** (by the documentation review, 2026-12-06): `/healthz` reports `halite-deploy` 0.6.0, `core_version` 0.5.0, status ok, with the `database` check ok; `/` answers 303 to `/login`; the release `Halite Deploy v0.6.0` and its tag (on 9aa7072) are on GitHub.
+- *Not yet used in production:* the fresh sign-in for a gate bypass (`prompt=login` against Halite ID), the first time an admin bypasses a gate.
 
 ## Planned: a QA stage for Virtual Clubroom
 Reported by the developer on 2026-12-03, as relayed from Virtual Clubroom's development: the owner decided on a QA → production chain for Virtual Clubroom (its epic E41). QA will be at `qa.clubroom.ft-unix.club` on a new OVH VPS, with demo data only and no `refresh_data`. Virtual Clubroom's team asks for the Halite setup (an agent and the chain) once the VPS exists. Nothing is set up yet.
