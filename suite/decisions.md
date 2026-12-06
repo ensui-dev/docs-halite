@@ -98,6 +98,7 @@ Decisions that apply to every Halite app. Numbers are shared with the per-app de
 ## Open
 | # | Question | Notes |
 |---|---|---|
+| — | Should revoking a server on Halite Deploy's web ask for a fresh second factor (as a gate bypass does, D77)? Today it needs an admin session and the CSRF token only | the developer is asking the owner (2026-12-06); [../deploy/04-roadmap-and-stories.md](../deploy/04-roadmap-and-stories.md), "Server work for the phone apps" |
 | — | Use a local Linux build path for iOS? | depends on the Apple SDK licence terms (D22) |
 | — | Mobile sign-in broker enforcement (D54): server design | still to plan; the approved design pattern for approving a sign-in on the phone uses typed number matching, a 2-digit number shown on the sign-in page and typed on the phone (DS22), which the server design has to support |
 | — | Halite Dash's place in the order (D56) | to plan with the owner |
