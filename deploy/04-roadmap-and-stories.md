@@ -12,6 +12,7 @@ Status: draft for review, 2026-11-28. Story IDs follow `E<epic>-S<story>`; branc
 | **E4 Dashboard** | the web interface | deploy/rollback from the browser with live logs; history; PPR-style streamed pages |
 | **E5 Hardening and first production use** | review, backups, runbook, Virtual Clubroom in production | security review passed; Virtual Clubroom production deployed through it |
 | **E7 Deployment chains** (D64; draft, after the M2 release, before Halite Projects) | QA → production chains: auto-deploy to QA, promotion gates, release candidates on QA, refreshing QA from production | a release tag deploys itself to QA and is promoted to production only through the chain's gates |
+| **E8 Changelogs** (D85–D90; planned) | changelogs for every project, from the project's own commit style, kept per version and stage, read by apps and web pages | a tag push uploads the release's changelog, and the project's page, API and feeds show it per stage |
 | E6+ Later | CI tokens, notifications, signatures, stats | as prioritised (several environments and approvals before production moved to E7) |
 
 Dependency outside this repo: Virtual Clubroom needs versioned images in a registry and a compose file that reads `APP_VERSION` (its CI/CD epic E22). E2 can be built and tested against a demo compose project before that lands.
@@ -114,9 +115,27 @@ Order: after the Halite app's M2 release (halite-cicd v0.4.0 deployed), before H
   - **Data copies scrub by default:** the script must report that it scrubbed personal data. An unscrubbed copy needs a separate per-chain setting, confirmed with the second factor, stating that QA is protected like production.
   - **Changing the script contract** affects Virtual Clubroom's deploy script (deploy/06); its maintainers are told when E7-S2 starts. *Done on 2026-12-02:* the developer told them the contract gains an opt-in declaration and nothing changes for their production server.
 
+### E8 Changelogs (planned, D85–D90)
+The owner decided it on 2026-12-06 (reported by the developer). Order: after Halite ID and Halite Deploy 0.6.0 (Halite ID's is in production; Halite Deploy's is halite-deploy #59, not yet deployed) and the small additions to Halite Deploy's API ("Server work for the phone apps" below); its order against Halite Fleet's F1 isn't set. The design workspace designs the pages. Nothing is designed or built. Story numbers are the documentation's; the developer proposed the stories.
+- **E8-S1 The parser and the command line:** a shared `halite-common` crate that reads commits, `CHANGELOG.md` and change files with the presets and custom rules (D86), and the `halite-changelog` command line that previews locally and uploads from CI (D88).
+- **E8-S2 Storage and pages:** Halite Deploy stores each release's changelog (D87), takes uploads with a project token, and shows a page per project and per stage.
+- **E8-S3 Reading:** the read API, the public switch, read tokens, the feeds and the webhook (D89).
+- **E8-S4 Reading GitHub or Forgejo directly,** for projects without CI: commits, pull request titles and labels.
+- **E8-S5 Clients:** the halite-mobile-core module and the `<halite-changelog>` web component (D90).
+- **E8-S6 Halite Projects** (a Projects story): "Released in vX" on tickets, and closing tickets automatically when their release ships.
+- **E8-S7 Adoption across every Halite repository,** mobile included: `.halite/changelog.toml` with Conventional Commits, a CI check on pull request titles, and release workflows that upload.
+- **From Virtual Clubroom's E19-S03:** add highlights per release, and map story-ID scopes (for example `E7-S4b`) to areas.
+
+**Security, decided by the developer** (engineering decisions, not the owner's, on 2026-12-06, answering points the documentation review raised):
+- **Untrusted text:** everything from commits, pull requests and change files is stored as plain text and rendered by escaping, never as raw HTML. The rendered Markdown allows only inline code and links; links may be `https`, `http` or `mailto`, and anything else is shown as text. Feeds carry escaped text, and the web component builds DOM text nodes, never `innerHTML`.
+- **The upload token:** one project, upload only; it can't deploy or read anything else, and it's stored hashed. An upload for a version already published is refused unless an admin first reopens that version (audited), which changes its ETag. Highlights and entry overrides are edited in Halite Deploy, not uploaded.
+- **Making a project public** shows a preview of what becomes visible (the latest release's entries as the public page will show them, and whether pull request and ticket links are included), needs the second factor, and is audited.
+- **Reading GitHub or Forgejo (E8-S4):** read-only credentials per project: a GitHub fine-grained token or GitHub App installation limited to the repository (contents: read, metadata, pull requests: read), or a Forgejo token with `read:repository`. They're stored encrypted like the registry credentials, never shown again, and used only on the server.
+- **The webhook** is signed like the suite's other events: HMAC-SHA256 over the body with a timestamp, a secret per webhook, and anything older than 5 minutes refused as a replay.
+
 ### Server work for the phone apps (from the step 8 review, 2026-12-03)
 Before building the phone apps, the design workspace and the mobile design checked whether they could start. The developer then sorted the gaps they found (reported by the developer on 2026-12-03; none of it is built):
-- **New, small additions to `/api/v1`,** placed with E7-S5 or just after it:
+- **New, small additions to `/api/v1`,** planned after Halite Deploy 0.6.0 (reported by the developer on 2026-12-06; not yet in pull requests):
   - History filters, as on the dashboard's history page.
   - The caller's own role.
   - When the registry was last read ("registry read at") in the versions response.
