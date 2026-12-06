@@ -99,5 +99,12 @@ The rename and the move (D69, D70), done by the developer with the owner's OK, f
 - **Done later on 2026-12-03** (in Halite ID, with the owner's OK; reported by the developer; see [../../id/deployments/production.md](../../id/deployments/production.md)): the `halite-cicd` client and the `cicd-*` groups are removed, and the phone app's client `halite-deploy-android` is registered. The JSON API is now usable from the phone app.
 - **Still to do:** the Hetzner agent's `server.address` (a separate OK); the cleanup around 2027-01-05.
 
+## Virtual Clubroom's images renamed (2026-12-03)
+After the GitHub organisation rename, the `vclubroom` project's images were changed with the owner's OK, as reported by the developer:
+- **How:** one SQL transaction run as the PostgreSQL superuser on the server, because Halite Deploy has no feature for editing images yet (it's on the backlog; Halite Fleet's projects defined on the agent, D81 and D82, would replace it). The transaction updated `projects.images`, deleted the project's `version_cache` row, and inserted an audit row.
+- **Now** (read-only output sent by the developer): the images are `ghcr.io/ft-unix/vclubroom-backend` and `ghcr.io/ft-unix/vclubroom-proxy`, previously `ghcr.io/42-unix-club/…`. Audit row #50, at 21:29:31 UTC: `cli:debian`, `project.images`, `vclubroom`, ok, "images moved from ghcr.io/42-unix-club to ghcr.io/ft-unix (GitHub organisation renamed); by hand with the owner's OK".
+- **Note (documentation review):** the actor `cli:debian` is how the admin command line records its actions, but no command was run here. The row was written by hand, and only its detail says "by hand".
+- **The saved `ghcr.io` login reads the `ft-unix` images:** the registry was read again at 21:37:26 UTC, and the version list holds v1.2.0, v1.1.1 and v1.1.0 (reported by the developer).
+
 ## Planned: a QA stage for Virtual Clubroom
 Reported by the developer on 2026-12-03, as relayed from Virtual Clubroom's development: the owner decided on a QA → production chain for Virtual Clubroom (its epic E41). QA will be at `qa.clubroom.ft-unix.club` on a new OVH VPS, with demo data only and no `refresh_data`. Virtual Clubroom's team asks for the Halite setup (an agent and the chain) once the VPS exists. Nothing is set up yet.
