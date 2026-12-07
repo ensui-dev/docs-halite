@@ -1,6 +1,6 @@
 # Halite mobile apps
 
-A suite of native mobile apps, one for each Halite web app, decided by the owner on 2026-12-01 (D49–D55 in [../suite/decisions.md](../suite/decisions.md)). It replaces the single, all-Rust Halite app, whose Slint version is kept as a frozen reference in [../app/](../app/) (D55). **N0, the shared core, is merged** (halite-mobile-core PR #17, 2026-12-03): [01-core-plan.md](01-core-plan.md). N1, Halite Vault for Android, is merged (halite-vault PR #1, 2026-12-03): [vault/](vault/).
+A suite of native mobile apps, one for each Halite web app, decided by the owner on 2026-12-01 (D49–D55 in [../suite/decisions.md](../suite/decisions.md)). It replaces the single, all-Rust Halite app, whose Slint version is kept as a frozen reference in [../app/](../app/) (D55). **N0, the shared core, is merged** (halite-core-mobile PR #17, 2026-12-03): [01-core-plan.md](01-core-plan.md). N1, Halite Vault for Android, is merged (halite-vault-mobile PR #1, 2026-12-03): [vault/](vault/).
 
 ## How they're built (D49, D50)
 - **Native interface:**
@@ -20,7 +20,7 @@ A suite of native mobile apps, one for each Halite web app, decided by the owner
 
 Each app does everything its web app can, plus what a phone does well: push notifications and alerts, biometric confirmation, widgets, the camera, passkeys, being always at hand. Each needs a JSON API from its web app.
 
-**Shared code (D53):** `ensui-dev/halite-app` was renamed `ensui-dev/halite-mobile-core` on 2026-12-02, after halite-app PRs #16, #13 and #15 merged; GitHub redirects the old name. Pull request numbers carry over, so "halite-app PR #17" in older text is halite-mobile-core PR #17. It holds the Rust core, the shared Android library, the Swift package and the design system, released by tag.
+**Shared code (D53):** `ensui-dev/halite-app` was renamed `ensui-dev/halite-mobile-core` on 2026-12-02 (renamed `halite-core-mobile` on 2026-12-07, D109), after halite-app PRs #16, #13 and #15 merged; GitHub redirects the old name. Pull request numbers carry over, so "halite-app PR #17" in older text is halite-core-mobile PR #17. It holds the Rust core, the shared Android library, the Swift package and the design system, released by tag.
 
 ## Still in force
 - **Behaviour from M1:** D29–D33, covering unlock, a new fingerprint invalidating the key, auto-lock, Android 11+ and backups.

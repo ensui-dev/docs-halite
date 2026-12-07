@@ -4,7 +4,7 @@ The plan for decisions D69 (the domain `halite.sh`) and D70 (the rename to Halit
 
 Done so far:
 - The repositories `halite-cicd` → `halite-deploy` and `halite-cicd-mobile` → `halite-deploy-mobile` were renamed on 2026-12-03 (D70).
-- The phone core points at the new names (halite-mobile-core PR #18, commit 5c1173f; [../mobile/01-core-plan.md](../mobile/01-core-plan.md)).
+- The phone core points at the new names (halite-core-mobile PR #18, commit 5c1173f; [../mobile/01-core-plan.md](../mobile/01-core-plan.md)).
 
 ## What production has today
 Checked read-only by the developer on 2026-12-03:
