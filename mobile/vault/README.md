@@ -69,7 +69,7 @@ A standalone authenticator for Android (iOS later): no server, no network, its o
   - restoring from the backup: a wrong passphrase gave "Wrong passphrase, or the backup file is damaged.", then the right one restored behind a new prompt.
 - **One fix from the test:** a new restore attempt now clears the previous error (local commit "a new restore attempt clears the previous error").
 - **Testing note:** during long scripted runs, the phone's charging screen took over input. `svc power stayon usb` was set over adb for the test, with the owner's OK, and reverted afterwards.
-- **Not yet tested:** (*deferred on 2026-12-07:* the owner put off the TalkBack and VoiceOver passes and the Android test of a fingerprint change until later; they stay open but don't block releases; as reported by the app's developer, owner confirmation asked in the pull request)
+- **Not yet tested:** (*deferred on 2026-12-07:* the owner put off the TalkBack and VoiceOver passes and the Android test of a fingerprint change until later; they stay open but don't block releases; as reported by the app's developer; confirmed by the owner to the repository workflow directly)
   - a TalkBack pass, and a VoiceOver pass on iOS;
   - sharing a backup through the share sheet;
   - starting over;
