@@ -127,3 +127,17 @@ The release pull request **halite-deploy #71** merged on 2026-12-07 (f1f29c2; a 
 
 ## Planned: a QA stage for Virtual Clubroom
 Reported by the developer on 2026-12-03, as relayed from Virtual Clubroom's development: the owner decided on a QA → production chain for Virtual Clubroom (its epic E41). QA will be at `qa.clubroom.ft-unix.club` on a new OVH VPS, with demo data only and no `refresh_data`. Virtual Clubroom's team asks for the Halite setup (an agent and the chain) once the VPS exists. Nothing is set up yet.
+
+## Planned: the halite-host rename (D106)
+In review as **halite-deploy #72** (58df2be and 1cb0a11, on main f1f29c2; not yet merged; checked against the commits), reported by the developer on 2026-12-07. It ships in a release after 0.7.0; until then everything here still says `halite-agent`, as it runs.
+- **The program:** `halite-host`, with `halite-host.service`, `/etc/halite-host/config.toml`, `/var/lib/halite-host` (`host.key`, `host.pem`) and the archive `halite-host-vX.Y.Z-linux-<arch>.tar.gz`.
+- **`packaging/install.sh` moves an existing `halite-agent`:** it stops it (waiting for a running deploy to finish), moves `/etc` and `/var/lib`, renames `agent.key` and `agent.pem`, rewrites the configuration's paths and `agents.halite.sh` to `hosts.halite.sh` (keeping a copy as `config.toml.before-halite-host`), removes the old unit, and links `/usr/local/bin/halite-agent` to `halite-host` for one release.
+- **Halite Deploy:** the configuration's `[hosts]` (with `[agents]` still read for one release); `halite-deploy servers add|token|revoke|list`, as the design names it (with `agent` accepted for one release); the hosts CA is the same CA (D83); new audit entries say `host:<name>` and `host.…`, and old entries are stored unchanged but shown and found as `host:`; the API errors `host_offline`, `rejected_by_host` and `host_timeout`; `/api/v1/servers` gives `host_version`, and `agent_version` too for one release.
+- **The database:** a new migration, 0012, renames the table, columns, indexes, constraints and sequences (no existing migration is edited; checked). Moving from SQLite still works: it imports under the old names, then renames.
+- **The protocol:** a hello carries `host_version`, and `agent_version` from halite-agent 0.7 is still read.
+- Checked: "agent" is left in the code only for these one-release fallbacks, the legacy SQLite names and their tests.
+
+**Upgrade order** (each step needs the owner's OK):
+1. DNS for `hosts.halite.sh`, DNS only, A and AAAA records like `agents.halite.sh`.
+2. Halite Deploy's configuration: `[hosts]` `address = "hosts.halite.sh:7443"`, `aliases = ["agents.halite.sh"]`; then upgrade Halite Deploy, which reissues the listener's certificate with both names.
+3. Then the hosts.
