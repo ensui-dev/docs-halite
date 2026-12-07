@@ -104,7 +104,7 @@ Decisions that apply to every Halite app. Numbers are shared with the per-app de
 ## Open
 | # | Question | Notes |
 |---|---|---|
-| — | Accept `fetch-core.sh` as D58's route for iOS apps? The core's repository is private, so SwiftPM can't fetch the XCFramework release asset by URL and checksum as D58 says; Halite Vault's script downloads it with `gh` and checks it against a committed checksum instead (the other two release files are not checked) | from the app's developer (2026-12-07); [../mobile/01-core-plan.md](../mobile/01-core-plan.md) |
+| — | Accept `fetch-core.sh` as D58's route for iOS apps? The core's repository is private, so SwiftPM can't fetch the XCFramework release asset by URL and checksum as D58 says; Halite Vault's script downloads it with `gh` and checks it, `HaliteCore.swift` and `licences-rust.json` against committed SHA-256 sums instead | from the app's developer (2026-12-07); [../mobile/01-core-plan.md](../mobile/01-core-plan.md) |
 | — | Use a local Linux build path for iOS? | depends on the Apple SDK licence terms (D22) |
 | — | Mobile sign-in broker enforcement (D54): server design | still to plan; the approved design pattern for approving a sign-in on the phone uses typed number matching, a 2-digit number shown on the sign-in page and typed on the phone (DS22), which the server design has to support |
 | — | Halite Dash's place in the order (D56) | to plan with the owner |
