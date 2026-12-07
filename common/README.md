@@ -39,6 +39,8 @@ Then: Halite Deploy's `web/` skeleton (halite-deploy PR #81; see `../deploy/04-r
 
 **halite-common 0.7.0** is merged, on 2026-12-07 as halite-common PR #30 (5117879, from eed7ef1, "Release 0.7.0"), after PR #29 (1e61aa1, from 9b73000, a fix to the `halite-db` lock tests, which now allow a child process's brief copy of the lock). Tagged `v0.7.0` on 5117879 (annotated "halite-common v0.7.0"; on the owner's OK, given to the repository workflow directly; after main's CI passed, and the tag's CI passed including the version check; checked). There's no GitHub release, as for v0.6.0.
 
+**The account button named by what it shows** (merged on 2026-12-07 as halite-common PR #32, 89002d3, from 017c79f; after `v0.7.0`, not yet in a release; as described in the pull request): the frame's account button had an `aria-label` that replaced its visible text, so voice-control users couldn't activate it by saying what they see (WCAG 2.5.3, Label in Name). The label is removed, so its name is its visible text, the user name and "Your role: …"; the menu it opens is still labelled "Account". A guard test keeps it so. `AccountSlot` also takes an optional `displayName` from Halite ID, and `initials()` follows the design's avatar rule: the first and last words' initials for a name, the first character of a login (not split on `-`, `.` or `_`), counted as whole characters so accented, combined, Korean or emoji letters are never cut. Nothing looks different until an app passes `displayName`.
+
 ## Releases
 | Tag | Contents |
 |---|---|
