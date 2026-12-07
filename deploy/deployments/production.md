@@ -117,7 +117,7 @@ After the GitHub organisation rename, the `vclubroom` project's images were chan
 - *Not yet used in production:* the fresh sign-in for a gate bypass (`prompt=login` against Halite ID), the first time an admin bypasses a gate.
 
 ## Planned: v0.7.0
-Reported by the developer on 2026-12-07 (the owner's plan): with halite-deploy #70 merged, the developer prepares the release pull request with the changelog and upgrade notes. The owner approves the tag through the repository workflow and each production step with the developer. It would carry halite-deploy #60 to #65, #67, #68 and #70: upgrade the control plane before agents (#62's migration 0011 and #68's agent messages), then the Hetzner agent, whose new service file needs `systemctl daemon-reload` (#64). Not started.
+Reported by the developer on 2026-12-07 (the owner's plan): the release pull request is **halite-deploy #71** (3cddf35, on main 151b190; a version bump only, as #59 was; checked; not yet merged, not tagged). The owner approves the tag through the repository workflow after the merge, and each production step with the developer. It carries halite-deploy #60 to #65, #67, #68 and #70: upgrade Halite Deploy before the agents (#62's migration 0011 and #68's agent messages), then the Hetzner agent, whose new service file needs `systemctl daemon-reload` (#64).
 
 ## Planned: a QA stage for Virtual Clubroom
 Reported by the developer on 2026-12-03, as relayed from Virtual Clubroom's development: the owner decided on a QA → production chain for Virtual Clubroom (its epic E41). QA will be at `qa.clubroom.ft-unix.club` on a new OVH VPS, with demo data only and no `refresh_data`. Virtual Clubroom's team asks for the Halite setup (an agent and the chain) once the VPS exists. Nothing is set up yet.
