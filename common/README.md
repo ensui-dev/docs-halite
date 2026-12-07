@@ -37,7 +37,7 @@ Engineering choices, as reported by the developer: TypeScript is pinned to 6.0.3
 
 Then: Halite Deploy's `web/` skeleton (halite-deploy PR #81; see `../deploy/04-roadmap-and-stories.md`).
 
-**halite-common 0.7.0** is in review as halite-common PR #30 (eed7ef1, "Release 0.7.0"), stacked on PR #29 (9b73000, a fix to the `halite-db` lock tests, which now allow a child process's brief copy of the lock); CI passed on both, as reported by the repository workflow. Not yet tagged.
+**halite-common 0.7.0** is merged, on 2026-12-07 as halite-common PR #30 (5117879, from eed7ef1, "Release 0.7.0"), after PR #29 (1e61aa1, from 9b73000, a fix to the `halite-db` lock tests, which now allow a child process's brief copy of the lock). Not yet tagged: the `v0.7.0` tag waits for the owner's OK, given to the repository workflow, and main's CI.
 
 ## Releases
 | Tag | Contents |
