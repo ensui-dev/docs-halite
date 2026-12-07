@@ -13,6 +13,7 @@ Status: draft for review, 2026-11-28. Story IDs follow `E<epic>-S<story>`; branc
 | **E5 Hardening and first production use** | review, backups, runbook, Virtual Clubroom in production | security review passed; Virtual Clubroom production deployed through it |
 | **E7 Deployment chains** (D64; draft, after the M2 release, before Halite Projects) | QA → production chains: auto-deploy to QA, promotion gates, release candidates on QA, refreshing QA from production | a release tag deploys itself to QA and is promoted to production only through the chain's gates |
 | **E8 Changelogs** (D85–D94; E8-S1 starting while Fleet waits for its repository, D103) | changelogs for every project, from the project's own commit style, kept per version and stage, read by apps and web pages | a tag push uploads the release's changelog, and the project's page, API and feeds show it per stage |
+| **E9 App variables and sealed secrets** (D122; after the Next.js foundations, D118) | a project's app variables managed in Halite Deploy, with secrets only the target server can read | Virtual Clubroom's secrets come from Deploy, sealed for vclubroom-prod, and its `.env` is no longer edited by hand |
 | E6+ Later | CI tokens, notifications, signatures, stats | as prioritised (several environments and approvals before production moved to E7) |
 
 Dependency outside this repo: Virtual Clubroom needs versioned images in a registry and a compose file that reads `APP_VERSION` (its CI/CD epic E22). E2 can be built and tested against a demo compose project before that lands.
@@ -169,6 +170,15 @@ Before building the phone apps, the design workspace and the mobile design check
 1. E1-S1 Workspace and CI.
 2. E1-S2 Protocol crate.
 3. E2-S1 Agent connect, heartbeat, reconnect (with a minimal test server in the test suite, before the real control plane exists).
+
+## E9 App variables and sealed secrets (D122; draft, as outlined by the developer)
+- **Variables:** per project, plain or secret, for all stages or for one chain stage. Secrets are write-only: the page shows only that one is set, by whom and when. Import by pasting a `.env`; export plain values only.
+- **Applying:** changes take effect at the next deploy; each deploy records the version of the variables it used, so a rollback restores them. Changes for production need a fresh second factor (D77, D99), and every change is audited by name only, never by value.
+- **On the server:** halite-host makes a key pair at enrolment and sends the public half to Deploy; at deploy time it decrypts the sealed values, writes a private env file for that deploy, and passes `HALITE_ENV_FILE` to the deploy script.
+- **Work across repositories:** the protocol (sealed variables in the deploy message), halite-host (the key pair, decrypting, the env file), Deploy (storage, API, pages) and, after the move to Fleet, Fleet (the servers' public keys).
+- **First project:** Virtual Clubroom: `SMTP_PASSWORD` (its Resend key), `DB_PASSWORD`, the `S3_*` values, `FT_CLIENT_SECRET` and the tunnel token; its `deploy.sh` needs a one-line change to read `HALITE_ENV_FILE`.
+- **Design:** the screens come from the design, aligned as the owner asked; not designed yet.
+- *Points to settle:* how a server's key pair is replaced (a rebuilt or re-enrolled server can't read the old sealed values); where the per-deploy env file lives, with what permissions, and when it's deleted; and the encryption scheme.
 
 ## The Next.js pages (D57, D114, D115, D118, D120, D121)
 - **The skeleton and the first page** (in review as halite-deploy PR #81, c538569; not yet merged; CI running: the licence, advisory and sources job and the host footprint budgets passed, the rest pending when checked; as described by the developer, and checked where noted):
