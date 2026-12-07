@@ -37,6 +37,8 @@ The first three points go into the developer's sync protocol design, and each go
 
 **Android at 200 % text, and Add account and the scanner** (merged on 2026-12-07 as halite-vault-mobile PR #62, 7f7eb2e, and PR #63, a2df4ca, which was stacked on it): every screen scrolls at 200 % text, so no button is cut off; Add account and the scanner follow the Android layout in the design's `vault.md` §4.
 
+**Android: the last fixes from the design audit** (merged on 2026-12-07 as halite-vault-mobile PR #66, f613bd2, from 14bc2f3; as described in the pull request): deleting a single account uses the design's wording for one; no countdown when there are no accounts; an invalid secret key's error sits under its field; the Settings rows follow the design's order. The device tests passed 20 of 20 on the M500, as reported by the app's developer.
+
 **Both platforms now have** the amended D30 key rule (DM29), Check backup file, the camera scanner and core 0.3.1, and the repository has the MIT licence (halite-vault-mobile PR #37, 67a30e8). Main is e3a18ee.
 
 **Android rows, top bar and buttons** (merged on 2026-12-07 as halite-vault-mobile PR #33, 71ca9fe, replacing PR #27, which the owner closed: the same changes, with the core's `sh.halite` imports; checked against the commits):
