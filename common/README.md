@@ -37,7 +37,7 @@ Engineering choices, as reported by the developer: TypeScript is pinned to 6.0.3
 
 Then: Halite Deploy's `web/` skeleton (halite-deploy PR #81; see `../deploy/04-roadmap-and-stories.md`).
 
-**halite-common 0.7.0** is merged, on 2026-12-07 as halite-common PR #30 (5117879, from eed7ef1, "Release 0.7.0"), after PR #29 (1e61aa1, from 9b73000, a fix to the `halite-db` lock tests, which now allow a child process's brief copy of the lock). Not yet tagged: the `v0.7.0` tag waits for the owner's OK, given to the repository workflow, and main's CI.
+**halite-common 0.7.0** is merged, on 2026-12-07 as halite-common PR #30 (5117879, from eed7ef1, "Release 0.7.0"), after PR #29 (1e61aa1, from 9b73000, a fix to the `halite-db` lock tests, which now allow a child process's brief copy of the lock). Tagged `v0.7.0` on 5117879 (annotated "halite-common v0.7.0"; on the owner's OK, given to the repository workflow directly; after main's CI passed, and the tag's CI passed including the version check; checked). There's no GitHub release, as for v0.6.0.
 
 ## Releases
 | Tag | Contents |
@@ -47,5 +47,7 @@ Then: Halite Deploy's `web/` skeleton (halite-deploy PR #81; see `../deploy/04-r
 | `v0.3.0` | halite-oidc (PR #4) |
 | `v0.4.0` | sha2 0.11.3 (#7, a dependency update so CI's cargo-deny passes; 0.11.2 was yanked); halite-db and halite-audit on PostgreSQL (#8). CI runs the tests against a throwaway cluster from the runner's preinstalled PostgreSQL. Tagged 2026-12-01 |
 | `v0.5.0` | halite-oidc `verify_access_token` for APIs (PR #9), for Halite Deploy's CICD-A; merged and tagged 2026-12-01 |
+| `v0.6.0` | `halite-changelog publish` and `Release::check` (PR #16); tagged on 30ae0b8 (PR #17) |
+| `v0.7.0` | serde_json 1.0.157 for RUSTSEC-2026-0649 and -0650 (#18, #19); the shared web packages for the Next.js frontends (@halite/tokens, icons, config, chrome, ui, session; #21, #23, #25, #27), the strict CSP split by page (#26, D120); the Vault spec's notes and vector messages (#20, #28); the AI usage notice (#22, #24); the `halite-db` lock-test fix (#29); tagged on 5117879 (PR #30) |
 
 **How to release:** bump `[workspace.package] version` in `Cargo.toml`, merge, then tag `vX.Y.Z` with the same version; a CI job fails any tag whose version doesn't match (added in halite-common PR #6). Before that, the crates' version stayed `0.1.0` through `v0.2.0` and `v0.3.0`, so apps built on those tags report `core_version` 0.1.0 in their health reports (production Halite ID does); the next tag they pin will report correctly.
