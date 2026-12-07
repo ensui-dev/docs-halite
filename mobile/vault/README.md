@@ -35,6 +35,8 @@ The first three points go into the developer's sync protocol design, and each go
 
 **Android: one version from a root `VERSION` file, and the core's version in About** (D116 and D117; merged on 2026-12-07 as halite-vault-mobile PR #56, 6cb3468, from 88ecdb8 (first 6a9c238); checked: `VERSION` holds `MARKETING_VERSION = 0.2.0` and `CURRENT_PROJECT_VERSION = 2` in Xcode's xcconfig syntax, so iOS can read the same file; Gradle sets `versionName` and `versionCode` from it and stops the build if either is malformed): Settings → About shows "Halite Vault 0.2.0 (2)" with "Core 0.3.4" below, and a long press copies both. The device tests passed, 17 of 17, as reported by the app's developer. *Still to check:* that wording against the mobile design's copy (D117), and iOS reading the same file.
 
+**Android at 200 % text, and Add account and the scanner** (merged on 2026-12-07 as halite-vault-mobile PR #62, 7f7eb2e, and PR #63, a2df4ca, which was stacked on it): every screen scrolls at 200 % text, so no button is cut off; Add account and the scanner follow the Android layout in the design's `vault.md` §4.
+
 **Both platforms now have** the amended D30 key rule (DM29), Check backup file, the camera scanner and core 0.3.1, and the repository has the MIT licence (halite-vault-mobile PR #37, 67a30e8). Main is e3a18ee.
 
 **Android rows, top bar and buttons** (merged on 2026-12-07 as halite-vault-mobile PR #33, 71ca9fe, replacing PR #27, which the owner closed: the same changes, with the core's `sh.halite` imports; checked against the commits):
