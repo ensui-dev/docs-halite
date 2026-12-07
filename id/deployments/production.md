@@ -92,6 +92,15 @@ Done by the developer with the owner's OK, as reported by the developer:
 - **Checked by the developer:** the archive's SHA-256, locally and again on the server after copying it with scp (the repository is private): `halite-id-v0.6.0-linux-x86_64.tar.gz: OK`. The installer differs from v0.5.0's only in wording, and the systemd units are identical.
 - *Not tested in production:* `prompt=login` end to end. halite-id #24's tests cover it, and it will first be used for real when Halite Deploy 0.6.0 asks for a fresh sign-in.
 
-## serde_json 1.0.157 (RUSTSEC-2026-0649 and -0650; merged on 2026-12-07, not yet released)
+## serde_json 1.0.157 (RUSTSEC-2026-0649 and -0650; merged on 2026-12-07)
 
-*Security note:* serde_json is updated to 1.0.157 for the advisories RUSTSEC-2026-0649 and RUSTSEC-2026-0650, merged as halite-id PR #27 (b99f5e2; checked: `Cargo.lock` on main has 1.0.157). Production still runs Halite ID 0.6.0, built with the older serde_json; a patch release and its deployment wait for the owner's word.
+*Security note:* serde_json is updated to 1.0.157 for the advisories RUSTSEC-2026-0649 and RUSTSEC-2026-0650, merged as halite-id PR #27 (b99f5e2; checked: `Cargo.lock` on main has 1.0.157). Released and deployed in v0.6.1, below.
+
+## v0.6.1: serde_json (2026-12-07, 11:58 UTC)
+
+**Released:** the annotated tag "halite-id v0.6.1" on 14902f0 (halite-id PR #28, "Release Halite ID 0.6.1: serde_json 1.0.157"; after main's CI passed; on the owner's word, given directly to the repository workflow; checked). The GitHub release, published at 11:57 UTC, has archives for linux aarch64 and x86_64, and `SHA256SUMS` (checked).
+
+**Deployed** at 11:58 UTC, on the owner's OK given to the developer (as reported by the developer).
+
+- **Checked from outside** (by the documentation review): `https://id.halite.sh/healthz` reports `halite-id` 0.6.1, `core_version` 0.5.0, status ok, with the `database` check ok.
+- This closes RUSTSEC-2026-0649 and -0650 in Halite ID's production.
