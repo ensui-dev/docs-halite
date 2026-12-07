@@ -31,6 +31,8 @@ The first three points go into the developer's sync protocol design, and each go
 
 **Android on core 0.3.3** (merged on 2026-12-07 as halite-vault-mobile PR #51, 74647f6, from 1c8d415, after PR #50; checked: `coreVersion` 0.3.3, and `AppIcons.kt` is gone from main): the torch uses the core's Flashlight icons, and the app's own `AppIcons.kt` is deleted; core 0.3.3's parser limits now apply, so a setup link with an issuer or account over 1024 bytes, or a secret over 256 bytes, is refused when it's read. CI passed on PR #50.
 
+**Android on core 0.3.4, and the new names** (in review as halite-vault-mobile PR #55, 3a124c0, on main 7cb1bed; not yet merged; checked: `coreVersion` 0.3.4, the core's packages fetched from `ensui-dev/halite-core-mobile`, and `rootProject.name` "halite-vault-mobile"): the first commit (9f6d05c) moves to core 0.3.4 and gives the Scan and Search quick actions their own icons; the second (3a124c0) follows the two repository renames (D109 as changed) in the build files, CI and the README.
+
 **Both platforms now have** the amended D30 key rule (DM29), Check backup file, the camera scanner and core 0.3.1, and the repository has the MIT licence (halite-vault-mobile PR #37, 67a30e8). Main is e3a18ee.
 
 **Android rows, top bar and buttons** (merged on 2026-12-07 as halite-vault-mobile PR #33, 71ca9fe, replacing PR #27, which the owner closed: the same changes, with the core's `sh.halite` imports; checked against the commits):
