@@ -69,8 +69,8 @@ A standalone authenticator for Android (iOS later): no server, no network, its o
   - restoring from the backup: a wrong passphrase gave "Wrong passphrase, or the backup file is damaged.", then the right one restored behind a new prompt.
 - **One fix from the test:** a new restore attempt now clears the previous error (local commit "a new restore attempt clears the previous error").
 - **Testing note:** during long scripted runs, the phone's charging screen took over input. `svc power stayon usb` was set over adb for the test, with the owner's OK, and reverted afterwards.
-- **Not yet tested:**
-  - a TalkBack pass;
+- **Not yet tested:** (*deferred on 2026-12-07:* the owner put off the TalkBack and VoiceOver passes and the Android test of a fingerprint change until later; they stay open but don't block releases; as reported by the app's developer; confirmed by the owner to the repository workflow directly)
+  - a TalkBack pass, and a VoiceOver pass on iOS;
   - sharing a backup through the share sheet;
   - starting over;
   - a new biometric enrolment invalidating the key (the "key lost" screen). The M500 has no fingerprint sensor ([../../app/03-security-model.md](../../app/03-security-model.md)), so this needs another phone. Removing the screen lock should also lead there: Android documents that keys requiring user authentication are irreversibly invalidated when the secure lock screen is disabled (`KeyGenParameterSpec.Builder.setUserAuthenticationRequired`). The app then gets `KeyPermanentlyInvalidatedException` or finds no key, and both show the "can't be opened" screen. *Documented by Android, not yet tested on the device:* testing it would also invalidate other apps' protected keys on that phone, so it's the owner's call.
