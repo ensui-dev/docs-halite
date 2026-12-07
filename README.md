@@ -34,3 +34,7 @@ Folders for apps that haven't started are created when their planning begins.
 - Story IDs are per app: `E<epic>-S<story>`.
 
 Licence: [MIT](LICENSE)
+
+## AI usage
+
+Halite is built with AI assistance, and every change is reviewed by a person before it is merged. See [AI_USAGE.md](AI_USAGE.md).
