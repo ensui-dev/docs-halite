@@ -1,6 +1,6 @@
 # Halite Vault
 
-**Renamed from Halite Authenticator on 2026-12-01** (D62, DS13). The code is renamed too, in a local commit ("Rename to Halite Vault"): the package and application ID are `dev.ensui.halite.vault`, the local repository is `~/halite/halite-vault`, and the Keystore alias is `halite-vault-key`. The iOS bundle ID will be `dev.ensui.halite.vault`. The app's text follows the glossary (DS11), for example "Halite Vault is locked", "Set up Halite Vault" and "Unlock Halite Vault". The internal type names `VaultStore` and `Vault` in the core aren't shown to anyone.
+**Renamed from Halite Authenticator on 2026-12-01** (D62, DS13). The code is renamed too, in a local commit ("Rename to Halite Vault"): the package and application ID are `dev.ensui.halite.vault`, the local repository is `~/halite/halite-vault`, and the Keystore alias is `halite-vault-key`. The iOS bundle ID will be `dev.ensui.halite.vault`. **Changing (D101, 2026-12-07):** the application ID, packages and iOS bundle ID become `sh.halite.vault`; not done yet. The app's text follows the glossary (DS11), for example "Halite Vault is locked", "Set up Halite Vault" and "Unlock Halite Vault". The internal type names `VaultStore` and `Vault` in the core aren't shown to anyone.
 
 A standalone authenticator for Android (iOS later): no server, no network, its own encrypted vault (D51, D52). It's the first native mobile app, N1, matching the Slint app's M1 ([../../app/](../../app/)), on the shared Rust core ([../01-core-plan.md](../01-core-plan.md)).
 
