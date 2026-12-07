@@ -7,7 +7,7 @@ One hub for every agent on every server, for every app that runs work there. The
 
 Fleet takes over Halite Deploy's listener and agents CA, every server at once, with a way back (D83), and it gets a phone app (D84). Decisions: [../suite/decisions.md](../suite/decisions.md); design: DS32 and DS33 in [../suite/design-system.md](../suite/design-system.md).
 
-**Status (2026-12-06): designed and approved, not built.** The design handover is `reviews/fleet-handover.md` in the design workspace (fb63678); the owner approved the design on 2026-12-04 (design D32, DS32). Building was to start after halite-deploy #52 to #57 and halite-id #24 merged (D81; reported by the developer); they merged on 2026-12-06 and are in production. Fleet comes after the small Halite Deploy API additions and before changelogs (D94). The engineering plan is epic F1: [04-roadmap-and-stories.md](04-roadmap-and-stories.md).
+**Status (2026-12-06): designed and approved; the first part is in review.** The design handover is `reviews/fleet-handover.md` in the design workspace (fb63678); the owner approved the design on 2026-12-04 (design D32, DS32). Building was to start after halite-deploy #52 to #57 and halite-id #24 merged (D81; reported by the developer); they merged on 2026-12-06 and are in production. **Building has started:** F1-S1's first part is in review as halite-deploy PR #62 ([04-roadmap-and-stories.md](04-roadmap-and-stories.md)). Fleet comes after the small Halite Deploy API additions and before changelogs (D94). The engineering plan is epic F1: [04-roadmap-and-stories.md](04-roadmap-and-stories.md).
 
 ## What the design settles
 Checked against the handover and `web/apps/fleet.md` in the design workspace's main:
