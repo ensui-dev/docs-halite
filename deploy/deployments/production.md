@@ -148,3 +148,7 @@ Reported by the developer on 2026-12-03, as relayed from Virtual Clubroom's deve
 - **control plane:** a backup (20261207T064802Z); the configuration's `[agents]` became `[hosts]`, with `address = "hosts.halite.sh:7443"` and aliases `agents.halite.sh` and `halite-agents.ensui.dev` (the older address, still kept); 0.8.0 installed and migration 0012 ran; the listener's certificate carries all three names. Checked afterwards: `/healthz` reports halite-deploy 0.8.0 (core 0.5.0), status ok. (The listener's certificate couldn't be read from here, so its names are as reported.)
 - **vclubroom-prod:** halite-host 0.8.0; the installer moved halite-agent across, and `/usr/local/bin/halite-agent` stays as a symlink for one release; it connects to `hosts.halite.sh`, the old comments in its configuration were renamed too, and reload works.
 - the uploaded files were removed from both servers.
+
+## serde_json 1.0.157 (RUSTSEC-2026-0649 and -0650; merged on 2026-12-07, not yet released)
+
+*Security note:* serde_json is updated to 1.0.157 for the advisories RUSTSEC-2026-0649 and RUSTSEC-2026-0650, merged as halite-deploy PR #77 (ce705f4; checked: `Cargo.lock` on main has 1.0.157). Production still runs Halite Deploy 0.8.0, built with the older serde_json; a patch release and its deployment wait for the owner's word.
