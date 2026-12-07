@@ -6,7 +6,7 @@
 
 **Android moves to core 0.3.0** (merged on 2026-12-07 as halite-vault PR #25, 2f6eaab, the same change as 59c1fa4; CI passed, first in run 47749913958, Vault's first green run; checked against the commit): the `sh.halite` coordinates, plugin and imports at 0.3.0, and `AccountInfo`'s website fields; CI reads the core with the `HALITE_PACKAGES_TOKEN` secret instead of `GITHUB_TOKEN`, and drops `packages: read` (D104). CI ran the tests, lint and the release build against the published 0.3.0 through the secret.
 
-**Android rows, top bar and buttons** (in review as halite-vault PR #27, c475b4d to adb3bb6, waiting for a rebase onto main; not yet merged; checked against the commits):
+**Android rows, top bar and buttons** (in review as halite-vault PR #33, 737cadd to 447e043, on main 50c7298, replacing PR #27: the same changes, with the core's `sh.halite` imports; not yet merged; checked against the commits):
 - the locked screen uses pattern 17's wording, with "Locked after 1 minute away.";
 - a secondary button (a `borderStrong` outline and an `actionPrimary` label) replaces Material's defaults, which were dim on dark; a device test checks 4.5:1 for the label and 3:1 for the outline;
 - rows get a long-press menu (Copy code, Show code, Edit, Delete…), a swipe that reveals Edit and stays, `vault.md` §5's delete confirmation, and TalkBack custom actions; the Edit/Done mode is gone;
