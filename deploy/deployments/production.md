@@ -137,7 +137,9 @@ Reported by the developer on 2026-12-03, as relayed from Virtual Clubroom's deve
 - **The protocol:** a hello carries `host_version`, and `agent_version` from halite-agent 0.7 is still read.
 - Checked: "agent" is left in the code only for these one-release fallbacks, the legacy SQLite names and their tests.
 
+**The release:** halite-deploy #75 ("chore: release 0.8.0", c92214a, a version bump only; checked; not yet merged); the tag waits for the owner's word.
+
 **Upgrade order** (each step needs the owner's OK):
-1. DNS for `hosts.halite.sh`, DNS only, A and AAAA records like `agents.halite.sh`.
+1. DNS for `hosts.halite.sh`, DNS only, A and AAAA records like `agents.halite.sh`. **Done (2026-12-07, by the owner):** it resolves to the same addresses as `agents.halite.sh` (checked).
 2. Halite Deploy's configuration: `[hosts]` `address = "hosts.halite.sh:7443"`, `aliases = ["agents.halite.sh"]`; then upgrade Halite Deploy, which reissues the listener's certificate with both names.
 3. Then the hosts.
