@@ -13,7 +13,7 @@
 - Settings has Back up now ("Last backup…") and an About section;
 - **D30 as amended (DM29):** the vault key is made with `setInvalidatedByBiometricEnrollment(false)`, still needing a fingerprint, face or the screen lock for each use, so removing the screen lock still loses it. A change is noticed with a "canary": a second key that guards nothing and *is* invalidated by an enrolment change, checked before the prompt. After a change the unlock takes the screen lock only, then the one-time banner shows; a cancelled unlock keeps the change pending. A vault from before the canary gets one, with nothing counted as changed. All of DM29's copy is in;
 - Start over goes straight to setup without a stale error; dates are in English with the phone's region (with the mobile design for review);
-- *not checked on a device yet* (as reported): the camera scanner, a real fingerprint enrolment, and the "Backup saved" warning.
+- checked by the owner on the Android test phone (as reported): the camera scanner adds a real setup code and shows the notice for other QR codes, and the "Backup saved" warning screen is right. *The fingerprint-change path can't be tried there:* that phone has no biometric hardware. It is covered by unit tests only, and the owner chose to merge without a device check (as reported; owner confirmation asked in the pull request).
 
 **Android rows, top bar and buttons** (merged on 2026-12-07 as halite-vault PR #33, 71ca9fe, replacing PR #27, which the owner closed: the same changes, with the core's `sh.halite` imports; checked against the commits):
 - the locked screen uses pattern 17's wording, with "Locked after 1 minute away.";
