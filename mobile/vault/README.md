@@ -27,6 +27,8 @@ The first three points go into the developer's sync protocol design, and each go
 
 **Android: the empty-backup line and the scanner's torch** (merged on 2026-12-07 as halite-mobile-vault PR #46, be53954 (from bf5fd95 and 45529d1)): an empty backup names what it lacks, as on iOS (`vault.md` §7a); the scanner gets a torch toggle, with a stand-in icon until a core release carries the Flashlight icon (halite-mobile-core #45, merged).
 
+**Android: quick actions, and rows at large text** (in review as halite-mobile-vault PR #50, 4cfb504 and 3078647; not yet merged): long-pressing the icon offers "Scan a QR code" (only with a camera) and "Search accounts", as on iOS (#49), both behind the lock; with no vault to open, the app just opens there. They're published as dynamic shortcuts, so Scan can depend on the camera. Along the way, where to go after unlocking is one shared state, so a backup reminder tapped while the app is open now acts at once. At large text, the code, its next code and Show move under the names when they don't fit on one line (mirrored right to left); rows stay at least 72 dp tall, and Show/Hide gets a 48 dp target.
+
 **Both platforms now have** the amended D30 key rule (DM29), Check backup file, the camera scanner and core 0.3.1, and the repository has the MIT licence (halite-mobile-vault PR #37, 67a30e8). Main is e3a18ee.
 
 **Android rows, top bar and buttons** (merged on 2026-12-07 as halite-vault PR #33, 71ca9fe, replacing PR #27, which the owner closed: the same changes, with the core's `sh.halite` imports; checked against the commits):
