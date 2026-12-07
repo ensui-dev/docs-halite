@@ -6,6 +6,15 @@
 
 **Android moves to core 0.3.0** (merged on 2026-12-07 as halite-vault PR #25, 2f6eaab, the same change as 59c1fa4; CI passed, first in run 47749913958, Vault's first green run; checked against the commit): the `sh.halite` coordinates, plugin and imports at 0.3.0, and `AccountInfo`'s website fields; CI reads the core with the `HALITE_PACKAGES_TOKEN` secret instead of `GITHUB_TOKEN`, and drops `packages: read` (D104). CI ran the tests, lint and the release build against the published 0.3.0 through the secret.
 
+**Android catches up, and D30 as amended** (in review as halite-mobile-vault PR #38, 661f959 to 3728c07, nine commits on main d82d7b5; not yet merged; checked against the commits):
+- the swipe Edit has the pencil with its word; Edit has the optional Website field (DM26); the scanner uses the core's `scanFrame` and says "That QR code isn't a two-factor setup code." after a few seconds;
+- Edit shows the code with Copy code, Save at the bottom, a guard when leaving with changes, and Delete; with Hide codes on, its big code has Show like the rows;
+- Restore shows the chosen file's name and date, the passphrase with show/hide, and the damaged-copy line;
+- Settings has Back up now ("Last backup…") and an About section;
+- **D30 as amended (DM29):** the vault key is made with `setInvalidatedByBiometricEnrollment(false)`, still needing a fingerprint, face or the screen lock for each use, so removing the screen lock still loses it. A change is noticed with a "canary": a second key that guards nothing and *is* invalidated by an enrolment change, checked before the prompt. After a change the unlock takes the screen lock only, then the one-time banner shows; a cancelled unlock keeps the change pending. A vault from before the canary gets one, with nothing counted as changed. All of DM29's copy is in;
+- Start over goes straight to setup without a stale error; dates are in English with the phone's region (with the mobile design for review);
+- *not checked on a device yet* (as reported): the camera scanner, a real fingerprint enrolment, and the "Backup saved" warning.
+
 **Android rows, top bar and buttons** (merged on 2026-12-07 as halite-vault PR #33, 71ca9fe, replacing PR #27, which the owner closed: the same changes, with the core's `sh.halite` imports; checked against the commits):
 - the locked screen uses pattern 17's wording, with "Locked after 1 minute away.";
 - a secondary button (a `borderStrong` outline and an `actionPrimary` label) replaces Material's defaults, which were dim on dark; a device test checks 4.5:1 for the label and 3:1 for the outline;
