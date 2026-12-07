@@ -116,8 +116,14 @@ After the GitHub organisation rename, the `vclubroom` project's images were chan
 - **Checked from outside** (by the documentation review, 2026-12-06): `/healthz` reports `halite-deploy` 0.6.0, `core_version` 0.5.0, status ok, with the `database` check ok; `/` answers 303 to `/login`; the release `Halite Deploy v0.6.0` and its tag (on 9aa7072) are on GitHub.
 - *Not yet used in production:* the fresh sign-in for a gate bypass (`prompt=login` against Halite ID), the first time an admin bypasses a gate.
 
-## Planned: v0.7.0
-Reported by the developer on 2026-12-07 (the owner's plan): the release pull request **halite-deploy #71** merged on 2026-12-07 (f1f29c2; a version bump only, as #59 was; checked). **Not tagged yet:** the tag waits for the owner's OK. The owner approves the tag through the repository workflow after the merge, and each production step with the developer. It carries halite-deploy #60 to #65, #67, #68 and #70: upgrade Halite Deploy before the agents (#62's migration 0011 and #68's agent messages), then the Hetzner agent, whose new service file needs `systemctl daemon-reload` (#64).
+## v0.7.0 (2026-12-07, about 04:35 UTC)
+The release pull request **halite-deploy #71** merged on 2026-12-07 (f1f29c2; a version bump only, as #59 was; checked). **Tagged** `v0.7.0` ("Halite Deploy 0.7.0", annotated, on f1f29c2) on the owner's word after main's CI passed; the release run 47749504506 succeeded (both builds and the publish), and the release is published, not a draft (checked). Its assets: `halite-agent-v0.7.0-linux-{aarch64,x86_64}.tar.gz`, `halite-deploy-v0.7.0-linux-{aarch64,x86_64}.tar.gz` and `SHA256SUMS`. It carries halite-deploy #60 to #65, #67, #68 and #70.
+
+**Deployed** with the owner's OK ("Yes, after the tag", given to the developer on 2026-12-07), Halite Deploy before the agent (#62's migration 0011 and #68's agent messages). As reported by the developer:
+- both archives' checksums were checked locally and on each server, and the installers match the tag (neither changed since v0.6.0; the agent's service file gains `ExecReload`);
+- **control plane:** a backup (20261207T043503Z), then `install-deploy.sh` at 04:35 UTC; migration 0011 applied; vclubroom-prod reconnected at 04:35:27, within a second. Checked afterwards: `/healthz` reports halite-deploy 0.7.0 (core 0.5.0) and the database ok, and `/` answers 303;
+- **the Hetzner agent:** halite-agent 0.7.0 installed at 04:35:54 UTC with no job running; the user stays `deploy` and the configuration was kept; it connected to `agents.halite.sh:7443`, and `agent list` shows "agent 0.7.0". The installer ran `systemctl daemon-reload` itself (#64), and `systemctl reload halite-agent` works ("configuration reloaded: connecting again with the new projects");
+- the uploaded files were removed from both servers.
 
 ## Planned: a QA stage for Virtual Clubroom
 Reported by the developer on 2026-12-03, as relayed from Virtual Clubroom's development: the owner decided on a QA → production chain for Virtual Clubroom (its epic E41). QA will be at `qa.clubroom.ft-unix.club` on a new OVH VPS, with demo data only and no `refresh_data`. Virtual Clubroom's team asks for the Halite setup (an agent and the chain) once the VPS exists. Nothing is set up yet.
