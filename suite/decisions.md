@@ -100,6 +100,7 @@ Decisions that apply to every Halite app. Numbers are shared with the per-app de
 ## Open
 | # | Question | Notes |
 |---|---|---|
+| — | Should accepting an agent's image repositories on Halite Deploy's web (D97) ask for a fresh second factor, as revoking a server does (D96)? halite-deploy PR #63 uses an admin session and the CSRF token only | with the owner (2026-12-07); [../fleet/04-roadmap-and-stories.md](../fleet/04-roadmap-and-stories.md), F1-S1a |
 | — | Use a local Linux build path for iOS? | depends on the Apple SDK licence terms (D22) |
 | — | Mobile sign-in broker enforcement (D54): server design | still to plan; the approved design pattern for approving a sign-in on the phone uses typed number matching, a 2-digit number shown on the sign-in page and typed on the phone (DS22), which the server design has to support |
 | — | Halite Dash's place in the order (D56) | to plan with the owner |
