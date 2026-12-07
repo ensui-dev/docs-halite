@@ -137,7 +137,7 @@ Reported by the developer on 2026-12-03, as relayed from Virtual Clubroom's deve
 - **The protocol:** a hello carries `host_version`, and `agent_version` from halite-agent 0.7 is still read.
 - Checked: "agent" is left in the code only for these one-release fallbacks, the legacy SQLite names and their tests.
 
-**The release:** halite-deploy #75 ("chore: release 0.8.0", a version bump only) merged on 2026-12-07 as a410ceb (from c92214a; checked); tagged `v0.8.0` on a410ceb, annotated "Halite Deploy 0.8.0", on the owner's word to the repository workflow (checked). The release run (47765640982) was still running when this was written; nothing is deployed yet, and the upgrade below stays with the owner and the developer.
+**The release:** halite-deploy #75 ("chore: release 0.8.0", a version bump only) merged on 2026-12-07 as a410ceb (from c92214a; checked); tagged `v0.8.0` on a410ceb, annotated "Halite Deploy 0.8.0", on the owner's word to the repository workflow (checked). **Released:** the release run (47765640982) succeeded, and the v0.8.0 release has `halite-deploy` and `halite-host` archives for linux-x86_64 and linux-aarch64, with `SHA256SUMS` (checked). Nothing is deployed yet: production's `/healthz` still reports 0.7.0 (core 0.5.0; checked), and the upgrade below stays with the owner and the developer.
 
 **Upgrade order** (each step needs the owner's OK):
 1. DNS for `hosts.halite.sh`, DNS only, A and AAAA records like `agents.halite.sh`. **Done (2026-12-07, by the owner):** it resolves to the same addresses as `agents.halite.sh` (checked).
