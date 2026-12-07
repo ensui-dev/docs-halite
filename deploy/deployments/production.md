@@ -149,6 +149,15 @@ Reported by the developer on 2026-12-03, as relayed from Virtual Clubroom's deve
 - **vclubroom-prod:** halite-host 0.8.0; the installer moved halite-agent across, and `/usr/local/bin/halite-agent` stays as a symlink for one release; it connects to `hosts.halite.sh`, the old comments in its configuration were renamed too, and reload works.
 - the uploaded files were removed from both servers.
 
-## serde_json 1.0.157 (RUSTSEC-2026-0649 and -0650; merged on 2026-12-07, not yet released)
+## serde_json 1.0.157 (RUSTSEC-2026-0649 and -0650; merged on 2026-12-07)
 
-*Security note:* serde_json is updated to 1.0.157 for the advisories RUSTSEC-2026-0649 and RUSTSEC-2026-0650, merged as halite-deploy PR #77 (ce705f4; checked: `Cargo.lock` on main has 1.0.157). Production still runs Halite Deploy 0.8.0, built with the older serde_json; a patch release and its deployment wait for the owner's word.
+*Security note:* serde_json is updated to 1.0.157 for the advisories RUSTSEC-2026-0649 and RUSTSEC-2026-0650, merged as halite-deploy PR #77 (ce705f4; checked: `Cargo.lock` on main has 1.0.157). Released and deployed in v0.9.0, below.
+
+## v0.9.0: changelog storage and serde_json (2026-12-07, 11:58 UTC)
+
+**Released:** the annotated tag "Halite Deploy 0.9.0" on 7e9f653 (halite-deploy PR #78, "Release Halite Deploy 0.9.0"; after main's CI passed; on the owner's word, given directly to the repository workflow; checked). The GitHub release, published at 11:55 UTC, has `halite-deploy` and `halite-host` archives for linux aarch64 and x86_64, and `SHA256SUMS` (checked). It contains E8-S2's storage and upload APIs (halite-deploy PR #76, migration 0013) and serde_json 1.0.157 (PR #77).
+
+**Deployed** at 11:58 UTC, on the owner's OK given to the developer. As reported by the developer: migration 0013 applied; vclubroom-prod stays on halite-host 0.8.0, since 0.9.0 changes only its version number there.
+
+- **Checked from outside** (by the documentation review): `https://deploy.halite.sh/healthz` reports `halite-deploy` 0.9.0, `core_version` 0.6.0, status ok, with the `database` check ok.
+- This closes RUSTSEC-2026-0649 and -0650 in Halite Deploy's production. The changelog pages (CD-14 to CD-16) wait for Next.js (D114).
