@@ -35,6 +35,15 @@ The names match the `halite-mobile-core` repository and avoid halite-common's `h
 - **iOS:**
   - `HaliteCore`, a Swift package around an XCFramework for `aarch64-apple-ios`, `aarch64-apple-ios-sim` and `x86_64-apple-ios-sim` (the last for the owner's Intel Mac);
   - `HaliteUI`, SwiftUI design tokens.
+  - **Started on 2026-12-07** (as reported by the app's developer; the commit checked):
+    - **The development Mac:** an Intel Mac (macOS 15.7.7, Xcode 26.3, iOS 26.2 SDK), reached over Tailscale because the local network blocks traffic between devices. The core's `build-apple.sh` passed there at f9bf46a, with the 2 Swift tests.
+    - **`HaliteUI`** (in review as halite-mobile-core PR #34, bbadc02; not yet merged; after the v0.2.0 tag, so in the next core release), in the Swift package, with no dependency on the core:
+      - generated from the same design files as Android: `HaliteColors` by iOS role name for all 7 apps in 4 themes (Fleet's sets carry exactly Deploy's values, D33, which a test checks; the other 24 differ); `HaliteType` as Dynamic Type text styles with the tokens' weights and tabular digits; `HaliteRadius`; `HaliteMotion` springs (mass 1, the tokens' stiffness and damping ratio) and the highlight as a timed curve;
+      - the same Phosphor icons as Android, generated as path commands (arcs converted to cubic curves by `scripts/svgpath.py`; each renders pixel-identical to its SVG at 256 px, as reported); `HaliteIconView` is 24 pt, scales with Dynamic Type, mirrors only Back for right-to-left, and is hidden from VoiceOver unless labelled;
+      - `haliteTheme(_:dark:)` follows the system or the app's Appearance setting, plus Increase Contrast for the high-contrast themes;
+      - `Notices`, `LicencesList` and `LicenceTextView` mirror the Android Licences screens, and the icons' notice ships in `HaliteUI`;
+      - 11 Swift tests; it builds for iOS devices and the simulator; CI's regeneration check now covers the Swift files.
+    - **Next:** Halite Vault for iOS.
 
 ## 5. How the app repositories get the core (**decided, D58**)
 - **Chosen for now:**
