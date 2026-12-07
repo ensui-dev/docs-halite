@@ -128,7 +128,7 @@ The release pull request **halite-deploy #71** merged on 2026-12-07 (f1f29c2; a 
 ## Planned: a QA stage for Virtual Clubroom
 Reported by the developer on 2026-12-03, as relayed from Virtual Clubroom's development: the owner decided on a QA → production chain for Virtual Clubroom (its epic E41). QA will be at `qa.clubroom.ft-unix.club` on a new OVH VPS, with demo data only and no `refresh_data`. Virtual Clubroom's team asks for the Halite setup (an agent and the chain) once the VPS exists. Nothing is set up yet.
 
-## Planned: the halite-host rename (D106)
+## v0.8.0 and the halite-host rename (2026-12-07, 06:48 UTC; D106)
 **Merged on 2026-12-07 as halite-deploy #72** (9154ad1, from 58df2be and 1cb0a11; checked against the commits), followed by #73 (1666be8, the late-change audit); main's tree equals #73's tip (checked). Not released and not deployed. It ships in a release after 0.7.0; until then everything here still says `halite-agent`, as it runs.
 - **The program:** `halite-host`, with `halite-host.service`, `/etc/halite-host/config.toml`, `/var/lib/halite-host` (`host.key`, `host.pem`) and the archive `halite-host-vX.Y.Z-linux-<arch>.tar.gz`.
 - **`packaging/install.sh` moves an existing `halite-agent`:** it stops it (waiting for a running deploy to finish), moves `/etc` and `/var/lib`, renames `agent.key` and `agent.pem`, rewrites the configuration's paths and `agents.halite.sh` to `hosts.halite.sh` (keeping a copy as `config.toml.before-halite-host`), removes the old unit, and links `/usr/local/bin/halite-agent` to `halite-host` for one release.
@@ -137,9 +137,14 @@ Reported by the developer on 2026-12-03, as relayed from Virtual Clubroom's deve
 - **The protocol:** a hello carries `host_version`, and `agent_version` from halite-agent 0.7 is still read.
 - Checked: "agent" is left in the code only for these one-release fallbacks, the legacy SQLite names and their tests.
 
-**The release:** halite-deploy #75 ("chore: release 0.8.0", a version bump only) merged on 2026-12-07 as a410ceb (from c92214a; checked); tagged `v0.8.0` on a410ceb, annotated "Halite Deploy 0.8.0", on the owner's word to the repository workflow (checked). The release run (47765640982) was still running when this was written; nothing is deployed yet, and the upgrade below stays with the owner and the developer.
+**The release:** halite-deploy #75 ("chore: release 0.8.0", a version bump only) merged on 2026-12-07 as a410ceb (from c92214a; checked); tagged `v0.8.0` on a410ceb, annotated "Halite Deploy 0.8.0", on the owner's word to the repository workflow (checked). The release run (47765640982) succeeded, and the v0.8.0 release has `halite-deploy` and `halite-host` archives for linux-x86_64 and linux-aarch64, with `SHA256SUMS` (checked). 
 
-**Upgrade order** (each step needs the owner's OK):
+**Upgrade order** (each step needed the owner's OK):
 1. DNS for `hosts.halite.sh`, DNS only, A and AAAA records like `agents.halite.sh`. **Done (2026-12-07, by the owner):** it resolves to the same addresses as `agents.halite.sh` (checked).
 2. Halite Deploy's configuration: `[hosts]` `address = "hosts.halite.sh:7443"`, `aliases = ["agents.halite.sh"]`; then upgrade Halite Deploy, which reissues the listener's certificate with both names.
 3. Then the hosts.
+
+**Deployed** at 06:48 UTC on 2026-12-07, with the owner's OK given to the developer. As reported by the developer:
+- **control plane:** a backup (20261207T064802Z); the configuration's `[agents]` became `[hosts]`, with `address = "hosts.halite.sh:7443"` and aliases `agents.halite.sh` and `halite-agents.ensui.dev` (the older address, still kept); 0.8.0 installed and migration 0012 ran; the listener's certificate carries all three names. Checked afterwards: `/healthz` reports halite-deploy 0.8.0 (core 0.5.0), status ok. (The listener's certificate couldn't be read from here, so its names are as reported.)
+- **vclubroom-prod:** halite-host 0.8.0; the installer moved halite-agent across, and `/usr/local/bin/halite-agent` stays as a symlink for one release; it connects to `hosts.halite.sh`, the old comments in its configuration were renamed too, and reload works.
+- the uploaded files were removed from both servers.
