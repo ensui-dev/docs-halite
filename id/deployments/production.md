@@ -91,3 +91,7 @@ Done by the developer with the owner's OK, as reported by the developer:
 - **Checked from outside** (by the documentation review, 2026-12-06): `/healthz` reports `halite-id` 0.6.0, `core_version` 0.5.0, status ok, with the `database` check ok; the release `Halite ID v0.6.0` and its tag (on 30953df) are on GitHub; the discovery document lists `prompt_values_supported` `["none", "login"]`.
 - **Checked by the developer:** the archive's SHA-256, locally and again on the server after copying it with scp (the repository is private): `halite-id-v0.6.0-linux-x86_64.tar.gz: OK`. The installer differs from v0.5.0's only in wording, and the systemd units are identical.
 - *Not tested in production:* `prompt=login` end to end. halite-id #24's tests cover it, and it will first be used for real when Halite Deploy 0.6.0 asks for a fresh sign-in.
+
+## serde_json 1.0.157 (RUSTSEC-2026-0649 and -0650; merged on 2026-12-07, not yet released)
+
+*Security note:* serde_json is updated to 1.0.157 for the advisories RUSTSEC-2026-0649 and RUSTSEC-2026-0650, merged as halite-id PR #27 (b99f5e2; checked: `Cargo.lock` on main has 1.0.157). Production still runs Halite ID 0.6.0, built with the older serde_json; a patch release and its deployment wait for the owner's word.
