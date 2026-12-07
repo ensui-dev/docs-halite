@@ -130,7 +130,7 @@ The owner decided it on 2026-12-06 (reported by the developer). Order: after Hal
     - *not yet:* `publish` (the upload, E8-S2); the `pr` source, which Halite Deploy reads from the forge (E8-S4; the command line warns that it skips it); `--bundle`, with the phone apps;
     - *Security point (raised by the repository review, confirmed in the code):* the `--from`/`--to` revisions reach `git log` before `--` without a check for a leading `-`, so a value like `--output=…` would be read as an option. Fixed in a105c47: revisions starting with `-`, or empty, are refused before reaching git ("… isn't a revision"), for `--from`, `--to`, the tag and date lookups and file reads;
     - the categories come in the design's pattern 20 order (DS35): Added, Changed, Performance, Deprecated, Removed, Fixed, Security, Other (the first commit put Performance after Security; fixed in a105c47).
-- **E8-S2 Storage and pages:** Halite Deploy stores each release's changelog (D87), takes uploads with a project token, and shows a page per project and per stage.
+- **E8-S2 Storage and pages:** Halite Deploy stores each release's changelog (D87), takes uploads with a project token, and shows a page per project and per stage. *Changed on 2026-12-07 by D114:* the storage, the upload API and `halite-changelog publish` go ahead in Rust; the pages (the design's CD-14 to CD-16) wait for the Next.js plan instead of being built in Maud.
 - **E8-S3 Reading:** the read API, the public switch, read tokens, the feeds and the webhook (D89).
 - **E8-S4 Reading GitHub or Forgejo directly,** for projects without CI: commits, pull request titles and labels.
 - **E8-S5 Clients:** the halite-mobile-core module and the `<halite-changelog>` web component (D90).
