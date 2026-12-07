@@ -33,7 +33,7 @@ Engineering choices, as reported by the developer: TypeScript is pinned to 6.0.3
 - the session glue reads the cookie before its settings, which had broken builds of pages that call the API;
 - React Aria's two `<style>` elements are allowed by hash in `style-src` (`STYLE_ELEMENTS`, `buildCsp`'s `styleElements`; checked), the same approach as its style attributes.
 
-*Security note:* installing from a git tag avoids pulling a same-named package from a public npm scope someone else controls. A git tag can be moved, though, so what protects a frontend is the commit its lockfile resolves the tag to; whether each frontend's lockfile pins that commit is a point to check in review.
+*Security note:* installing from a git tag avoids pulling a same-named package from a public npm scope someone else controls. A git tag can be moved, though, so what protects a frontend is the commit its lockfile resolves the tag to. *Settled for Halite Deploy* (halite-deploy PR #81; checked): `web/pnpm-lock.yaml` records each `@halite` package as a codeload tarball at a full 40-character commit (8c6ad6b…), with the tarball's sha512 integrity hash as reported, so a moved tag can't change what installs; CI runs `pnpm install --frozen-lockfile`, then `pnpm sources` (`web/scripts/check-sources.mjs`), which fails unless every `@halite` package comes from `codeload.github.com/ensui-dev/halite-common` at one 40-character commit. Each later frontend needs the same check.
 
 Then: Halite Deploy's `web/` skeleton (halite-deploy PR #81; see `../deploy/04-roadmap-and-stories.md`).
 

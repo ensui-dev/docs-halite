@@ -171,7 +171,7 @@ Before building the phone apps, the design workspace and the mobile design check
 3. E2-S1 Agent connect, heartbeat, reconnect (with a minimal test server in the test suite, before the real control plane exists).
 
 ## The Next.js pages (D57, D114, D115, D118, D120, D121)
-- **The skeleton and the first page** (in review as halite-deploy PR #81, c538569; not yet merged; no CI checks reported on it yet; as described by the developer, and checked where noted):
+- **The skeleton and the first page** (in review as halite-deploy PR #81, c538569; not yet merged; CI running: the licence, advisory and sources job and the host footprint budgets passed, the rest pending when checked; as described by the developer, and checked where noted):
   - **The API's web-frontend path:** the session cookie plus the `Halite-Frontend-Secret` header (D115), with the secret read from `web.frontend_secret_file`, at least 32 characters (checked in the diff). Signed actions (D40) answer `not_available_on_web` (403) on that path, so deploys and rollbacks that need a device key stay in the app.
   - **`web/`:** Next.js 16.5.0 (checked); every page is signed in and carries a per-request nonce CSP (D120); Servers is the first page. CI loads every page in Chromium and fails on any CSP violation (checked: a `securitypolicyviolation` listener).
   - It waits for halite-common PR #27 (see `../common/README.md`).
