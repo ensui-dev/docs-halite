@@ -63,7 +63,20 @@ The first three points go into the developer's sync protocol design, and each go
 
 **iOS: a TestFlight script** (merged on 2026-12-07 as halite-vault-mobile PR #77, 15d7667, from c3dcc9d; as described in the pull request; **nothing has been uploaded**): `ios/scripts/testflight.sh` ships exactly `origin/main`'s tree to the Mac with `git archive`, fetches the pinned core (digests checked), archives the Release build and checks its version, build, core and AutoFill extension versions. With `--upload`, which only `origin/main` may use, it refuses an already-uploaded build number, checks for an Apple Distribution identity in the `halite-signing` keychain, and uploads for **internal testing only**. No team, key or issuer IDs are in the repository; they are read on the Mac. The keychain password goes to `security` on stdin, never on a command line where `ps` would show it, and the keychain is locked again on exit. The first upload waits for the owner's distribution certificate and go-ahead.
 
-**iOS: the icon's dark variant** (in review as halite-vault-mobile PR #82, 28f7f7a; not yet merged; it blocks the first TestFlight upload; as described in the pull request): dark mode showed the light icon, because the plain `image-name` won over the dark one; the images now sit in `image-name-specializations`. `testflight.sh` now renders the icon's Default and Dark versions with Xcode's `ictool` and stops (exit 7) if their average colours differ by less than 20 of 255.
+**iOS: the icon's dark variant** (merged on 2026-12-07 as halite-vault-mobile PR #82, 8cef967, from 28f7f7a; as described in the pull request): dark mode showed the light icon, because the plain `image-name` won over the dark one; the images now sit in `image-name-specializations`. `testflight.sh` now renders the icon's Default and Dark versions with Xcode's `ictool` and stops (exit 7) if their average colours differ by less than 20 of 255.
+
+**iOS: the export signs by hand** (merged on 2026-12-07 as halite-vault-mobile PR #83, 27f392c, from 2ea7eed; as described in the pull request): the App Store Connect API key isn't an Admin key, so Xcode can't create profiles or sign in the cloud; the export signs with the Apple Distribution identity in the `halite-signing` keychain and the two App Store profiles installed on the Mac, for `sh.halite.vault` and `sh.halite.vault.autofill`, whose names are read on the Mac, never from the repository. A new `--export` makes the same export without uploading, verifies both signatures with `codesign --verify --strict`, and stops (exit 6) unless both are signed by Apple Distribution.
+
+### Vault iOS 0.2.0 (2) on TestFlight
+
+*As reported by the app's developer on 2026-12-07; not checked here, since App Store Connect isn't visible from the repositories.*
+
+- **The build:** archived from main at 27f392c (with #82 and #83; checked as main's tip) and uploaded with the owner's yes, given to the app's developer directly; Apple processed it as valid.
+- **Before internal testers can install it:** the owner's export-compliance answer in App Store Connect.
+- **Set up in App Store Connect by the owner:** the internal testing group; App Privacy "Data Not Collected"; every country except France, which needs an ANSSI encryption declaration first; Mac and Vision Pro availability off, since there is no Apple silicon Mac to test on; the agreements and the EU Digital Services Act trader details; the subtitle "Encrypted two-factor codes". The listing's copy is in the mobile design's `vault.md` §12.
+- **Before the public release:** the pages halite.sh/privacy/vault and halite.sh/support/vault, from the developer with the web design, on Cloudflare's static hosting.
+- **Later, before Mac availability or a VoiceOver claim in the listing:** the Mac check (F-7) and the VoiceOver pass.
+- ***Risk to plan for:*** from April 2027, Apple requires uploads built with the iOS 27 SDK (Xcode 27). The build Mac is an Intel Mac on Xcode 26.3, and Apple has said macOS 26 is the last for Intel, so whether Xcode 27 runs on it is unknown until it ships. A new build Mac may be needed before April 2027.
 
 **Both platforms now have** the amended D30 key rule (DM29), Check backup file, the camera scanner and core 0.3.1, and the repository has the MIT licence (halite-vault-mobile PR #37, 67a30e8). Main is e3a18ee.
 
