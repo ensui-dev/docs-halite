@@ -29,7 +29,7 @@ Options may come in any order after the command. **Agent rule:** the command (`v
 ```json
 {"live":"v9.1.1","previous":"v9.1.0","healthy":true,
  "services":{"backend":"healthy","proxy":"running"},
- "last":{"time":"2026-11-28T05:45:54+00:00","user":"mario-f","from":"v9.1.0","to":"v9.1.1","result":"ok"}}
+ "last":{"time":"2026-11-28T05:45:54+00:00","user":"lee-m","from":"v9.1.0","to":"v9.1.1","result":"ok"}}
 ```
 - `live`, `previous`, `last` may be `null`; `last.from` is `null` on a first deploy.
 - Versions may also be `main@<short-sha>` (main built on the server). The agent must accept this form in status, but only ever deploys `vX.Y.Z`.

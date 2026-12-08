@@ -2,7 +2,7 @@
 
 One hub for every agent on every server, for every app that runs work there. The owner decided on the app on 2026-12-03 as Halite Agent (D81) and named it **Halite Fleet** (D82):
 - the web app is at `fleet.halite.sh`;
-- the program on each server keeps its name, `halite-agent`;
+- the program on each server kept its name, `halite-agent`, at first; it has since been renamed `halite-host` (D106);
 - the agents' listener stays at `agents.halite.sh:7443`, DNS only.
 
 Fleet takes over Halite Deploy's listener and agents CA, every server at once, with a way back (D83), and it gets a phone app (D84). Decisions: [../suite/decisions.md](../suite/decisions.md); design: DS32 and DS33 in [../suite/design-system.md](../suite/design-system.md).
@@ -15,7 +15,7 @@ Checked against the handover and `web/apps/fleet.md` in the design workspace's m
 - **Grants,** per app and per project, none by default: "See" (`read`: the server's state and the project's definition, with secrets shown only as "set"), "Run jobs" (`run`: deploy, roll back, status, data copies, the app's own jobs) and "Change the project" (`configure`: that app's admins may change the project's definition). Only Fleet's admins grant, and an app's admins can't widen their own app's grants. Apps are Halite ID clients with Fleet as an audience; Fleet lists them and manages their grants but doesn't create them. No operator role for now.
 - **Who changes a project:** by default only Fleet's admins; an app with "Change the project" lets its admins change it too (for example Halite Deploy's admins, in its project editor CD-9). That's the owner's "configurable", with the developer's default.
 - **Changing a project:** sent to the agent as a signed command, which the agent applies and reports back; refused while the agent is offline (409 `agent_offline`), and a change the agent refuses keeps the form (422 `rejected_by_agent`). Changes to **what runs** (the script, registry repositories, environment, timeout, the major and by flags, release candidates, data refresh) need a fresh second factor on the web (D100 since narrows what apps can change to the display name, description, images and timeout; the rest of what runs stays on the server), a confirmation that counts for 5 minutes (D99, amending the design's "every time"); on phones, Fleet's app signs the same changes, and revokes, with its device key instead. The description and display name need neither.
-- **On the server, root decides:** `halite-agent project …` and hand edits of the config file need root, so they need no second factor, and there's no switch to forbid them. Every change is audited, including "Changed on the server by mario (root, command line)" and "Changed in the config file on the server".
+- **On the server, root decides:** `halite-host project …` and hand edits of the config file need root, so they need no second factor, and there's no switch to forbid them. Every change is audited, including "Changed on the server by lee (root, command line)" and "Changed in the config file on the server".
 - **One central web page,** `fleet.halite.sh`, plus the command line on each server; no port is opened on the servers.
 - **Certificates:** an offline agent within 14 days of its certificate's expiry is a warning; after it, "Certificate expired while offline".
 - **Device keys:** Fleet's own registry on shared code, with endpoints like Halite Deploy's and the verb "change servers" for Halite ID's review link.
