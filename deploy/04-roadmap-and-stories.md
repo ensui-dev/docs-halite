@@ -14,7 +14,7 @@ Status: draft for review, 2026-11-28. Story IDs follow `E<epic>-S<story>`; branc
 | **E7 Deployment chains** (D64; draft, after the M2 release, before Halite Projects) | QA → production chains: auto-deploy to QA, promotion gates, release candidates on QA, refreshing QA from production | a release tag deploys itself to QA and is promoted to production only through the chain's gates |
 | **E8 Changelogs** (D85–D94; E8-S1 starting while Fleet waits for its repository, D103) | changelogs for every project, from the project's own commit style, kept per version and stage, read by apps and web pages | a tag push uploads the release's changelog, and the project's page, API and feeds show it per stage |
 | **E9 App variables and sealed secrets** (D122; after the Next.js foundations, D118) | a project's app variables managed in Halite Deploy, with secrets only the target server can read | Virtual Clubroom's secrets come from Deploy, sealed for vclubroom-prod, and its `.env` is no longer edited by hand |
-| **E10 Releases** (owner's request on 2026-12-08, reported by the developer; specced now, built after Halite Deploy 0.10.0) | Halite Deploy makes releases as well as deploying them: a Release action works out the next version, lets the person choose another, and tags it on the forge | Virtual Clubroom's next release is tagged from Deploy, its images appear from its own CI, and the release's changelog arrives with it |
+| **E10 Releases** (owner's request, relayed by the Virtual Clubroom developer; confirmed by the owner to the developer on 2026-12-08; specced now, built after Halite Deploy 0.10.0) | Halite Deploy makes releases as well as deploying them: a Release action works out the next version, lets the person choose another, and tags it on the forge | Virtual Clubroom's next release is tagged from Deploy, its images appear from its own CI, and the release's changelog arrives with it |
 | E6+ Later | CI tokens, notifications, signatures, stats | as prioritised (several environments and approvals before production moved to E7) |
 
 Dependency outside this repo: Virtual Clubroom needs versioned images in a registry and a compose file that reads `APP_VERSION` (its CI/CD epic E22). E2 can be built and tested against a demo compose project before that lands.
@@ -197,13 +197,13 @@ Before building the phone apps, the design workspace and the mobile design check
   - *Security notes:* *ring* has the primitives but not HPKE itself, so the HPKE layer is Halite's own code, hence the requirements above. And a decrypted value ends up in the container's configuration, so anyone with Docker access on the server (root-equivalent) can read it: sealing protects values on the control plane and in transit, not from root on the target server, and the screens' wording shouldn't suggest otherwise.
 
 
-## E10 Releases (draft; owner's request on 2026-12-08, reported by the developer)
+## E10 Releases (draft; owner's request, relayed by the Virtual Clubroom developer; confirmed by the owner to the developer on 2026-12-08)
 
-*Specced now, built after Halite Deploy 0.10.0. The design is to be aligned with the web and mobile designs; the open decisions below need the owner.*
+*Asked "Do you want it, and when?", the owner chose "Yes, after 0.10.0" (the option: spec it now with the docs and the design, and build it after the remaining Next.js pages and the 0.10.0 release; tags stay manual until then). Specced now, built after Halite Deploy 0.10.0. The design is to be aligned with the web and mobile designs; the open decisions below need the owner.*
 
 **The ask.** Halite Deploy owns releases as well as deploys. A **Release** action on a project or a chain:
 - works out the next version from the conventional commits since the last `vX.Y.Z` tag: `feat` gives minor, `fix` and `perf` give patch, and `!` or a `BREAKING CHANGE` footer gives major;
-- shows the commits that count, and lets the person **replace the computed version** (a requirement: confirmed by the owner to the developer on 2026-12-08). They can pick patch, minor or major, or type an exact `vX.Y.Z`;
+- shows the commits that count, and lets the person **replace the computed version** (a requirement: the owner told the developer on 2026-12-08, "also allow manual override of the version too"). They can pick patch, minor or major, or type an exact `vX.Y.Z`;
 - creates the tag on the forge: GitHub for Virtual Clubroom today, Halite Forge later.
 
 The project's CI builds the images on `push: tags`, as now. The version appears in Deploy's list once every registry repository has it, as now. The changelog ties in through E8, which already accepts releases from `halite-changelog publish`.
@@ -219,7 +219,7 @@ The project's CI builds the images on `push: tags`, as now. The version appears 
 
   The audit records both the computed and the chosen version.
 - **E10-S3 Tagging on the forge.** Create the tag through the forge with the stored credential (R-1, R-2), on the commit chosen under R-4. Record who released it, what was computed and chosen, and the commit. Then follow the release:
-  - "Released, waiting for images" until every registry repository has the version;
+  - "Released, waiting for images" until every registry repository has the version (*provisional wording*: the design will map it to pattern 6's job words, probably a Release job that is Running with the detail "Waiting for images from CI", then Succeeded or Failed);
   - after a timeout, a failed state that links to the project's CI (R-4).
 - **E10-S4 The changelog.** Draft the release's changelog from the same commits (R-6), in the same flow.
 - **E10-S5 Web and phone.** The action on the web pages and in the Halite app, with the same checks and confirmation (R-7).
@@ -230,16 +230,22 @@ The project's CI builds the images on `push: tags`, as now. The version appears 
   - or a GitHub App installed on the chosen repositories.
 
   *Security note:* either can create tags, and a tag triggers a release build and, through E7, a deploy to QA. So the credential is as sensitive as deploying.
-- **R-2 Where the credential is stored.** Options: sealed like D122's secrets, or encrypted in Deploy's database. D122's sealing is for a target server to read, but here Deploy itself must use the credential, so it doesn't fit as is. *To settle with the developer:* how the credential is protected at rest, and who can replace it.
+- **R-2 Where the credential is stored.** Options: encrypted to a server's key like D122's secrets, or encrypted in Deploy's database. D122 encrypts values for a target server's halite-host key to read, but here Deploy itself must use the credential, so it doesn't fit as is. *To settle with the developer:* how the credential is protected at rest, and who can replace it.
 - **R-3 Who can release.** Which role may release, whether a fresh second factor is needed (as for signed actions, D40 in the app and D123 on the web), and what the audit records.
 - **R-4 What the tag points at, and failure.**
   - The tag points at either the default branch's head, or a chosen commit shown in the preview.
-  - When CI fails or the images never appear: "Released, waiting for images", then a timeout. How long, and what the person can do then. A tag can't be quietly reused, so the next attempt is a new version.
+  - When CI fails or the images never appear: the waiting state above, then a timeout. How long, and what the person can do then. A tag can't be quietly reused, so the next attempt is a new version.
 - **R-5 A version not higher than the latest release.** Either refused, or allowed with a reason that the audit records.
 - **R-6 The changelog draft.** Whether it comes from the same commits as the version, through `halite-changelog`.
 - **R-7 Web and phone parity.** Whether the Halite app gets Release at the same time as the web, or later.
 - **R-8 Before 1.0.** `halite-changelog` suggests minor, not major, for a breaking change before 1.0 (E8-S1). Should Release follow it?
-- **Reading commits.** Through the forge's API, or a clone on the Deploy server. *Engineering, for the developer.*
+- **Reading commits and tagging** (*engineering, the developer's choice*): through the forge's API, not a clone. Commits come from GitHub's `GET /repos/{owner}/{repo}/compare/{base}...{head}`, or Forgejo's equivalent, since the last final tag. So there's no repository on the Deploy server and no disk to manage, and it uses the same credential as tagging (contents write covers reading).
+  - *Limit:* GitHub's compare returns at most 250 commits. Past that, Release shows the bump from what it read, says the list was cut, and still allows an override.
+  - *Tags* are lightweight, made through GitHub's git refs API or Forgejo's `POST /repos/{owner}/{repo}/tags`, so both forges are covered. Tags are never deleted or reused.
+  - *Seeing the images:* through the registry webhook, as Deploy's version list already does. A live CI status would need extra scope, so it's optional and depends on R-1.
+  - *The timeout:* the developer proposes 60 minutes by default, changeable per project (for R-4).
+
+*Open until the owner answers:* R-1 to R-3 (forge write access, which today is read-only; who may release; the second factor), and R-4, R-5, R-7 and R-8. The design brings these to the owner with options and a recommendation.
 
 ## The Next.js pages (D57, D114, D115, D118, D120, D121)
 - **The skeleton and the first page** (merged on 2026-12-07 as halite-deploy PR #81, 34e3ef2, from c538569; CI passed, every job including the pages loaded in a browser, checked; as described by the developer, and checked where noted):
