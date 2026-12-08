@@ -40,7 +40,7 @@ so `HC servers list` means `sudo -u halite-deploy halite-deploy servers list --c
 
 ## Enrol a new server
 The firewall entry has to come first, or the server can't connect.
-- [ ] On the control plane, add the server's IPv4 and IPv6 addresses (or its /64) to the `hosts_v4` / `hosts_v6` sets (on production, use the set names in its `/etc/nftables.conf`, recorded at setup as `agents_v4` / `agents_v6`; to verify at the 0.10.0 install) in `/etc/nftables.conf`, then `sudo nft -f /etc/nftables.conf`. See [Firewall](#firewall).
+- [ ] On the control plane, add the server's IPv4 and IPv6 addresses (or its /64) to the `hosts_v4` / `hosts_v6` sets (on production, the sets are still named `agents_v4` / `agents_v6`; checked at the 0.10.0 install) in `/etc/nftables.conf`, then `sudo nft -f /etc/nftables.conf`. See [Firewall](#firewall).
 - [ ] Add the server: dashboard → Servers → "Add a server", or `HC servers add <name>`. Copy the one-time command (valid 15 minutes; keep it private).
 - [ ] On the server: install `halite-host` ([install-host.md](install-host.md)) and run the one-time command as root.
 - [ ] Add its projects to `/etc/halite-host/config.toml`, run `halite-host check`, then `sudo systemctl restart halite-host`.
@@ -48,7 +48,7 @@ The firewall entry has to come first, or the server can't connect.
 
 ## Revoke a server
 - [ ] Dashboard → Servers → "Revoke", or `HC servers revoke <name>` (shows "Host <name> revoked: its certificate is no longer accepted."). The server is refused within about 10 seconds ("control plane refused this host: this certificate isn't accepted …") and can't reconnect unless it's enrolled again; it keeps retrying with a growing wait (up to about a minute) until stopped.
-- [ ] Remove its addresses from `hosts_v4` / `hosts_v6` (on production, use the set names in its `/etc/nftables.conf`, recorded at setup as `agents_v4` / `agents_v6`; to verify at the 0.10.0 install) and run `sudo nft -f /etc/nftables.conf`.
+- [ ] Remove its addresses from `hosts_v4` / `hosts_v6` (on production, the sets are still named `agents_v4` / `agents_v6`; checked at the 0.10.0 install) and run `sudo nft -f /etc/nftables.conf`.
 - [ ] If the server is being retired, stop and disable `halite-host` there (`sudo systemctl disable --now halite-host`).
 
 ## Lost admin access

@@ -8,8 +8,8 @@ The owner's live installation. Specific to this deployment; the general procedur
 | Build | first installed from static binaries built locally from the work that became halite-cicd PR #23 (before the code was on GitHub). CI release builds exist since **v0.2.0** (the first tagged release, which also adds signing in through Halite ID); production ran **v0.2.0** from 2026-11-29, **v0.3.0** (PostgreSQL) from 2026-12-01 and **v0.4.0** from 2026-12-02, **v0.5.0**, the first release as Halite Deploy, from 2026-12-03, and runs **v0.6.0** since 2026-12-06 (below) |
 | Dashboard | `https://deploy.halite.sh` since 2026-12-03 (`https://halite-cicd.ensui.dev` before), through a Cloudflare Tunnel: `cloudflared` runs as a service; the route is a "Published application" to `http://127.0.0.1:8080`; Cloudflare created the CNAME to `<id>.cfargotunnel.com` |
 | Cloudflare Access | **not used** (see below) |
-| Host port | `hosts.halite.sh:7443` since 2026-12-07, as reported for the 0.8.0 deployment (*the live config, hostname and installed version are to verify on the server* at the 0.10.0 install) (`agents.halite.sh` from 2026-12-03 and `halite-agents.ensui.dev` before that stay as aliases on the listener certificate, the older one until about 2027-01-05); A and AAAA records set to DNS only (Cloudflare's proxy can't carry the mutual-TLS connection); `[hosts]` with `listen = "[::]:7443"` (IPv4 and IPv6); `[agents]` before 0.8.0, still read as an alias |
-| Firewall | nftables, `/etc/nftables.conf`, its own `table inet halite`: sets `agents_v4` and `agents_v6` as recorded at setup (*to verify on the server*) (interval sets, so a server's whole /64 can be listed); TCP 7443 accepted from those sets, counted and dropped otherwise; everything else (SSH included) untouched; `systemctl enable --now nftables` |
+| Host port | `hosts.halite.sh:7443` since 2026-12-07; checked on the server by the developer at the 0.10.0 install (2026-12-08): `config.toml` has `[hosts]` (not `[agents]`), listening on `[::]:7443` with `address = "hosts.halite.sh:7443"` (`agents.halite.sh` from 2026-12-03 and `halite-agents.ensui.dev` before that stay as aliases on the listener certificate, the older one until about 2027-01-05); A and AAAA records set to DNS only (Cloudflare's proxy can't carry the mutual-TLS connection); `[hosts]` with `listen = "[::]:7443"` (IPv4 and IPv6); `[agents]` before 0.8.0, still read as an alias |
+| Firewall | nftables, `/etc/nftables.conf`, its own `table inet halite`: sets `agents_v4` and `agents_v6`, the names from setup, still in use (checked on the server by the developer at the 0.10.0 install, 2026-12-08; the general docs now say `hosts_v4` / `hosts_v6`, and renaming production's sets is up to the owner) (interval sets, so a server's whole /64 can be listed); TCP 7443 accepted from those sets, counted and dropped otherwise; everything else (SSH included) untouched; `systemctl enable --now nftables` |
 | Install | `config.toml` placed in `/etc/halite-cicd` first, then `install-cicd.sh --admin <login>`; the installer's output (containing the one-time setup link) kept in a root-only log (0600) |
 | Footprint | about 7 MB RSS right after start |
 
@@ -161,3 +161,17 @@ Reported by the developer on 2026-12-03, as relayed from Virtual Clubroom's deve
 
 - **Checked from outside** (by the documentation review): `https://deploy.halite.sh/healthz` reports `halite-deploy` 0.9.0, `core_version` 0.6.0, status ok, with the `database` check ok.
 - This closes RUSTSEC-2026-0649 and -0650 in Halite Deploy's production. The changelog pages (CD-14 to CD-16) wait for Next.js (D114).
+
+## v0.10.0: the web pages (2026-12-08)
+
+**Released:** see [../04-roadmap-and-stories.md](../04-roadmap-and-stories.md) and [../README.md](../README.md) (tag `v0.10.0` on 1e6a4cf, checked).
+
+**Installed** on 2026-12-08 by the developer (as reported by the developer; the owner's OK was not relayed to the docs). As read from the server by the developer:
+- **Version:** "halite-deploy 0.10.0 (halite-core 0.6.0) protocol 1", on Debian, x86-64.
+- **The pages:** `halite-deploy-web` runs on 127.0.0.1:3000 with the bundled Node.js v26.14.0. The installer added `web.frontend_secret_file = /etc/halite-deploy/frontend-secret`.
+- **`config.toml`:** `[web]` listens on 127.0.0.1:8080 with `public_url = "https://deploy.halite.sh"`; `[hosts]` as in the table above; `[halite_id]` at `https://id.halite.sh`.
+- **The firewall:** as in the table above (`agents_v4` / `agents_v6`).
+- **The tunnel:** `cloudflared` is a remote-managed tunnel (`tunnel run --token-file`), so its routes, including the pages' paths, are set in the Cloudflare dashboard, not in a file on the server.
+- **Backups:** the daily timer writes to `/var/lib/halite-deploy/backups` and keeps the newest 14.
+
+**Checked from outside** (by the documentation review, 2026-12-08): `/healthz` reports `halite-deploy` 0.10.0, `core_version` 0.6.0, status ok, with the `database` check ok. `/`, `/history` and `/projects` answer 303 to `/login` with the control plane's fixed CSP, and `/_next/` answers 404. *So the pages don't appear to be routed yet:* the tunnel routes for `/`, `/history`, `/jobs/{id}`, `/jobs/{id}/live` and `/_next/*` need the owner's OK and are set in the Cloudflare dashboard. Not yet reported as done.
