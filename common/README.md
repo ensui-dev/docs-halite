@@ -55,6 +55,14 @@ Then: Halite Deploy's `web/` skeleton (halite-deploy PR #81; see `../deploy/04-r
 - **Confirmations:** `ConfirmDialog`'s scrim at the drawer's 55 % mix; only danger confirmations are `alertdialog`; focus goes to a danger confirmation's question, otherwise to the first field or the confirm button, and to "Confirm it's you" when it appears; the reason a confirm button is off sits on its own line (`Button`'s new `disabledReasonId`).
 - **In-app links:** `Link`, `PageHeader`'s back link, the new `RouteLink` and the frame's links render with the app's link component (`LinkComponentProvider`, for example `next/link`), so moving between pages keeps the frame; without one they stay plain links, so halite-common still doesn't depend on Next.js. `PageHeader` gains a `meta` slot and `ErrorPanel` an `action` slot. `@halite/chrome` now takes `@halite/ui` as a peer dependency.
 
+**Sign out through an action, the confirm button's own reason, and one mark colour** (merged on 2026-12-08 as halite-common PR #38, bf2724c, from 8c7751c; checked: the same tree; after v0.8.0, not tagged; as described in the pull request), for Halite Deploy's design-review findings F-4 and C-4 and the round-2 decisions:
+- **`AccountSlot`** takes `onSignOut` (for example a Server Action that ends the session) as an alternative to `signOutHref`, exactly one of the two, enforced by the types; and `state="failed"` (S-1): when the account can't be read, the slot keeps its place with the person glyph, shows "Your account didn't load" from 840 px, and its button is named "Account menu. Your account didn't load."; capped at 16rem.
+- **`ConfirmDialog`** takes `disabledReason`, the app's own reason the confirm button is off (for example "Another job of this project is running" after a conflict), shown and linked to the button before the acknowledgement's reason.
+- **`@halite/session`:** `api()` and `apiRequest` take a per-call `timeoutMs` (R-3); past it the call counts as unreachable. The default stays 20 s.
+- **`Status`** (S-2): the running glyph is one SVG, a disc with a turning quarter arc, drawn inside its box; with reduced motion the arc is hidden.
+- **Tokens:** one top-bar mark colour per app for the salt-cube marks (DS25), `--halite-mark-ink`, with its more-contrast values; `--halite-mark-tile` and `--halite-mark-edge` are removed. Deploy's merged code pins halite-common by commit, so it isn't affected until it re-pins (its draft PR #107).
+- Tested by the developer: the web gate passed with 68 tests, as reported. No tag yet.
+
 ## Releases
 | Tag | Contents |
 |---|---|
