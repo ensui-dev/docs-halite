@@ -40,7 +40,7 @@ so `HC servers list` means `sudo -u halite-deploy halite-deploy servers list --c
 
 ## Enrol a new server
 The firewall entry has to come first, or the server can't connect.
-- [ ] On the control plane, add the server's IPv4 and IPv6 addresses (or its /64) to the `hosts_v4` / `hosts_v6` sets (an install set up before 2026-12-08 may still call them `agents_v4` / `agents_v6`; check its `/etc/nftables.conf`) in `/etc/nftables.conf`, then `sudo nft -f /etc/nftables.conf`. See [Firewall](#firewall).
+- [ ] On the control plane, add the server's IPv4 and IPv6 addresses (or its /64) to the `hosts_v4` / `hosts_v6` sets in `/etc/nftables.conf` (an install set up before 2026-12-08 may still call them `agents_v4` / `agents_v6`), then `sudo nft -f /etc/nftables.conf`. See [Firewall](#firewall).
 - [ ] Add the server: dashboard → Servers → "Add a server", or `HC servers add <name>`. Copy the one-time command (valid 15 minutes; keep it private).
 - [ ] On the server: install `halite-host` ([install-host.md](install-host.md)) and run the one-time command as root.
 - [ ] Add its projects to `/etc/halite-host/config.toml`, run `halite-host check`, then `sudo systemctl restart halite-host`.
