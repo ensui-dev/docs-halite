@@ -45,6 +45,16 @@ Then: Halite Deploy's `web/` skeleton (halite-deploy PR #81; see `../deploy/04-r
 
 **Made-up names in tests and examples** (merged on 2026-12-08 as halite-common PR #34, f49d905, from 91edfef; after `v0.7.0`, not yet in a release; tests and examples only, as described in the pull request): `lee-m`, "Lee Moreau" and `lee@example.net` replace the owner's name; the initials test now reads "Lee Moreau" → "LM". See the README's conventions.
 
+**Disabled controls and "yesterday"** (merged on 2026-12-08 as halite-common PR #35, 5bdaf9e, from 907bdfc; as described in the pull request): in `halite-ui`, disabled inputs, selects, textareas and buttons now look disabled (pattern 5: the page background, muted text, a dashed border and a not-allowed cursor; grey buttons), where nothing styled them before; and `ago()` says "yesterday" from 24 to 48 hours instead of "1 days ago".
+
+**Release 0.8.0** (merged on 2026-12-08 as halite-common PR #36, 21cc4c1, from 06dbd06; the version bump only, after #35): 0.8.0 since v0.7.0 is ConfirmDialog (#33), the made-up names (#34) and #35. *No `v0.8.0` tag for now:* the owner held it because the work isn't complete (2026-12-08; relayed by the developer, and the owner didn't object when the repository workflow told them; no tag exists, checked). Halite Deploy's web packages pin halite-common by commit instead: on its main, b37fd2f (PR #33's merge; checked), with a move to ac1be08 (PR #37's merge) reported by the developer as under way.
+
+**Shared web fixes from the design review of Halite Deploy's pages** (merged on 2026-12-08 as halite-common PR #37, ac1be08, from 1ef9cdd; after #36's bump; as described in the pull request):
+- **Tokens:** `--halite-size-row-web`, a two-line web row's height from the spacing and type tokens (72 px at the default text size), used by `Skeleton`'s rows; the top-bar mark's own colours per app (`--halite-mark-tile`, `--halite-mark-ink`), light and dark, following the theme menu.
+- **The frame:** the mark draws its own tile instead of the accent tint; below 840 px the account placeholder is as wide as the avatar, so the bar doesn't shift; native checkboxes and radios use the app's accent.
+- **Confirmations:** `ConfirmDialog`'s scrim at the drawer's 55 % mix; only danger confirmations are `alertdialog`; focus goes to a danger confirmation's question, otherwise to the first field or the confirm button, and to "Confirm it's you" when it appears; the reason a confirm button is off sits on its own line (`Button`'s new `disabledReasonId`).
+- **In-app links:** `Link`, `PageHeader`'s back link, the new `RouteLink` and the frame's links render with the app's link component (`LinkComponentProvider`, for example `next/link`), so moving between pages keeps the frame; without one they stay plain links, so halite-common still doesn't depend on Next.js. `PageHeader` gains a `meta` slot and `ErrorPanel` an `action` slot. `@halite/chrome` now takes `@halite/ui` as a peer dependency.
+
 ## Releases
 | Tag | Contents |
 |---|---|
