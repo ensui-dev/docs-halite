@@ -8,12 +8,12 @@ The owner's live installation. Specific to this deployment; the general procedur
 | Build | first installed from static binaries built locally from the work that became halite-cicd PR #23 (before the code was on GitHub). CI release builds exist since **v0.2.0** (the first tagged release, which also adds signing in through Halite ID); production ran **v0.2.0** from 2026-11-29, **v0.3.0** (PostgreSQL) from 2026-12-01 and **v0.4.0** from 2026-12-02, **v0.5.0**, the first release as Halite Deploy, from 2026-12-03, and runs **v0.6.0** since 2026-12-06 (below) |
 | Dashboard | `https://deploy.halite.sh` since 2026-12-03 (`https://halite-cicd.ensui.dev` before), through a Cloudflare Tunnel: `cloudflared` runs as a service; the route is a "Published application" to `http://127.0.0.1:8080`; Cloudflare created the CNAME to `<id>.cfargotunnel.com` |
 | Cloudflare Access | **not used** (see below) |
-| Agent port | `agents.halite.sh:7443` since 2026-12-03, with `halite-agents.ensui.dev` kept as a second name on the listener certificate until about 2027-01-05; A and AAAA records set to DNS only (Cloudflare's proxy can't carry the mutual-TLS connection); `[agents] listen = "[::]:7443"` (IPv4 and IPv6) |
-| Firewall | nftables, `/etc/nftables.conf`, its own `table inet halite`: sets `agents_v4` and `agents_v6` (interval sets, so an agent server's whole /64 can be listed); TCP 7443 accepted from those sets, counted and dropped otherwise; everything else (SSH included) untouched; `systemctl enable --now nftables` |
+| Host port | `hosts.halite.sh:7443` since 2026-12-07, as reported for the 0.8.0 deployment (*the live config, hostname and installed version are to verify on the server* at the 0.10.0 install) (`agents.halite.sh` from 2026-12-03 and `halite-agents.ensui.dev` before that stay as aliases on the listener certificate, the older one until about 2027-01-05); A and AAAA records set to DNS only (Cloudflare's proxy can't carry the mutual-TLS connection); `[hosts]` with `listen = "[::]:7443"` (IPv4 and IPv6); `[agents]` before 0.8.0, still read as an alias |
+| Firewall | nftables, `/etc/nftables.conf`, its own `table inet halite`: sets `agents_v4` and `agents_v6` as recorded at setup (*to verify on the server*) (interval sets, so a server's whole /64 can be listed); TCP 7443 accepted from those sets, counted and dropped otherwise; everything else (SSH included) untouched; `systemctl enable --now nftables` |
 | Install | `config.toml` placed in `/etc/halite-cicd` first, then `install-cicd.sh --admin <login>`; the installer's output (containing the one-time setup link) kept in a root-only log (0600) |
 | Footprint | about 7 MB RSS right after start |
 
-**Checked at setup:** from outside, port 7443 is filtered; from an agent's server, TCP connects and TLS 1.3 presents `CN=halite-agents.ensui.dev` issued by the Halite agents CA.
+**Checked at setup (2026-11-28, under the names used then):** from outside, port 7443 is filtered; from an agent's server, TCP connects and TLS 1.3 presents `CN=halite-agents.ensui.dev` issued by the Halite agents CA (now the hosts CA, D106).
 
 **No Cloudflare Access in front of the dashboard (difference from the design):** Access would also block the registry webhooks at `/hooks/`, and the dashboard has its own sign-in (password plus authenticator code, lockouts, the same message for every failure; security model T9). The sign-in page is therefore reachable from the internet. Decided (D14, [../05-decisions.md](../05-decisions.md)): it stays this way; the dashboard's own sign-in and two-factor are enough. (Adding Access later would need a Bypass policy for `/hooks/*` so registry webhooks keep working.)
 
@@ -29,7 +29,7 @@ The owner's live installation. Specific to this deployment; the general procedur
 | Project | `name = "vclubroom"`, `driver = "script"`, `script = "/home/deploy/vclubroom/deploy/deploy.sh"`, `env = { HOME = … }`, `major_flag = "--major"`, `timeout = "20m"` |
 | Connection | over IPv6, allowed by the control plane's `/64` firewall set; agent memory 2.8 MB RSS |
 | Upgraded | to halite-agent **0.6.0** on 2026-12-06, 23:12 UTC, connecting to `agents.halite.sh:7443` (below); first, on 2026-11-28 17:07 UTC, to a build of halite-cicd PR #26 (security review fixes: script directory checks, "text file busy" retry); `halite-agent check` run against the production config first, then `install.sh --user deploy`; reconnected within a second |
-| Fixes found | the agent unit's umask changed to 0022 (PR #25, security model §3.4); `deploy.sh` had mode 775 from the deploy user's umask and was set to 755 (install-agent.md) |
+| Fixes found | the agent unit's umask changed to 0022 (PR #25, security model §3.4); `deploy.sh` had mode 775 from the deploy user's umask and was set to 755 (install-host.md) |
 
 ## Incident: production clone fast-forwarded (2026-11-28)
 While setting up the agent, `deploy.sh status --json` was run on the Hetzner server without first reading that server's copy of the script. It was still the version from before the script contract, which treats any argument as a git ref: it fetched and fast-forwarded the production clone from `44e7471` to `6b17643`. Nothing was rebuilt or restarted. Lesson for the runbook (E5-S3): read the server's copy of a script before running it, since it may not be the version in the repository.
@@ -60,7 +60,7 @@ Done by the developer with the owner's OK:
 
 **Not yet:**
 - *Done 2026-12-01:* the owner role (D34) is deployed with v0.3.0.
-- The agent on Virtual Clubroom's server still runs the earlier build; v0.2.0's agent adds the busy-race fix. Upgrading it is a separate change on that server and needs the owner's OK ([../runbook.md](../runbook.md), "Upgrade an agent").
+- The agent on Virtual Clubroom's server still runs the earlier build; v0.2.0's agent adds the busy-race fix. Upgrading it is a separate change on that server and needs the owner's OK ([../runbook.md](../runbook.md), "Upgrade halite-host on a server").
 - Copying backups off the server (backup-restore.md), an operations task for the owner.
 
 ## v0.3.0 and PostgreSQL (2026-12-01)

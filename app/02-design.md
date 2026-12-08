@@ -143,7 +143,7 @@ The private `halite-common` dependency is fetched with the `HALITE_COMMON_TOKEN`
 - **Interface:**
   - A bottom tab bar switches between **Codes** and **Suite**.
   - The Suite page has three sections:
-    - Servers, e.g. "Online, agent 1.1.0" or "Offline, last seen 10 min ago";
+    - Servers, e.g. "Online, halite-host 1.1.0" or "Offline, last seen 10 min ago";
     - Projects, e.g. "Version 1.4.2 on hetzner-vc, last deploy succeeded 1 h ago" or "Not deployed on ovh-1";
     - Latest jobs, e.g. "vclubroom: Rollback to 1.4.1", "Failed, by owner, yesterday".
   - Each line has a coloured dot (green good, amber in progress, red bad) and is a single screen-reader label, so the colour is never the only signal.

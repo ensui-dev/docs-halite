@@ -1,6 +1,6 @@
 # Integration: Virtual Clubroom's deploy script
 
-Virtual Clubroom's script as the first implementation of Halite's [script driver contract](../06-script-driver-contract.md). The agent's script driver (story E2-S3a) was checked against a copy of it on a throwaway compose project on 2026-11-28: status, rejected (no `.env`), busy (lock held), failed (no git remote) and a resent job ID all behaved as below; the first full real deploy (v1.1.0) and a deploy of v1.1.1 followed by a rollback to v1.1.0 went through Halite on 2026-11-28, all successful. The agent ignores the `last` field of `status --json`, and cleans service states into labels (`reverted ok` → `reverted-ok`). Source: vclubroom-dev, 2026-11-28; script `deploy/deploy.sh` from Virtual Clubroom's PR #38 (42-UNIX-CLUB/vclubroom, merged), tested piped as the agent will run it.
+Virtual Clubroom's script as the first implementation of Halite's [script driver contract](../06-script-driver-contract.md). `halite-host`'s script driver (story E2-S3a) was checked against a copy of it on a throwaway compose project on 2026-11-28: status, rejected (no `.env`), busy (lock held), failed (no git remote) and a resent job ID all behaved as below; the first full real deploy (v1.1.0) and a deploy of v1.1.1 followed by a rollback to v1.1.0 went through Halite on 2026-11-28, all successful. `halite-host` ignores the `last` field of `status --json`, and cleans service states into labels (`reverted ok` → `reverted-ok`). Source: vclubroom-dev, 2026-11-28; script `deploy/deploy.sh` from Virtual Clubroom's PR #38 (42-UNIX-CLUB/vclubroom, merged), tested piped as `halite-host` will run it.
 
 ## Commands
 | Call | Does |
@@ -8,9 +8,9 @@ Virtual Clubroom's script as the first implementation of Halite's [script driver
 | `deploy.sh vX.Y.Z [--major] --by <login>` | deploy that version |
 | `deploy.sh rollback --by <login>` | put the previous version back (never blocked by the major rule) |
 | `deploy.sh status --json` | one line of JSON on stdout, nothing else |
-| `deploy.sh main` | build main on the server (not used by the agent). Options without a command also mean this (`deploy.sh --by x` = `deploy.sh main --by x`) |
+| `deploy.sh main` | build main on the server (not used by `halite-host`). Options without a command also mean this (`deploy.sh --by x` = `deploy.sh main --by x`) |
 
-Options may come in any order after the command. **Agent rule:** the command (`vX.Y.Z`, `rollback` or `status`) is always the first argument and is never omitted; the driver builds the argument list from a closed set of forms and has a test that no form starts with an option, because a missing command would build and deploy `main`. `--by` must match `^[a-z0-9][a-z0-9-]{0,38}$`, otherwise exit 2. Versions are validated against `^v\d+\.\d+\.\d+$` before anything runs (the agent's own rule, 1–4 digits per part with no leading zeros, is stricter; see design §2.3).
+Options may come in any order after the command. **Rule for `halite-host`:** the command (`vX.Y.Z`, `rollback` or `status`) is always the first argument and is never omitted; the driver builds the argument list from a closed set of forms and has a test that no form starts with an option, because a missing command would build and deploy `main`. `--by` must match `^[a-z0-9][a-z0-9-]{0,38}$`, otherwise exit 2. Versions are validated against `^v\d+\.\d+\.\d+$` before anything runs (`halite-host`'s own rule, 1–4 digits per part with no leading zeros, is stricter; see design §2.3).
 
 ## Exit codes → job outcome
 | Code | Meaning | Halite outcome |
@@ -29,10 +29,10 @@ Options may come in any order after the command. **Agent rule:** the command (`v
 ```json
 {"live":"v9.1.1","previous":"v9.1.0","healthy":true,
  "services":{"backend":"healthy","proxy":"running"},
- "last":{"time":"2026-11-28T05:45:54+00:00","user":"mario-f","from":"v9.1.0","to":"v9.1.1","result":"ok"}}
+ "last":{"time":"2026-11-28T05:45:54+00:00","user":"lee-m","from":"v9.1.0","to":"v9.1.1","result":"ok"}}
 ```
 - `live`, `previous`, `last` may be `null`; `last.from` is `null` on a first deploy.
-- Versions may also be `main@<short-sha>` (main built on the server). The agent must accept this form in status, but only ever deploys `vX.Y.Z`.
+- Versions may also be `main@<short-sha>` (main built on the server). `halite-host` must accept this form in status, but only ever deploys `vX.Y.Z`.
 - `services.backend`: `healthy | starting | unhealthy | <container state> | down`; `services.proxy`: `running | <container state> | down`. `healthy` = backend healthy AND proxy running.
 - `last.result`: `ok | failed | reverted ok`.
 
@@ -40,6 +40,6 @@ Options may come in any order after the command. **Agent rule:** the command (`v
 A `vX.Y.Z` whose MAJOR differs from the live version's (either direction) is refused with exit 2 unless `--major` is passed. Not needed when nothing is live, when live is `main@…`, for same-major upgrades, or for rollback. Policy: a new major reaches production only after its review, so the dashboard's confirmation reads **"the review of this major version is done"**. The dashboard predicts the need by comparing the target's MAJOR with `live` from `status --json`, and passes `--major` only after that confirmation.
 
 ## Environment and requirements
-- The agent runs scripts with a cleared environment, so the project's agent config must provide `HOME` (or `DEPLOY_STATE_DIR`). Set `DEPLOY_STATE_DIR` / `DEPLOY_PROJECT` only if they differ from the defaults (`~/vclubroom-deploys`, `vclubroom-demo`). `IMAGE_REPO` belongs in the clone's `.env`.
+- `halite-host` runs scripts with a cleared environment, so the project's block in `/etc/halite-host/config.toml` must provide `HOME` (or `DEPLOY_STATE_DIR`). Set `DEPLOY_STATE_DIR` / `DEPLOY_PROJECT` only if they differ from the defaults (`~/vclubroom-deploys`, `vclubroom-demo`). `IMAGE_REPO` belongs in the clone's `.env`.
 - Needs bash, git, Docker Compose v2, flock (util-linux); curl optional.
 - State lives in `~/vclubroom-deploys`: `live`, `previous`, `history.log`.
