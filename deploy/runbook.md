@@ -47,7 +47,7 @@ The firewall entry has to come first, or the server can't connect.
 - [ ] Check: the server shows online on the Servers page, with its projects.
 
 ## Revoke a server
-- [ ] Dashboard → Servers → "Revoke", or `HC servers revoke <name>` (shows "<name>: revoked"). The server is refused within about 10 seconds ("control plane refused this host: this certificate isn't accepted …") and can't reconnect unless it's enrolled again; it keeps retrying with a growing wait (up to about a minute) until stopped.
+- [ ] Dashboard → Servers → "Revoke", or `HC servers revoke <name>` (shows "Host <name> revoked: its certificate is no longer accepted."). The server is refused within about 10 seconds ("control plane refused this host: this certificate isn't accepted …") and can't reconnect unless it's enrolled again; it keeps retrying with a growing wait (up to about a minute) until stopped.
 - [ ] Remove its addresses from `agents_v4` / `agents_v6` and run `sudo nft -f /etc/nftables.conf`.
 - [ ] If the server is being retired, stop and disable `halite-host` there (`sudo systemctl disable --now halite-host`).
 

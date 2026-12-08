@@ -73,7 +73,7 @@ The first three points go into the developer's sync protocol design, and each go
 
 - **The build:** archived from main at 27f392c (with #82 and #83; checked as main's tip) and uploaded with the owner's yes, given to the app's developer directly; Apple processed it as valid.
 - **Before internal testers can install it:** the owner's export-compliance answer in App Store Connect.
-- **The `v0.2.0` tag:** approved by the owner to the repository workflow directly on 2026-12-08; not yet made.
+- **The `v0.2.0` tag:** approved by the owner to the repository workflow directly on 2026-12-08, and made on 27f392c, the commit TestFlight 0.2.0 (2) was built from (annotated "Halite Vault 0.2.0 (2)"; checked).
 - **Set up in App Store Connect by the owner:** the internal testing group; App Privacy "Data Not Collected"; every country except France, which needs an ANSSI encryption declaration first; Mac and Vision Pro availability off, since there is no Apple silicon Mac to test on; the agreements and the EU Digital Services Act trader details; the subtitle "Encrypted two-factor codes". The listing's copy is in the mobile design's `vault.md` §12.
 - **Before the public release:** the pages halite.sh/privacy/vault and halite.sh/support/vault, from the developer with the web design, on Cloudflare's static hosting.
 - **Later, before Mac availability or a VoiceOver claim in the listing:** the Mac check (F-7) and the VoiceOver pass.

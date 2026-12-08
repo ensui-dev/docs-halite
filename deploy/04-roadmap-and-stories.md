@@ -218,35 +218,31 @@ The project's CI builds the images on `push: tags`, as now. The version appears 
   - for a version not higher than the latest release, see R-5.
 
   The audit records both the computed and the chosen version.
-- **E10-S3 Tagging on the forge.** Create the tag through the forge with the stored credential (R-1, R-2), on the commit chosen under R-4. Record who released it, what was computed and chosen, and the commit. Then follow the release:
-  - "Released, waiting for images" until every registry repository has the version (*provisional wording*: the design will map it to pattern 6's job words, probably a Release job that is Running with the detail "Waiting for images from CI", then Succeeded or Failed);
-  - after a timeout, a failed state that links to the project's CI (R-4).
+- **E10-S3 Tagging on the forge.** Create the tag through the forge with the stored credential (R-1, R-2), on the commit chosen under R-4. Record who released it, what was computed and chosen, and the commit. Then follow the release as a Release job in pattern 6's words (DS40): Running while it tags and then waits ("Waiting for its images: 1 of 2 registry repositories have them."), then Succeeded, or Failed after the wait, or Not started if the forge refuses the tag.
 - **E10-S4 The changelog.** Draft the release's changelog from the same commits (R-6), in the same flow.
 - **E10-S5 Web and phone.** The action on the web pages and in the Halite app, with the same checks and confirmation (R-7).
 
-**Open decisions (for the owner):**
+**Decisions** (R-1 and R-2 still open; the rest decided by the owner on 2026-12-08, D124):
 - **R-1 The forge credential.** Either:
   - a fine-grained token limited to one repository, with contents write;
   - or a GitHub App installed on the chosen repositories.
 
   *Security note:* either can create tags, and a tag triggers a release build and, through E7, a deploy to QA. So the credential is as sensitive as deploying.
 - **R-2 Where the credential is stored.** Options: encrypted to a server's key like D122's secrets, or encrypted in Deploy's database. D122 encrypts values for a target server's halite-host key to read, but here Deploy itself must use the credential, so it doesn't fit as is. *To settle with the developer:* how the credential is protected at rest, and who can replace it.
-- **R-3 Who can release.** Which role may release, whether a fresh second factor is needed (as for signed actions, D40 in the app and D123 on the web), and what the audit records.
-- **R-4 What the tag points at, and failure.**
-  - The tag points at either the default branch's head, or a chosen commit shown in the preview.
-  - When CI fails or the images never appear: the waiting state above, then a timeout. How long, and what the person can do then. A tag can't be quietly reused, so the next attempt is a new version.
-- **R-5 A version not higher than the latest release.** Either refused, or allowed with a reason that the audit records.
-- **R-6 The changelog draft.** Whether it comes from the same commits as the version, through `halite-changelog`.
-- **R-7 Web and phone parity.** Whether the Halite app gets Release at the same time as the web, or later. *The mobile design's view, sent to the owner:* at the same time, with the forge credential, the per-project timeout, choosing a commit other than the head, and editing the changelog draft kept to the web.
-- *A wording point for the owner (raised by the mobile design):* the approved changelog wording (the mobile design's DM23, the web design's W-CL-1 (a)) allows "release" only as a noun, while this action uses it as a verb.
-- **R-8 Before 1.0.** `halite-changelog` suggests minor, not major, for a breaking change before 1.0 (E8-S1). Should Release follow it?
+- **R-3 Who can release** (*decided, D124: option a*): deployers and admins of the chain's first stage, with "Confirm it's you" (D123's window on the web, the device key on phones). The audit records who, the commit and branch, the suggested and chosen versions, and the result.
+- **R-4 What the tag points at, and failure** (*decided, D124: option a*): the newest commit on the chain's release branch ("Release from"), fixed when the dialog opens. If the images don't appear within the wait (60 minutes by default, set per chain; a project outside a chain is its own chain), the job fails: "v1.6.0 stays tagged on GitHub, so release the fix as a new version." Tags are never reused.
+- **R-5 A version not higher than the latest release** (*decided, D124: option a*): refused.
+- **R-6 The changelog draft** (*decided, D124: option a*): it comes from the same commits; the changelog CI uploads still wins.
+- **R-7 Web and phone parity** (*decided, D124: option a*): phones get Release at the same time as the web. On phones, the release settings and access, the wait limit, commit links and editing highlights are web only.
+- **The word "release"** (*decided, D124: W-RL-1 option a*): "release" is also a verb, meaning make a new version (tag a commit for CI to build), never putting a version live, which is "deploy". This amends the design's glossary (D11) and the changelog wording (W-CL-1 (a), DM23).
+- **R-8 Before 1.0** (*decided, D124: option a*): follow `halite-changelog`, so a breaking change before 1.0 suggests minor.
 - **Reading commits and tagging** (*engineering, the developer's choice*): through the forge's API, not a clone. Commits come from GitHub's `GET /repos/{owner}/{repo}/compare/{base}...{head}`, or Forgejo's equivalent, since the last final tag. So there's no repository on the Deploy server and no disk to manage, and it uses the same credential as tagging (contents write covers reading).
   - *Every commit counts:* Deploy pages through the forge's API (GitHub's compare or list-commits with `per_page` and `page`, and Forgejo's equivalents) always to the end of the range since the last final tag, not just GitHub's first 250, so the bump, the preview of the commits that count and a changelog draft (R-6) all come from the same complete list. A safety cap of 5,000 commits remains: only past it does Release say the suggestion may be too low and point to choosing the version. The source is the forge's commits, not the changelog's Unreleased data: when the changelog's "Next version" (D35) lags, the Release confirmation shows the version computed from the forge, and the two can briefly differ (wording to come from the design).
   - *Tags* are lightweight, made through GitHub's git refs API or Forgejo's `POST /repos/{owner}/{repo}/tags`, so both forges are covered. Tags are never deleted or reused.
   - *Seeing the images:* through the registry webhook, as Deploy's version list already does. A live CI status would need extra scope, so it's optional and depends on R-1.
   - *The timeout:* the developer proposes 60 minutes by default, changeable per project (for R-4).
 
-*Open until the owner answers:* all of R-1 to R-8, among them R-1 to R-3 (forge write access, which today is read-only; who may release; the second factor). The design brings these to the owner with options and a recommendation.
+*Decided on 2026-12-08 (D124):* R-3 to R-8 and the word "release"; the success notification ("Released v1.6.0" to the person who released) is on by default. *Still open:* R-1 and R-2, the forge credential and where it's stored (with the developer and the owner); today Deploy's forge access is read-only.
 
 ## The Next.js pages (D57, D114, D115, D118, D120, D121)
 - **The skeleton and the first page** (merged on 2026-12-07 as halite-deploy PR #81, 34e3ef2, from c538569; CI passed, every job including the pages loaded in a browser, checked; as described by the developer, and checked where noted):
