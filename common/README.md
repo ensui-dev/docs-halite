@@ -43,6 +43,8 @@ Then: Halite Deploy's `web/` skeleton (halite-deploy PR #81; see `../deploy/04-r
 
 **ConfirmDialog** (merged on 2026-12-07 as halite-common PR #33, b37fd2f, from 26b7878; after `v0.7.0`, not yet in a release; as described in the pull request): the design's sensitive confirmation (pattern 2) as an `@halite/ui` component: the action as a question with its target, the consequences, an optional required acknowledgement such as the major-version checkbox, a slot for "Confirm it's you", the server's sentence on refusal, and Cancel then a confirm button named like the title's verb. A React Aria modal alert dialog: focus moves in, Escape and Cancel close it (not while sending), and Enter confirms only from the confirm button. Halite Deploy's write pages use it first, pinned to the merge commit until the next tag. Additive, with no new dependencies.
 
+**Made-up names in tests and examples** (merged on 2026-12-08 as halite-common PR #34, f49d905, from 91edfef; after `v0.7.0`, not yet in a release; tests and examples only, as described in the pull request): `lee-m`, "Lee Moreau" and `lee@example.net` replace the owner's name; the initials test now reads "Lee Moreau" → "LM". See the README's conventions.
+
 ## Releases
 | Tag | Contents |
 |---|---|

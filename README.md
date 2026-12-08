@@ -32,6 +32,7 @@ Folders for apps that haven't started are created when their planning begins.
 - Documents state what is decided and built; anything not yet verified is marked as such.
 - Decision numbers (D1, D2, …) are shared across the suite and app decision files.
 - Story IDs are per app: `E<epic>-S<story>`.
+- Examples and tests use a made-up person (`lee-m`, "Lee Moreau", `lee@example.net`), never the owner's name; `LICENSE` keeps its copyright line. The owner's request, confirmed by the owner to the repository workflow directly on 2026-12-08; done here in docs-halite PR #220 and in the code in halite-deploy PR #99 (d3f359e, from 7080594), halite-common PR #34 (f49d905, from 91edfef) and halite-id PR #31 (1bc1b87, from 1869b50), all merged on 2026-12-08 (tests and examples only; as described in the pull requests).
 
 Licence: [MIT](LICENSE)
 
