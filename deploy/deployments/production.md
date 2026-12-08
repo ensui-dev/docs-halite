@@ -166,7 +166,7 @@ Reported by the developer on 2026-12-03, as relayed from Virtual Clubroom's deve
 
 **Released:** see [../04-roadmap-and-stories.md](../04-roadmap-and-stories.md) and [../README.md](../README.md) (tag `v0.10.0` on 1e6a4cf, checked).
 
-**Installed** on 2026-12-08 by the developer (as reported by the developer; the owner's OK was not relayed to the docs). As read from the server by the developer:
+**Installed** on 2026-12-08 by the developer, with the owner's OK given to the developer directly that day (as reported by the developer). Before installing, the developer compared the server's copy of the installer with the `v0.10.0` tag and took a backup. As read from the server by the developer:
 - **Version:** "halite-deploy 0.10.0 (halite-core 0.6.0) protocol 1", on Debian, x86-64.
 - **The pages:** `halite-deploy-web` runs on 127.0.0.1:3000 with the bundled Node.js v26.14.0. The installer added `web.frontend_secret_file = /etc/halite-deploy/frontend-secret`.
 - **`config.toml`:** `[web]` listens on 127.0.0.1:8080 with `public_url = "https://deploy.halite.sh"`; `[hosts]` as in the table above; `[halite_id]` at `https://id.halite.sh`.
@@ -174,4 +174,4 @@ Reported by the developer on 2026-12-03, as relayed from Virtual Clubroom's deve
 - **The tunnel:** `cloudflared` is a remote-managed tunnel (`tunnel run --token-file`), so its routes, including the pages' paths, are set in the Cloudflare dashboard, not in a file on the server.
 - **Backups:** the daily timer writes to `/var/lib/halite-deploy/backups` and keeps the newest 14.
 
-**Checked from outside** (by the documentation review, 2026-12-08): `/healthz` reports `halite-deploy` 0.10.0, `core_version` 0.6.0, status ok, with the `database` check ok. `/`, `/history` and `/projects` answer 303 to `/login` with the control plane's fixed CSP, and `/_next/` answers 404. *So the pages don't appear to be routed yet:* the tunnel routes for `/`, `/history`, `/jobs/{id}`, `/jobs/{id}/live` and `/_next/*` need the owner's OK and are set in the Cloudflare dashboard. Not yet reported as done.
+**Checked from outside** (by the documentation review, 2026-12-08): `/healthz` reports `halite-deploy` 0.10.0, `core_version` 0.6.0, status ok, with the `database` check ok. `/`, `/history` and `/projects` answer 303 to `/login` with the control plane's fixed CSP, and `/_next/` answers 404. *The pages aren't routed yet* (confirmed by the developer): the developer couldn't reach the Cloudflare dashboard and asked the owner to add, for `deploy.halite.sh`, the paths `^/$`, `^/history$`, `^/jobs/[0-9]+(/live)?$` and `^/_next/.*` to `http://localhost:3000`, placed before the catch-all to `localhost:8080`. *Not yet done*; the developer checks them from outside once they're set.
