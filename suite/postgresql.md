@@ -14,4 +14,4 @@ Status: **in production since 2026-12-01** (19:33–19:35 UTC), following D38 an
 
 ## Notes from the documentation review
 - **Who owns the tables.** With peer authentication, each app's system user connects as its own database role. If that role also owns the tables, it can drop the insert-only audit triggers, as the app can with SQLite today. PostgreSQL makes a stronger split possible: a separate owner role for migrations, and the app's role granted only what it needs (on the audit table, `INSERT` and `SELECT` only). **Adopted, decision D48 (owner's decision on 2026-12-01):** halite-db's `roles` module, in halite-common PR #8. Restoring then needs the superuser: `sudo halite-<app> restore`.
-- **Breaking glass.** Halite Deploy's agents can still deploy when the control plane is down ([../deploy/runbook.md](../deploy/runbook.md), "Deploy when the control plane is down"); that path doesn't depend on PostgreSQL.
+- **Breaking glass.** Halite Deploy's servers can still deploy when the control plane is down ([../deploy/runbook.md](../deploy/runbook.md), "Deploy when the control plane is down"); that path doesn't depend on PostgreSQL.

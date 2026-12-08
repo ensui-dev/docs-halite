@@ -20,7 +20,7 @@ The CI/CD flow must be efficient, easy, fast and stable, with a good experience 
 | Easy to start | add a server and a project in < 10 minutes following the dashboard alone (copy-paste enrolment command, config check with clear errors) |
 | Clear at a glance | home page answers "what's live where, is it healthy, what happened last" without clicking |
 | Clear when it fails | every failure says what happened, what state production is in now, and what to do next; no raw stack traces |
-| Stable | the agent survives control-plane outages and network drops without intervention; upgrades of Halite never interrupt running apps; no deploy is ever started twice |
+| Stable | `halite-host` survives control-plane outages and network drops without intervention; upgrades of Halite never interrupt running apps; no deploy is ever started twice |
 | Safe by default | destructive or major actions need explicit confirmation; nothing is deployed on a webhook unless a project opts in |
 | Efficient | the footprint budgets in §1.5 |
 | Consistent | the same components and wording across all Halite apps (halite-ui) |
@@ -29,7 +29,7 @@ The CI/CD flow must be efficient, easy, fast and stable, with a good experience 
 
 | Role | Can |
 |---|---|
-| **Admin** | everything below, plus manage users, projects, servers (enrol, revoke agents), settings |
+| **Admin** | everything below, plus manage users, projects, servers (enrol, revoke), settings |
 | **Deployer** | deploy and roll back projects they are assigned to; view everything |
 | **Viewer** | view status, history and logs |
 
@@ -37,23 +37,23 @@ There will be very few users (the owner, maybe one or two collaborators). No sel
 
 ## 1.3 Functional requirements (first release, "v0.1")
 
-**Servers and agents** (F1–F4 met as of E4-S3; see design §2.5–2.6)
-- F1. An admin adds a server and gets a one-time enrolment command to run on it. The agent enrols, then appears online.
-- F2. The dashboard shows each agent: online/offline, last heartbeat, agent version, projects it manages.
-- F3. An admin can revoke an agent; it is disconnected at once and can't reconnect.
+**Servers** (F1–F4 met as of E4-S3; see design §2.5–2.6)
+- F1. An admin adds a server and gets a one-time enrolment command to run on it. The server enrols, then appears online.
+- F2. The dashboard shows each server: online/offline, last heartbeat, `halite-host` version, projects it manages.
+- F3. An admin can revoke a server; it is disconnected at once and can't reconnect.
 
 **Projects and versions** (F4 met in E4-S3; F5–F6 met in E4-S4)
-- F4. An admin defines a project: name, the image repositories it uses, and which agent runs it.
+- F4. An admin defines a project: name, the image repositories it uses, and which server runs it.
 - F5. The dashboard lists the project's available versions (semantic-version tags read from the container registry), newest first, with the live one marked.
 - F6. The version list refreshes on a registry/forge webhook (signed) and on demand; it is cached otherwise.
 
 **Deploying** (F7 and F9–F12 met in E4-S5, F8 by the script driver)
-- F7. A deployer picks a version and confirms; the agent deploys it.
-- F8. Deploys follow a fixed sequence on the agent: pre-deploy hook (database backup), pull images, restart services one at a time with a health check after each, post-deploy hook. If a health check fails, the agent reverts to the previous version automatically.
+- F7. A deployer picks a version and confirms; the server deploys it.
+- F8. Deploys follow a fixed sequence on the server: pre-deploy hook (database backup), pull images, restart services one at a time with a health check after each, post-deploy hook. If a health check fails, the server reverts to the previous version automatically.
 - F9. Rollback: one action returns to the previous version. Deploying any older version works the same as deploying a new one.
 - F10. Deploy output streams live to the dashboard.
 - F11. Only one deploy per project runs at a time; a second request is refused with a clear message.
-- F12. If the agent is offline, the deploy is refused (not queued).
+- F12. If the server is offline, the deploy is refused (not queued).
 
 **Record** (F13–F14 met in E3-S5 and E4-S6)
 - F13. Deploy history per project: version, who, when, duration, outcome, log.
@@ -64,11 +64,11 @@ There will be very few users (the owner, maybe one or two collaborators). No sel
 - F16. Sessions expire after inactivity (default 12 h) and can be revoked; users can see and end their own sessions.
 
 **Break glass**
-- F17. Every deploy action remains possible by hand on the server (the agent's own command line) if the control plane is down.
+- F17. Every deploy action remains possible by hand on the server (`halite-host`'s own command line) if the control plane is down.
 
 ## 1.4 Later (not v0.1)
 
-API tokens so CI can deploy on release · a JSON API for the Halite app's dashboard (its milestone M2, suite decision D19) · notifications (email, webhook) · approvals before production (now epic E7, deployment chains, D64) · container image signature verification · container stats and logs viewer · several environments per project (staging, production; now E7's QA → production chains, D64) · multiple agents per project (several machines) · Forgejo OAuth sign-in · hash-chained audit log export.
+API tokens so CI can deploy on release · a JSON API for the Halite app's dashboard (its milestone M2, suite decision D19) · notifications (email, webhook) · approvals before production (now epic E7, deployment chains, D64) · container image signature verification · container stats and logs viewer · several environments per project (staging, production; now E7's QA → production chains, D64) · several servers per project · Forgejo OAuth sign-in · hash-chained audit log export.
 
 ## 1.5 Non-functional requirements
 
@@ -76,20 +76,20 @@ Budgets come from the prototype benchmark ([benchmark/language-comparison.md](be
 
 | Area | Requirement |
 |---|---|
-| Agent memory | ≤ 4 MB private memory idle; ≤ 10 MB during a deploy (child processes excluded) |
-| Agent binary | ≤ 5 MB, statically linked (musl), no runtime dependencies |
-| Agent startup | connected within 50 ms of start (network permitting) |
-| Agent reconnect | exponential backoff 1 s → 60 s with jitter; resumes without operator action |
+| `halite-host` memory | ≤ 4 MB private memory idle; ≤ 10 MB during a deploy (child processes excluded) |
+| `halite-host` binary | ≤ 5 MB, statically linked (musl), no runtime dependencies |
+| `halite-host` startup | connected within 50 ms of start (network permitting) |
+| `halite-host` reconnect | exponential backoff 1 s → 60 s with jitter; resumes without operator action |
 | Control plane memory | ≤ 30 MB RSS idle, ≤ 60 MB under normal use |
 | Control plane footprint | one binary + one SQLite file + one data directory; all static assets embedded |
 | Page speed | server render p95 < 10 ms for pages without remote calls; first byte of a streamed page < 20 ms |
 | Frontend | no JavaScript build step; works with JavaScript disabled for read-only pages; no third-party CDNs |
-| Availability | the control plane being down never affects running applications; agents keep running and reconnect |
+| Availability | the control plane being down never affects running applications; servers keep running and reconnect |
 | Backups | daily online backup of the SQLite database and the CA material |
 | Portability | Linux x86-64 and arm64 |
 | CI | fmt, clippy (warnings as errors), tests, dependency audit, licence check, fuzzing of every parser, footprint budget checks |
 
-How CI checks the agent budgets (story E1-S3): medians of 5 runs of `bench/footprint.py` must stay within idle private memory 4 MB, private memory after 2,000 pings 10 MB, peak private memory during a deploy 10 MB, binary 5 MB, and start-to-`hello` 200 ms. The 200 ms gate is looser than the 50 ms startup requirement because shared CI machines are noisy; the summary still shows the 50 ms target, and the requirement itself is unchanged.
+How CI checks `halite-host`'s budgets (story E1-S3): medians of 5 runs of `bench/footprint.py` must stay within idle private memory 4 MB, private memory after 2,000 pings 10 MB, peak private memory during a deploy 10 MB, binary 5 MB, and start-to-`hello` 200 ms. The 200 ms gate is looser than the 50 ms startup requirement because shared CI machines are noisy; the summary still shows the 50 ms target, and the requirement itself is unchanged.
 
 ## 1.6 Out of scope
 

@@ -4,8 +4,8 @@
 
 Self-hosted deployments for Docker Compose projects on VPSes, with pipelines and runners (CI) to follow. Code: the `ensui-dev/halite-deploy` repository, named halite-cicd until 2026-12-03 (GitHub redirects; pull request numbers carry over, so "halite-cicd PR #44" is halite-deploy PR #44).
 
-- **halite-agent** runs on each application server. It connects *out* to the control plane over mutual TLS, accepts only a fixed set of commands (deploy a version, roll back, status) for the projects in its local config, and deploys with health checks and automatic revert.
-- **halite-deploy** is the control plane: one Rust binary with the web dashboard (axum + Maud + htmx), the agent listener, an internal CA for agent certificates, and a PostgreSQL database (SQLite until v0.2.x).
+- **halite-host** runs on each application server. It connects *out* to the control plane over mutual TLS, accepts only a fixed set of commands (deploy a version, roll back, status) for the projects in its local config, and deploys with health checks and automatic revert.
+- **halite-deploy** is the control plane: one Rust binary with the web dashboard (axum + Maud + htmx), the host listener, an internal CA for the servers' certificates, and a PostgreSQL database (SQLite until v0.2.x).
 
 ## Documents
 1. [Requirements](01-requirements.md)
@@ -15,7 +15,7 @@ Self-hosted deployments for Docker Compose projects on VPSes, with pipelines and
 5. [Decisions](05-decisions.md) (suite-wide ones: [../suite/decisions.md](../suite/decisions.md))
 6. [Script driver contract](06-script-driver-contract.md): what a project's deploy script must do to be driven by Halite
 - [Installing the control plane](install-control-plane.md)
-- [Installing the agent on a server](install-agent.md)
+- [Installing halite-host on a server](install-host.md)
 - [Backups and restore](backup-restore.md)
 - [Runbook](runbook.md): upgrades, break-glass deploys, enrolling and revoking servers, lost admin access, CA rotation
 - [Production deployment](deployments/production.md): the owner's live installation

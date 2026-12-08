@@ -12,10 +12,10 @@ How to set up `halite-deploy` on its own server (decision D4: a small VPS). Matc
 
   `halite-deploy db-setup-sql` and `db-protect-sql` only print the SQL, so you can read it first. The app connects over the Unix socket with peer authentication, so no password exists anywhere. **If `database_url` is set to something else**, the installer leaves the database alone: you create it beforehand, the installer **doesn't protect the audit log**, and restores run as the service user (as root, `restore` refuses any database but the default one). To protect it anyway, see "Protecting a database with a custom `database_url`" below. Without PostgreSQL, the installer stops with "PostgreSQL isn't installed: install it first …".
 - A server with systemd and the `ca-certificates` package (needed to reach container registries), and root access.
-- A DNS name for the agent port (agents connect to it; it goes into the listener's certificate), set to **DNS only** if it's on Cloudflare (its proxy can't carry the mutual-TLS connection), and for the dashboard a Cloudflare Tunnel (a "Published application" to `http://127.0.0.1:8080`). Cloudflare Access in front of the dashboard is optional; if you use it, leave `/hooks/` open for registry webhooks (decision D3 and design §2.5).
+- A DNS name for the host port (servers connect to it; it goes into the listener's certificate), set to **DNS only** if it's on Cloudflare (its proxy can't carry the mutual-TLS connection), and for the dashboard a Cloudflare Tunnel (a "Published application" to `http://127.0.0.1:8080`). Cloudflare Access in front of the dashboard is optional; if you use it, leave `/hooks/` open for registry webhooks (decision D3 and design §2.5).
 
 ## 1. Install
-From the release's `halite-deploy-vX.Y.Z-linux-<arch>.tar.gz` (static builds for x86-64 and arm64; check it against `SHA256SUMS` as for the agent):
+From the release's `halite-deploy-vX.Y.Z-linux-<arch>.tar.gz` (static builds for x86-64 and arm64; check it against `SHA256SUMS` as for `halite-host`):
 ```sh
 tar -xzf halite-deploy-vX.Y.Z-linux-x86_64.tar.gz && cd halite-deploy-vX.Y.Z-linux-x86_64
 sudo ./install-deploy.sh --no-start
@@ -29,7 +29,7 @@ The installer creates the system user `halite-deploy`, installs `/usr/local/bin/
 sudoedit /etc/halite-deploy/config.toml
 ```
 ```toml
-data_dir = "/var/lib/halite-deploy"          # the agents' CA and secret.key (managed by systemd); up to 0.2.x also the SQLite database
+data_dir = "/var/lib/halite-deploy"          # the hosts' CA and secret.key (managed by systemd); up to 0.2.x also the SQLite database
 # database_url = "postgres:///halite_deploy?host=/run/postgresql"   # from 0.3.0; this is the default
 
 [web]
@@ -37,9 +37,9 @@ listen = "127.0.0.1:8080"                  # loopback; published through the Clo
 public_url = "https://halite.example.net"  # used for links, the Origin check and HSTS
 client_ip_header = "CF-Connecting-IP"      # behind Cloudflare, the client's real address
 
-[agents]
-listen = "[::]:7443"                       # the agent port (mutual TLS); [::] covers IPv4 and IPv6
-address = "halite.example.net:7443"        # what agents connect to; its host goes into the certificate
+[hosts]
+listen = "[::]:7443"                       # the host port (mutual TLS); [::] covers IPv4 and IPv6
+address = "halite.example.net:7443"        # what servers connect to; its host goes into the certificate
 ```
 All fields: design §2.5.
 
@@ -50,7 +50,7 @@ sudo ./install-deploy.sh --admin <your-login>
 The installer checks the configuration as the service user (and stops with instructions if it isn't usable), creates the admin account and prints your one-time setup link (valid 1 hour), then enables and starts the service. The link signs in as the new admin, so don't leave it in shared logs. Open the link to choose a password and set up your authenticator app (design §2.5, Accounts).
 
 ## 4. Firewall
-Open the agent port (7443 above) only to your agents' addresses, for IPv4 and IPv6 (decision D3). The dashboard listens on loopback only; reach it through the Cloudflare Tunnel. With nftables, a table of its own leaves your other rules (SSH included) untouched; this is how the production server does it:
+Open the host port (7443 above) only to your servers' addresses, for IPv4 and IPv6 (decision D3). The dashboard listens on loopback only; reach it through the Cloudflare Tunnel. With nftables, a table of its own leaves your other rules (SSH included) untouched; this is how the production server does it:
 ```
 table inet halite {
     set agents_v4 { type ipv4_addr; flags interval; elements = { 203.0.113.10 } }
@@ -63,21 +63,21 @@ table inet halite {
     }
 }
 ```
-Put it in `/etc/nftables.conf` (the example addresses are placeholders) and run `systemctl enable --now nftables`. Check from outside that 7443 is filtered, and from an agent's server that it connects.
+Put it in `/etc/nftables.conf` (the example addresses are placeholders) and run `systemctl enable --now nftables`. Check from outside that 7443 is filtered, and from an enrolled server that it connects.
 
 ## Admin commands
 Run them as the service user, never as root (they refuse to, because root-owned files would break the service):
 ```sh
-sudo -u halite-deploy halite-deploy agent add <server> --config /etc/halite-deploy/config.toml
+sudo -u halite-deploy halite-deploy servers add <server> --config /etc/halite-deploy/config.toml
 sudo -u halite-deploy halite-deploy user add <login> --role deployer --config /etc/halite-deploy/config.toml
 # from v0.5.0 (E7-S1, halite-deploy PR #44, merged, in v0.5.0, in production since 2026-12-03): link projects in order, first stage first
 sudo -u halite-deploy halite-deploy chain add <name> <qa project> <production project> --config /etc/halite-deploy/config.toml
 sudo -u halite-deploy halite-deploy audit --config /etc/halite-deploy/config.toml
 ```
-Next: [install the agent on each application server](install-agent.md).
+Next: [install `halite-host` on each application server](install-host.md).
 
 ## Backups
-The installer enables a daily backup (03:00 plus up to an hour) into `/var/lib/halite-deploy/backups`, keeping 14 (from 0.3.0 a `pg_dump` of the database plus the CA and `secret.key`). They're on the same disk, so **copy them off the server** (rsync or restic from another machine, preferably encrypted): each backup holds the agents' CA key and `secret.key`. How to restore: [backup-restore.md](backup-restore.md).
+The installer enables a daily backup (03:00 plus up to an hour) into `/var/lib/halite-deploy/backups`, keeping 14 (from 0.3.0 a `pg_dump` of the database plus the CA and `secret.key`). They're on the same disk, so **copy them off the server** (rsync or restic from another machine, preferably encrypted): each backup holds the hosts' CA key and `secret.key`. How to restore: [backup-restore.md](backup-restore.md).
 
 ## Protecting a database with a custom `database_url`
 The installer only automates the default local setup (intended, confirmed by the developer on 2026-12-01). On another PostgreSQL server you can set up the same protection (D48) by hand:

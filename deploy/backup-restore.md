@@ -1,6 +1,6 @@
 # Backups and restore (control plane)
 
-Built in story E5-S2 (halite-cicd PR #23, merged). Agents keep no state that needs backing up: their key and certificate can be re-issued by enrolling again, and job results live on the control plane.
+Built in story E5-S2 (halite-cicd PR #23, merged). Servers running `halite-host` keep no state that needs backing up: their key and certificate can be re-issued by enrolling again, and job results live on the control plane.
 
 **Two formats.** Up to 0.2.x (in production until 2026-12-01) the database is SQLite and backups use format 1, described from "What a backup contains" below. **From 0.3.0 the database is PostgreSQL** (D38, D47; halite-cicd PR #38, released in v0.3.0 and in production since 2026-12-01, on halite-db from halite-common PR #8, `v0.4.0`): backups use format 2, described in the next section. Version 0.3.0 refuses format 1 backups, saying they come from before the move to PostgreSQL and pointing to `halite-cicd migrate-from-sqlite`.
 
@@ -39,13 +39,13 @@ Checked against halite-common PR #8, halite-cicd PR #38 and halite-id PR #15 on 
 ### What a backup contains
 `halite-deploy backup` writes a folder named after the time (`<YYYYMMDDTHHMMSSZ>`, with `-002`, `-003`, … for several in the same second) containing:
 - `halite.db`: a consistent copy of the database made with SQLite's `VACUUM INTO`, safe while the control plane is running;
-- `ca/ca.key`, `ca/ca.pem`, `ca/server.key`, `ca/server.pem`: the agents' certificate authority and the agent listener's certificate;
+- `ca/ca.key`, `ca/ca.pem`, `ca/server.key`, `ca/server.pem`: the hosts' certificate authority and the host listener's certificate;
 - `secret.key`: the key that opens stored registry credentials and webhook secrets;
 - `MANIFEST`: the format (`halite-cicd-backup 1`), the program version, when it was made, and a SHA-256 checksum for every file.
 
 Each backup is built in a hidden `.partial` folder and renamed only when complete. Folders are 0700 and files 0600. The newest N backups are kept (default 14). Every backup is recorded in the audit log (`backup.create`), and the command ends with the reminder "Copy it off this server too, encrypted: it holds the CA key and secret.key." (the installer's closing note and the backup unit's comments say the same).
 
-**A backup is as sensitive as the server itself:** with the CA key, anyone could issue agent certificates your control plane accepts, or pose as your control plane to your agents; with `secret.key` they could open the stored registry passwords. Protect every copy accordingly.
+**A backup is as sensitive as the server itself:** with the CA key, anyone could issue server certificates your control plane accepts, or pose as your control plane to your servers; with `secret.key` they could open the stored registry passwords. Protect every copy accordingly.
 
 ### Automatic daily backups
 `install-deploy.sh` installs and enables two systemd units:
@@ -77,4 +77,4 @@ sudo -u halite-deploy halite-deploy backup --config /etc/halite-deploy/config.to
 
 The restore is recorded in the restored database's audit log (`backup.restore`). Audit entries written between the backup and the restore exist only in the `pre-restore-<time>` copy, so keep that copy if you need them.
 
-**Restoring onto a new server:** install the control plane there ([install-control-plane.md](install-control-plane.md)), copy the backup over, and restore. Because the same CA and `secret.key` come back, enrolled agents keep working (point the agents' DNS name at the new server) and stored secrets still open.
+**Restoring onto a new server:** install the control plane there ([install-control-plane.md](install-control-plane.md)), copy the backup over, and restore. Because the same CA and `secret.key` come back, enrolled servers keep working (point the hosts' DNS name at the new server) and stored secrets still open.

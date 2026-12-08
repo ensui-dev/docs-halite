@@ -130,7 +130,7 @@ Decisions that apply to every Halite app. Numbers are shared with the per-app de
 | — | Use a local Linux build path for iOS? | depends on the Apple SDK licence terms (D22) |
 | — | Mobile sign-in broker enforcement (D54): server design | still to plan; the approved design pattern for approving a sign-in on the phone uses typed number matching, a 2-digit number shown on the sign-in page and typed on the phone (DS22), which the server design has to support |
 | — | Halite Dash's place in the order (D56) | to plan with the owner |
-| — | Halite Fleet (D81): how existing setups move over (Halite Deploy's agents and projects) | the agents and their certificates: decided by D83; Halite Deploy's projects: to decide with the owner, through the design workspace |
+| — | Halite Fleet (D81): how existing setups move over (Halite Deploy's servers and projects) | the servers and their certificates: decided by D83; Halite Deploy's projects: to decide with the owner, through the design workspace |
 | — | Stats and admin APIs each app exposes to Halite Dash (D56) | to plan |
 | — | How Halite Dash degrades when some apps aren't connected (D56, D44) | to plan; under D44, each app must stay fully manageable on its own (its own pages and command line), with Dash an optional layer on top |
 | — | Halite Dash's admin access model (D56) | to plan; from the documentation review: a control panel that can change every connected app's settings and Halite ID's policies is a high-value target. Options to weigh: Dash acts with the admin's own token for each app (so each app still checks the person's role and records the change in its own audit log) rather than with a standing Dash credential, and changes need a fresh sign-in or a second factor |

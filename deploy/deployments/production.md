@@ -29,7 +29,7 @@ The owner's live installation. Specific to this deployment; the general procedur
 | Project | `name = "vclubroom"`, `driver = "script"`, `script = "/home/deploy/vclubroom/deploy/deploy.sh"`, `env = { HOME = … }`, `major_flag = "--major"`, `timeout = "20m"` |
 | Connection | over IPv6, allowed by the control plane's `/64` firewall set; agent memory 2.8 MB RSS |
 | Upgraded | to halite-agent **0.6.0** on 2026-12-06, 23:12 UTC, connecting to `agents.halite.sh:7443` (below); first, on 2026-11-28 17:07 UTC, to a build of halite-cicd PR #26 (security review fixes: script directory checks, "text file busy" retry); `halite-agent check` run against the production config first, then `install.sh --user deploy`; reconnected within a second |
-| Fixes found | the agent unit's umask changed to 0022 (PR #25, security model §3.4); `deploy.sh` had mode 775 from the deploy user's umask and was set to 755 (install-agent.md) |
+| Fixes found | the agent unit's umask changed to 0022 (PR #25, security model §3.4); `deploy.sh` had mode 775 from the deploy user's umask and was set to 755 (install-host.md) |
 
 ## Incident: production clone fast-forwarded (2026-11-28)
 While setting up the agent, `deploy.sh status --json` was run on the Hetzner server without first reading that server's copy of the script. It was still the version from before the script contract, which treats any argument as a git ref: it fetched and fast-forwarded the production clone from `44e7471` to `6b17643`. Nothing was rebuilt or restarted. Lesson for the runbook (E5-S3): read the server's copy of a script before running it, since it may not be the version in the repository.
@@ -60,7 +60,7 @@ Done by the developer with the owner's OK:
 
 **Not yet:**
 - *Done 2026-12-01:* the owner role (D34) is deployed with v0.3.0.
-- The agent on Virtual Clubroom's server still runs the earlier build; v0.2.0's agent adds the busy-race fix. Upgrading it is a separate change on that server and needs the owner's OK ([../runbook.md](../runbook.md), "Upgrade an agent").
+- The agent on Virtual Clubroom's server still runs the earlier build; v0.2.0's agent adds the busy-race fix. Upgrading it is a separate change on that server and needs the owner's OK ([../runbook.md](../runbook.md), "Upgrade halite-host on a server").
 - Copying backups off the server (backup-restore.md), an operations task for the owner.
 
 ## v0.3.0 and PostgreSQL (2026-12-01)
