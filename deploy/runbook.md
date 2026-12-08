@@ -40,7 +40,7 @@ so `HC servers list` means `sudo -u halite-deploy halite-deploy servers list --c
 
 ## Enrol a new server
 The firewall entry has to come first, or the server can't connect.
-- [ ] On the control plane, add the server's IPv4 and IPv6 addresses (or its /64) to the `agents_v4` / `agents_v6` sets in `/etc/nftables.conf`, then `sudo nft -f /etc/nftables.conf`. See [Firewall](#firewall).
+- [ ] On the control plane, add the server's IPv4 and IPv6 addresses (or its /64) to the `hosts_v4` / `hosts_v6` sets in `/etc/nftables.conf`, then `sudo nft -f /etc/nftables.conf`. See [Firewall](#firewall).
 - [ ] Add the server: dashboard → Servers → "Add a server", or `HC servers add <name>`. Copy the one-time command (valid 15 minutes; keep it private).
 - [ ] On the server: install `halite-host` ([install-host.md](install-host.md)) and run the one-time command as root.
 - [ ] Add its projects to `/etc/halite-host/config.toml`, run `halite-host check`, then `sudo systemctl restart halite-host`.
@@ -48,7 +48,7 @@ The firewall entry has to come first, or the server can't connect.
 
 ## Revoke a server
 - [ ] Dashboard → Servers → "Revoke", or `HC servers revoke <name>` (shows "Host <name> revoked: its certificate is no longer accepted."). The server is refused within about 10 seconds ("control plane refused this host: this certificate isn't accepted …") and can't reconnect unless it's enrolled again; it keeps retrying with a growing wait (up to about a minute) until stopped.
-- [ ] Remove its addresses from `agents_v4` / `agents_v6` and run `sudo nft -f /etc/nftables.conf`.
+- [ ] Remove its addresses from `hosts_v4` / `hosts_v6` and run `sudo nft -f /etc/nftables.conf`.
 - [ ] If the server is being retired, stop and disable `halite-host` there (`sudo systemctl disable --now halite-host`).
 
 ## Lost admin access
@@ -71,15 +71,15 @@ The firewall entry has to come first, or the server can't connect.
 The rotation is recorded in the audit log: `ca.rotate` (old and new fingerprint prefixes) and a `host.token` per server with detail "ca rotation".
 
 ## Firewall
-Open the host port only to your servers' addresses, for IPv4 and IPv6 (decision D3). The layout the production server uses, in `/etc/nftables.conf`:
+Open the host port only to your servers' addresses, for IPv4 and IPv6 (decision D3). An example layout for `/etc/nftables.conf` (the set names are free to choose; production's own names are to verify on the server):
 ```
 table inet halite {
-    set agents_v4 { type ipv4_addr; flags interval; elements = { 203.0.113.10 } }
-    set agents_v6 { type ipv6_addr; flags interval; elements = { 2001:db8:1::/64 } }
+    set hosts_v4 { type ipv4_addr; flags interval; elements = { 203.0.113.10 } }
+    set hosts_v6 { type ipv6_addr; flags interval; elements = { 2001:db8:1::/64 } }
     chain input {
         type filter hook input priority 0; policy accept;
-        tcp dport 7443 ip saddr @agents_v4 accept
-        tcp dport 7443 ip6 saddr @agents_v6 accept
+        tcp dport 7443 ip saddr @hosts_v4 accept
+        tcp dport 7443 ip6 saddr @hosts_v6 accept
         tcp dport 7443 counter drop
     }
 }

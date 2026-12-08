@@ -53,17 +53,17 @@ The installer checks the configuration as the service user (and stops with instr
 Open the host port (7443 above) only to your servers' addresses, for IPv4 and IPv6 (decision D3). The dashboard listens on loopback only; reach it through the Cloudflare Tunnel. With nftables, a table of its own leaves your other rules (SSH included) untouched; this is how the production server does it:
 ```
 table inet halite {
-    set agents_v4 { type ipv4_addr; flags interval; elements = { 203.0.113.10 } }
-    set agents_v6 { type ipv6_addr; flags interval; elements = { 2001:db8:1::/64 } }
+    set hosts_v4 { type ipv4_addr; flags interval; elements = { 203.0.113.10 } }
+    set hosts_v6 { type ipv6_addr; flags interval; elements = { 2001:db8:1::/64 } }
     chain input {
         type filter hook input priority 0; policy accept;
-        tcp dport 7443 ip saddr @agents_v4 accept
-        tcp dport 7443 ip6 saddr @agents_v6 accept
+        tcp dport 7443 ip saddr @hosts_v4 accept
+        tcp dport 7443 ip6 saddr @hosts_v6 accept
         tcp dport 7443 counter drop
     }
 }
 ```
-Put it in `/etc/nftables.conf` (the example addresses are placeholders) and run `systemctl enable --now nftables`. Check from outside that 7443 is filtered, and from an enrolled server that it connects.
+Put it in `/etc/nftables.conf` (the example addresses are placeholders, and the set names are free to choose) and run `systemctl enable --now nftables`. Check from outside that 7443 is filtered, and from an enrolled server that it connects.
 
 ## Admin commands
 Run them as the service user, never as root (they refuse to, because root-owned files would break the service):
