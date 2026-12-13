@@ -13,8 +13,8 @@ A suite of separate, self-hosted apps, in Rust on the same stack (axum, PostgreS
 
 | App | Replaces | Core |
 |---|---|---|
-| **Halite Deploy** | Forgejo Actions / GitHub Actions + deploy scripts | pipelines and runners (CI), deploys with rollback on your servers (CD) — the deploy part is what [../deploy/](../deploy/) plans |
-| **Halite Forge** | Forgejo | Git hosting (SSH/HTTPS), code browsing, pull requests and reviews, releases, package/container registry (it replaces GitHub Packages for the mobile core, D58) |
+| **Halite Deploy** | Forgejo Actions / GitHub Actions + deploy scripts | deploys with rollback on your servers (CD), keeping full CI/CD flexibility as a pipeline app (D127) — the deploy part is what [../deploy/](../deploy/) plans |
+| **Halite Forge** | Forgejo | Git hosting (SSH/HTTPS), code browsing, pull requests and reviews, releases, package/container registry (it replaces GitHub Packages for the mobile core, D58); mainly CI, with runners compatible with the major forges and import and export to them (D126, D127) |
 | **Halite Projects** | Forgejo issues, GitHub Projects | tickets, kanban boards, planning (epics, stories, milestones), linked work across repos |
 | **Halite Docs** | wikis, external docs sites | documentation and knowledge base, linked to code, tickets and releases |
 | **Halite Watch** | uptime monitors, Prometheus/Grafana, log stacks, status pages | monitoring across the suite and the projects it deploys: health checks and uptime, metrics, log collection and search, status dashboards, alerts |
@@ -54,7 +54,7 @@ All documentation for the suite and every app lives in one more repository, **do
 
 | Phase | What | Why this order |
 |---|---|---|
-| now | **Run Forgejo** and rescue the old repos | they've been on idle disks for 6+ months; nothing below should delay that |
+| now | **Halite Forge v1** (D128; scope D126) | the owner's main need; the repositories stay on GitHub and move once, to Forge v1 after its security review, with no Forgejo stopgap (D125). Other apps move alongside only where Forge needs them. Rescuing the old repos: open |
 | 1 | **Halite Deploy: deploys** ([../deploy/](../deploy/)), extracting halite-ui/auth/audit/core as they're built | smallest useful piece; immediate value for Virtual Clubroom |
 | 2 | **Halite ID** | needed before a second app, so sign-in isn't built twice |
 | 2b | **Mobile apps** (D52): Halite Vault (formerly Halite Authenticator, D62) → Halite ID mobile → Halite Deploy mobile; the others follow their web apps | decided 2026-12-01, replacing D23's single Halite app (its Slint version is frozen as a reference, D55) |
@@ -62,7 +62,7 @@ All documentation for the suite and every app lives in one more repository, **do
 | 3b | **Halite Desk** (D43) | position **to confirm**; the developer suggests after Projects, since it creates tickets there |
 | 4 | **Halite Watch** | monitors the suite and Virtual Clubroom early, before the bigger Forge work (position confirmed 2026-11-28) |
 | 5 | **Halite Deploy: pipelines and runners** | builds on phase 1; triggered by Forgejo/GitHub webhooks until Forge exists |
-| 6 | **Halite Forge** | the largest app; by now UI, auth, events, CI and projects exist to plug into |
+| ~~6~~ | ~~**Halite Forge**~~ | moved to now by D128 (2026-12-13) |
 | 7 | **Halite Docs** | links everything together |
 
 Each phase ends with the app in daily use, replacing its outside counterpart, before the next starts in earnest.
