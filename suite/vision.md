@@ -54,7 +54,7 @@ All documentation for the suite and every app lives in one more repository, **do
 
 | Phase | What | Why this order |
 |---|---|---|
-| now | **Halite Forge v1** (D128; scope D126) | the owner's main need; the repositories stay on GitHub and move once, to Forge v1 after its security review, with no Forgejo stopgap (D125). Other apps move alongside only where Forge needs them. Rescuing the old repos: open |
+| now | **Halite Forge v1** (D128; scope D126; on the target architecture from its first commit, D129) | the owner's main need; the repositories stay on GitHub and move once, to Forge v1 after its security review, with no Forgejo stopgap (D125). Other apps move alongside only where Forge needs them. Rescuing the old repos: open |
 | 1 | **Halite Deploy: deploys** ([../deploy/](../deploy/)), extracting halite-ui/auth/audit/core as they're built | smallest useful piece; immediate value for Virtual Clubroom |
 | 2 | **Halite ID** | needed before a second app, so sign-in isn't built twice |
 | 2b | **Mobile apps** (D52): Halite Vault (formerly Halite Authenticator, D62) → Halite ID mobile → Halite Deploy mobile; the others follow their web apps | decided 2026-12-01, replacing D23's single Halite app (its Slint version is frozen as a reference, D55) |
