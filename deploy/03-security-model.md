@@ -23,7 +23,7 @@ This system can change what runs in production, so it is designed so that no sin
 - **Browser user** → (optionally Cloudflare Access) → Tunnel → halite-deploy web listener (127.0.0.1). In production there's no Access in front, so the sign-in page is reachable from the internet and the dashboard's own sign-in (T9) is the only barrier.
 - **Server** (`halite-host`) → public host port → halite-deploy host listener (mutual TLS).
 - **Forgejo CI runners** share the control plane's VPS and execute pull-request code: treated as **untrusted neighbours**.
-- **Registry and forge webhooks** → halite-deploy (HMAC-signed).
+- **Registry and Git host webhooks** → halite-deploy (HMAC-signed).
 - **Application VPS** trusts its local `halite-host` config, not the control plane.
 
 ## 3.3 Threats and mitigations

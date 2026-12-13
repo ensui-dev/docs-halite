@@ -45,7 +45,7 @@ There will be very few users (the owner, maybe one or two collaborators). No sel
 **Projects and versions** (F4 met in E4-S3; F5–F6 met in E4-S4)
 - F4. An admin defines a project: name, the image repositories it uses, and which server runs it.
 - F5. The dashboard lists the project's available versions (semantic-version tags read from the container registry), newest first, with the live one marked.
-- F6. The version list refreshes on a registry/forge webhook (signed) and on demand; it is cached otherwise.
+- F6. The version list refreshes on a registry/Git host webhook (signed) and on demand; it is cached otherwise.
 
 **Deploying** (F7 and F9–F12 met in E4-S5, F8 by the script driver)
 - F7. A deployer picks a version and confirms; the server deploys it.

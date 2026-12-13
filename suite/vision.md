@@ -14,7 +14,7 @@ A suite of separate, self-hosted apps, in Rust on the same stack (axum, PostgreS
 | App | Replaces | Core |
 |---|---|---|
 | **Halite Deploy** | Forgejo Actions / GitHub Actions + deploy scripts | deploys with rollback on your servers (CD), keeping full CI/CD flexibility as a pipeline app (D127) — the deploy part is what [../deploy/](../deploy/) plans |
-| **Halite Forge** | Forgejo | Git hosting (SSH/HTTPS), code browsing, pull requests and reviews, releases, package/container registry (it replaces GitHub Packages for the mobile core, D58); mainly CI, with runners compatible with the major forges and import and export to them (D126, D127) |
+| **Halite Forge** | Forgejo | Git hosting (SSH/HTTPS), code browsing, pull requests and reviews, releases, package/container registry (it replaces GitHub Packages for the mobile core, D58); mainly CI, with runners compatible with the major Git hosts and import and export to them (D126, D127) |
 | **Halite Projects** | Forgejo issues, GitHub Projects | tickets, kanban boards, planning (epics, stories, milestones), linked work across repos |
 | **Halite Docs** | wikis, external docs sites | documentation and knowledge base, linked to code, tickets and releases |
 | **Halite Watch** | uptime monitors, Prometheus/Grafana, log stacks, status pages | monitoring across the suite and the projects it deploys: health checks and uptime, metrics, log collection and search, status dashboards, alerts |
