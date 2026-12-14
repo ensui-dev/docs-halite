@@ -196,3 +196,9 @@ The last step of the rename from "agent" to "host" (D106), so production matches
 
 ## 2 GB swap (2026-12-14)
 **Added** by the developer with the owner's OK given to the developer directly ("approval on the 2GB swap"; as reported by the developer, not checked here), ahead of Halite Forge joining this server (D136): `/swapfile`, 2 GB, in `/etc/fstab`, with `vm.swappiness=10`. The developer reports the server at 2 vCPU and 3.8 GB RAM (3.3 GB free) with 35 GB of disk free.
+
+## SSH: keys only, and port 2022 alongside 22 (2026-12-14)
+**Changed** by the developer with the owner's approval given to the developer directly (as reported by the developer), ahead of Halite Forge taking port 22 (D137):
+- `/etc/ssh/sshd_config.d/05-halite-keys-only.conf` sets `PasswordAuthentication no` and `KbdInteractiveAuthentication no`, overriding cloud-init's `PasswordAuthentication yes`. *Security note (documentation review):* until this change, the server's SSH accepted passwords, as cloud-init had set it up.
+- `10-halite-ports.conf`: sshd listens on 2022 as well as 22. At Forge's launch, admin SSH keeps only 2022 and Forge's SSH server takes 22 (listen on both, verify, then drop 22).
+- **Checked** by the developer: keys work on both ports, passwords are refused. **Checked from outside** by the documentation review: ports 22 and 2022 both accept connections, and a password-only attempt on 2022 is refused with `Permission denied (publickey)`, so only public keys are offered.
