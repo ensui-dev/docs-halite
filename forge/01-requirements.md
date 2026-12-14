@@ -93,7 +93,7 @@ Halite Forge replaces Forgejo and GitHub for the suite's code (vision §0.2): Gi
 
 ### 2.12 Compatibility status (D147)
 - **What's compatible is shown, and computed, not written by hand.** The owner's requirement (D147): a compatibility status view lists what Forge is currently compatible with, wherever other platforms might expect compatibility, and it is driven by actual logic, never by hard-coded text.
-- *The developer's proposal for how (not yet confirmed by the owner):*
+- *How (the developer's design, accepted by the owner on 2026-12-14: “yes to 0.11.1 and the compatibility plan”, given in the developer's session and relayed by the developer):*
   1. **A compatibility registry in code:** each compatibility feature (Gitea API endpoints, runner protocols, workflow formats, registry formats, import and export) registers next to its implementation; a CI test fails on an undeclared or dangling entry.
   2. **Coverage against pinned upstream specifications** (Gitea's OpenAPI document, the workflow syntaxes): the router and parsers compared with the specification, giving counts and a “not supported yet” list.
   3. **Conformance results:** CI runs the real clients (git, tea, forgejo-runner and act_runner, npm, cargo, docker, Maven, SwiftPM) against a real Forge, and each release embeds the results with the tools' versions and the date. Nothing shows as supported without a passing test; at most “untested”.
