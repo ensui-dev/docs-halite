@@ -1,6 +1,6 @@
 # Halite Forge: requirements
 
-Status: **draft for review**, 2026-12-14. Written by the developer from the owner's decisions of 2026-12-13 (D125–D130), the owner's answers of 2026-12-14 to four of the open questions (section 10, marked "answered"), a survey of what the rest of the suite already expects from a Git host, and research into the other Git hosts' runner, webhook, migration and package protocols (sources in section 11; the protocol and licence claims are the developer's research, not checked elsewhere). The remaining open questions are in section 10; nothing here is decided beyond D125–D130, the answers in section 10 and the decisions it cites.
+Status: **draft for review**, 2026-12-14. Written by the developer from the owner's decisions of 2026-12-13 (D125–D130), the owner's answers of 2026-12-14 to four of the open questions (D131–D134; section 10, marked "answered"), a survey of what the rest of the suite already expects from a Git host, and research into the other Git hosts' runner, webhook, migration and package protocols (sources in section 11; the protocol and licence claims are the developer's research, not checked elsewhere). The remaining open questions are in section 10; nothing here is decided beyond D125–D134 and the decisions it cites.
 
 Halite Forge replaces Forgejo and GitHub for the suite's code (vision §0.2): Git hosting, code browsing, pull requests and reviews, releases, CI, and a package registry. It's first in the order (D128), and the repositories move to it once, when v1 has passed its security review (D125).
 
@@ -86,14 +86,14 @@ Halite Forge replaces Forgejo and GitHub for the suite's code (vision §0.2): Gi
 - A **Gitea/Forgejo-compatible API surface**: the subset that tea, Renovate, Woodpecker, IDE plugins, GitLab's Gitea importer and Forgejo/Gitea migration use (repositories, branches, commits, compare, contents, pull requests and reviews, statuses, releases, tags, webhooks, users and organisations). This is the de facto second standard after GitHub's API; no Git host serves a GitHub-compatible API, and `gh` only talks to GitHub. With it, Deploy (E8-S4, E10) and Projects talk to Forge through the code they already have for Forgejo, instead of a third adapter.
 - Health and metrics: `/healthz` and `/metrics` and JSON logs like every app (vision §0.3), so Watch needs nothing special.
 
-### 2.11 Issues (answered, 10.6)
+### 2.11 Issues (D134)
 - **Without Halite Projects, Forge has its own issues, and they're relatively feature-rich** (the owner's words): kinds, labels (scoped), milestones, assignees, Markdown with attachments, comments and reactions, templates, parent and child, dependencies, references from commits and pull requests ("Closes #12" closes on merge), lists with filters in the URL, saved views, a simple board, search, and notifications. Imports from other Git hosts land here.
 - **With Projects connected, issues live in Projects and are linked:** Forge shows a repository's Projects tickets where its issues would be, links work both ways (ticket keys in branches, commits and pull requests), and Forge's existing issues move into Projects once, keeping their numbers as references, so nothing lives in two places.
 - One data model with Projects where it overlaps (kinds, scoped labels, parent and child, dependencies, milestones), so the move is lossless; the shared parts belong in halite-common, not copied (D129).
 
 ## 3. CI (D127)
 
-### 3.1 What runs (answered: 10.1, 10.2)
+### 3.1 What runs (D131, D132)
 - **Halite's own workflow format is Forge's native format,** "to allow the most flexibility" (the owner's words): it's designed for the suite, including Deploy's stages, chains and gates (below).
 - **The other Git hosts' formats run natively, not translated** ("they should be integrated in a native way and avoid translating as it's likely to be less efficient", the owner's words). Each format has its own reader and its own semantics in Forge's CI engine, sharing the job, runner, log, artifact, cache and secret machinery underneath:
   - GitHub Actions YAML (`.github/workflows/` and Forgejo's `.forgejo/workflows/`), including `uses:` actions fetched from GitHub or a configured mirror, matrices, `needs`, reusable workflows, artifacts, caches, services, secrets and variables, environments, and OpenID Connect tokens for cloud deploys;
@@ -109,7 +109,7 @@ Halite Forge replaces Forgejo and GitHub for the suite's code (vision §0.2): Gi
 | Runner | How | Can a third-party server serve it? |
 |---|---|---|
 | **Forgejo runner / Gitea act_runner** | Their Connect-RPC protocol: 5 calls (register, declare, fetch task, update task, update log), proto files public (MIT) | **Yes**, small and well understood; v1 |
-| **Halite's own runner** | The suite's runner protocol (in halite-common); Linux, macOS (the iOS builds and the core's XCFramework, D22, D59, need macOS), Windows later; containers or the host. Part of Fleet's `halite-host` when Fleet runs, and a standalone runner when it doesn't (answered, 10.3) | Ours; v1 |
+| **Halite's own runner** | The suite's runner protocol (in halite-common); Linux, macOS (the iOS builds and the core's XCFramework, D22, D59, need macOS), Windows later; containers or the host. Part of Fleet's `halite-host` when Fleet runs, and a standalone runner when it doesn't (D133) | Ours; v1 |
 | **GitLab Runner** | Its job API (`/api/v4/jobs/request`, trace, artifacts): REST, undocumented, moving to a gRPC Job Router | Technically yes, no one has done it outside GitLab; later |
 | **GitHub actions/runner** | GitHub's Actions service and Broker protocol: undocumented, changes without notice (the cache service was replaced in 2025); one unofficial server exists | Only by reverse-engineering, fragile; research item |
 | **Bitbucket Pipelines runner** | Bitbucket Cloud only, proprietary, no protocol | **No**; Bitbucket workflow files run on Forge's runners instead |
@@ -145,7 +145,7 @@ Forge's phone app (Android and iOS, `halite-forge-mobile`, following the existin
 | **Halite Projects** | When connected, issues live in Projects (2.11); ticket keys in branches, commits and pull requests link both ways; "Closes VCR-123" closes the ticket on merge; "released in" from the first tag containing the merge (D88). |
 | **Halite Watch** | `/healthz`, `/metrics`, JSON logs; CI and deploy markers on timelines. |
 | **Halite Dash** | Forge's stats and admin API (D56). |
-| **Halite Fleet** | When Fleet runs, the runner is part of `halite-host`, the one program per server for every app that runs work there (D81–D84; named by D106); without Fleet, a standalone runner (10.3). |
+| **Halite Fleet** | When Fleet runs, the runner is part of `halite-host`, the one program per server for every app that runs work there (D81–D84; named by D106); without Fleet, a standalone runner (D133). |
 | **Halite Docs** | Links to code, commits, pull requests and releases; documentation from repositories later. |
 | **Mobile core** | The Maven and SwiftPM packages and the XCFramework asset (2.9, D58). |
 
@@ -171,12 +171,12 @@ Forge's phone app (Android and iOS, `halite-forge-mobile`, following the existin
 
 ## 10. Questions for the owner
 Answered by the owner in the developer's session on 2026-12-14 (1, 2, 3 and 6), quoted:
-1. **Forge's native workflow format — answered:** "for Halite's own, it should be halite's own format to allow the most flexibility, but allow other formats to integrate seamlessly too. They should be integrated in a native way and avoid translating as it's likely to be less efficient". (The developer had recommended GitHub Actions YAML as native.) See 3.1.
-2. **"Forge runs Halite Deploy pipelines" (D127) — answered:** "both are able to define, but the same things should not overlap, for example when the suite is ran with Halite Deploy and Halite Forge together they should integrate well together and have the things run through Deploy, but when Forge is working indepenedently it should still be able to have full support of its functionalities. So Deploy should also have pipelines built into it". See 3.1 for the developer's proposed split (a shared engine in halite-common), to confirm.
-3. **The runner program — answered:** "yes it should be a part of Fleet, when Fleet is a part of the running suite, but following the same philosophy that Halite Deploy or Halite Forge should also be able to run indepenedently, they have to work in either scenarios. And yes stock forgejo/gitea runners and other runner types if they are available should also be able to connect". The macOS runner for the iOS builds is a Mac the owner provides, running the standalone runner.
+1. **Forge's native workflow format — answered (D131):** "for Halite's own, it should be halite's own format to allow the most flexibility, but allow other formats to integrate seamlessly too. They should be integrated in a native way and avoid translating as it's likely to be less efficient". (The developer had recommended GitHub Actions YAML as native.) See 3.1.
+2. **"Forge runs Halite Deploy pipelines" (D127) — answered (D132):** "both are able to define, but the same things should not overlap, for example when the suite is ran with Halite Deploy and Halite Forge together they should integrate well together and have the things run through Deploy, but when Forge is working indepenedently it should still be able to have full support of its functionalities. So Deploy should also have pipelines built into it". See 3.1 for the developer's proposed split (a shared engine in halite-common), to confirm.
+3. **The runner program — answered (D133):** "yes it should be a part of Fleet, when Fleet is a part of the running suite, but following the same philosophy that Halite Deploy or Halite Forge should also be able to run indepenedently, they have to work in either scenarios. And yes stock forgejo/gitea runners and other runner types if they are available should also be able to connect". The macOS runner for the iOS builds is a Mac the owner provides, running the standalone runner.
 4. **GitHub's runner.** Its protocol is undocumented and changes. Recommendation: v1 runs GitHub Actions workflows on Forge's runners and can hand them to GitHub Actions through the mirror; serving the stock GitHub runner stays a research item, revisited if it settles.
 5. **Bitbucket's runner** can't be served by anyone (Cloud-only, proprietary). Recommendation: accept "Bitbucket compatible" as running `bitbucket-pipelines.yml` on Forge's runners, plus import, export, mirrors and statuses.
-6. **Issues in Forge — answered:** "Forge has its own issues when Projects isn't connected, this should still be relatively feature rich, but when Projects connect it should live in Projects and they end up linked". See 2.11.
+6. **Issues in Forge — answered (D134):** "Forge has its own issues when Projects isn't connected, this should still be relatively feature rich, but when Projects connect it should live in Projects and they end up linked". See 2.11.
 7. **Registry order after v1's Maven, SwiftPM and generic.** Recommendation: OCI next (Deploy reads images), then Cargo (the suite is Rust), then npm.
 8. **The GitHub mirror and outside contributors.** Recommendation: the mirror is push-only from Forge; outside pull requests on GitHub are imported into Forge (author kept) and answered there, with the GitHub pull request closed by a link.
 9. **Clean history and old links.** Recommendation: archive each GitHub repository's current history under a new name (`<repo>-history`) before the mirror force-pushes the clean history, so every PR and commit link in the docs keeps working.
@@ -195,4 +195,4 @@ Answered by the owner in the developer's session on 2026-12-14 (1, 2, 3 and 6), 
 - Git: gitprotocol-v2 and gitprotocol-http; gitoxide's `crate-status.md` (no server side); russh; the Git LFS batch API spec.
 - Packages: Maven repository layout; the SwiftPM registry specification (`swiftlang/swift-package-manager`, `Documentation/PackageRegistry/Registry.md`) and the Swift forums thread on binary targets; Cargo registry index and web API docs; npm registry API; OCI distribution spec 1.1; Forgejo's package types.
 - Footprint: YunoHost forum measurements of Forgejo and Gitea; GitLab's requirements and memory-constrained docs.
-- The suite's own expectations: decisions.md (D4, D10, D12–D25, D34, D38, D44, D48, D51–D60, D64, D69, D81–D106, D109–D130), vision.md, deploy/ (02-design, 03-security-model, 04-roadmap E8 and E10), id/, projects/01-requirements.md, the design's patterns and `web/apps/release.md`.
+- The suite's own expectations: decisions.md (D4, D10, D12–D25, D34, D38, D44, D48, D51–D60, D64, D69, D81–D106, D109–D134), vision.md, deploy/ (02-design, 03-security-model, 04-roadmap E8 and E10), id/, projects/01-requirements.md, the design's patterns and `web/apps/release.md`.
