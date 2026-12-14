@@ -82,8 +82,8 @@ Halite Forge replaces Forgejo and GitHub for the suite's code (vision §0.2): Gi
 - A package event (webhook) on every publish, so Deploy's auto-deploy (D64) can listen to Forge directly.
 
 ### 2.10 API
-- Forge's own **JSON API** (`/api/v1`, OpenAPI, versioned, ETags, pagination by cursor), complete enough that everything the web and phone apps do is possible through it (vision §0.4).
-- A **Gitea/Forgejo-compatible API surface**: the subset that tea, Renovate, Woodpecker, IDE plugins, GitLab's Gitea importer and Forgejo/Gitea migration use (repositories, branches, commits, compare, contents, pull requests and reviews, statuses, releases, tags, webhooks, users and organisations). This is the de facto second standard after GitHub's API; no Git host serves a GitHub-compatible API, and `gh` only talks to GitHub. With it, Deploy (E8-S4, E10) and Projects talk to Forge through the code they already have for Forgejo, instead of a third adapter.
+- Forge's own **JSON API** (`/api/forge/v1`, D135; OpenAPI, versioned, ETags, pagination by cursor), complete enough that everything the web and phone apps do is possible through it (vision §0.4).
+- A **Gitea/Forgejo-compatible API surface** at `/api/v1` (D135), where outside tools look for it: the subset that tea, Renovate, Woodpecker, IDE plugins, GitLab's Gitea importer and Forgejo/Gitea migration use (repositories, branches, commits, compare, contents, pull requests and reviews, statuses, releases, tags, webhooks, users and organisations). This is the de facto second standard after GitHub's API; no Git host serves a GitHub-compatible API, and `gh` only talks to GitHub. With it, Deploy (E8-S4, E10) and Projects talk to Forge through the code they already have for Forgejo, instead of a third adapter.
 - Health and metrics: `/healthz` and `/metrics` and JSON logs like every app (vision §0.3), so Watch needs nothing special.
 
 ### 2.11 Issues (D134)
