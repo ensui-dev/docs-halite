@@ -21,7 +21,7 @@ All Halite repositories are public since 2026-12-07 (D111), until Halite Forge h
 | [fleet/](fleet/) | Halite Fleet (D81, named by D82): one hub for every server, for every app, at `fleet.halite.sh`; takes over Halite Deploy's servers and their connections (D83); a phone app (D84) | halite-fleet (to be created) | designed and approved 2026-12-04 (DS32); epic F1 planned; those merged on 2026-12-06, so it's next to build |
 | [projects/](projects/) | Halite Projects: tickets, kanban, planning | — | first version decided 2026-12-01 (D35–D38, D43–D47); requirements and the PostgreSQL migration plan being drafted; built after the move to PostgreSQL (D47) |
 | watch/ | Halite Watch: monitoring, logs, statuses | — | not started (phase 4) |
-| forge/ | Halite Forge: Git hosting, pull requests, registry | — | not started (phase 6) |
+| forge/ | Halite Forge: Git hosting, pull requests, registry | — | not started; first in the order (D128); requirements being drafted |
 | docs/ | Halite Docs: documentation app | — | not started (phase 7) |
 | dash/ | Halite Dash: dashboards for every user, and the suite's control panel for admins (web and mobile) | — | added to the suite 2026-12-01 (D56); not started, place in the order to plan |
 | desk/ | Halite Desk: help desk for feedback, reports and support | — | added to the suite 2026-12-01 (D43); not started, place in the order to confirm |
