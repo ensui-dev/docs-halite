@@ -13,7 +13,7 @@ A suite of separate, self-hosted apps, in Rust on the same stack (axum, PostgreS
 
 | App | Replaces | Core |
 |---|---|---|
-| **Halite Deploy** | Forgejo Actions / GitHub Actions + deploy scripts | deploys with rollback on your servers (CD), keeping full CI/CD flexibility as a pipeline app (D127) — the deploy part is what [../deploy/](../deploy/) plans |
+| **Halite Deploy** | Forgejo Actions / GitHub Actions + deploy scripts | deploys with rollback on your servers (CD), keeping full CI/CD flexibility as a pipeline app, with pipelines built in, run through Deploy when Forge is there too (D127, D132) — the deploy part is what [../deploy/](../deploy/) plans |
 | **Halite Forge** | Forgejo | Git hosting (SSH/HTTPS), code browsing, pull requests and reviews, releases, package/container registry (it replaces GitHub Packages for the mobile core, D58); mainly CI, with runners compatible with the major Git hosts and import and export to them (D126, D127) |
 | **Halite Projects** | Forgejo issues, GitHub Projects | tickets, kanban boards, planning (epics, stories, milestones), linked work across repos |
 | **Halite Docs** | wikis, external docs sites | documentation and knowledge base, linked to code, tickets and releases |
@@ -61,7 +61,7 @@ All documentation for the suite and every app lives in one more repository, **do
 | 3 | **Halite Projects** | the biggest current dissatisfaction; needs no Git hosting (links to Forgejo/GitHub at first). First version decided 2026-12-01 (D35–D38, D45–D46); requirements being drafted. Built after CI/CD and ID move to PostgreSQL and the Halite app's M2 server stories (D47) |
 | 3b | **Halite Desk** (D43) | position **to confirm**; the developer suggests after Projects, since it creates tickets there |
 | 4 | **Halite Watch** | monitors the suite and Virtual Clubroom early, before the bigger Forge work (position confirmed 2026-11-28) |
-| 5 | **Halite Deploy: pipelines and runners** | builds on phase 1; triggered by Forgejo/GitHub webhooks until Forge exists |
+| 5 | **Halite Deploy: pipelines and runners** | builds on phase 1; triggered by Forgejo/GitHub webhooks until Forge exists. *2026-12-14:* pipelines are built into Deploy and also into Forge, without overlapping (D132; how is open); Halite's own workflow format (D131); runners part of Fleet when it's installed (D133); built alongside Forge where Forge needs it (D128) |
 | ~~6~~ | ~~**Halite Forge**~~ | moved to now by D128 (2026-12-13) |
 | 7 | **Halite Docs** | links everything together |
 
