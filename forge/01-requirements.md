@@ -49,7 +49,7 @@ Halite Forge replaces Forgejo and GitHub for the suite's code (vision §0.2): Gi
 - **The diff**: unified and split, per file, with whitespace options, rename detection, large-file and generated-file folding, "viewed" marks, and changes since your last review.
 - **Reviews**: comments on lines and ranges, threads that resolve, suggestions that apply as commits, approve or request changes; required reviewers and code owners (`CODEOWNERS`).
 - **Checks**: CI runs (section 3) and outside statuses (commit status API) on the head commit, required checks blocking the merge; logs one click away (pattern 07).
-- **Merge**: the repository's allowed methods, a merge queue later; auto-merge when checks pass.
+- **Merge**: the repository's allowed methods, a merge queue later; auto-merge when checks pass. The merge box and pull request states shown as word chips are designed (DS44–DS46).
 - Notifications (web, email, phone push) for review requests, mentions, check failures.
 
 ### 2.5 Tags and releases
@@ -102,7 +102,7 @@ Halite Forge replaces Forgejo and GitHub for the suite's code (vision §0.2): Gi
   - Woodpecker YAML, natively as well; Woodpecker itself can also connect to Forge (it supports Gitea-compatible hosts).
 - **Pipelines in both Forge and Deploy, without overlap** (the owner's answer to 10.2): both apps can define and run pipelines, and Deploy gets pipelines built in too. When Forge runs **alone**, it has the full set: build, test, release, and its own deploy steps. When Forge and Deploy run **together**, they don't do the same thing twice: pipelines "run through Deploy" (the owner's words), and Forge supplies the code, the events, the runners' jobs it's asked for, and shows the results. How the two split the work without duplicating code, as the developer proposes it (to confirm in Deploy's and Forge's designs):
   - the workflow format and the CI engine (reading every format, scheduling jobs, the runner protocol) live in **halite-common**, so both apps run the same engine and neither copies the other (D129);
-  - alone, each app runs the engine itself; together, Forge hands its pipeline runs to Deploy, which runs them on the shared runners and reports each run back to Forge as checks;
+  - alone, each app runs the engine itself; together, Forge hands its pipeline runs to Deploy, which runs them on the shared runners (the run graph says "Runs through Halite Deploy", and re-run and cancel stay in Forge: DS47) and reports each run back to Forge as checks;
   - Deploy's existing deploys, chains and gates (D64) become stages of that same pipeline format.
 
 ### 3.2 Which runners connect
@@ -122,6 +122,7 @@ Any other runner type that becomes possible to serve is added (the owner: "stock
 
 ### 3.4 Runner security
 - Runners register with a one-time token (pattern 10), accepted with a second factor (2.2); each is scoped to an organisation or repository and labelled (OS, architecture, capabilities).
+- **Every runner is accepted by a Forge admin with a second factor**, a runner on a Halite Fleet server included (the device key on phones, DM38): Fleet's admin turns Forge's runner on for a server, and Forge's admin accepts which organisation's or repository's jobs it takes (DS49).
 - Jobs from forks never see secrets and need a maintainer's approval to run on shared runners; secrets are masked in logs; logs and artifacts expire by policy.
 - Each job runs in a fresh container or VM; a runner on the control plane's machine is never the default (Deploy's security model keeps runners off the control plane's server, D4).
 
@@ -173,7 +174,7 @@ Forge's phone app (Android and iOS, `halite-forge-mobile`, following the existin
 Answered by the owner in the developer's session on 2026-12-14 (1, 2, 3 and 6), quoted:
 1. **Forge's native workflow format — answered (D131):** "for Halite's own, it should be halite's own format to allow the most flexibility, but allow other formats to integrate seamlessly too. They should be integrated in a native way and avoid translating as it's likely to be less efficient". (The developer had recommended GitHub Actions YAML as native.) See 3.1.
 2. **"Forge runs Halite Deploy pipelines" (D127) — answered (D132):** "both are able to define, but the same things should not overlap, for example when the suite is ran with Halite Deploy and Halite Forge together they should integrate well together and have the things run through Deploy, but when Forge is working indepenedently it should still be able to have full support of its functionalities. So Deploy should also have pipelines built into it". See 3.1 for the developer's proposed split (a shared engine in halite-common), to confirm.
-3. **The runner program — answered (D133):** "yes it should be a part of Fleet, when Fleet is a part of the running suite, but following the same philosophy that Halite Deploy or Halite Forge should also be able to run indepenedently, they have to work in either scenarios. And yes stock forgejo/gitea runners and other runner types if they are available should also be able to connect". The macOS runner for the iOS builds is a Mac the owner provides, running the standalone runner.
+3. **The runner program — answered (D133):** "yes it should be a part of Fleet, when Fleet is a part of the running suite, but following the same philosophy that Halite Deploy or Halite Forge should also be able to run indepenedently, they have to work in either scenarios. And yes stock forgejo/gitea runners and other runner types if they are available should also be able to connect". The macOS runner for the iOS builds is a Mac the owner provides, running the standalone runner. Accepting a runner, a Fleet one included, is Forge's admin's step (DS49).
 4. **GitHub's runner.** Its protocol is undocumented and changes. Recommendation: v1 runs GitHub Actions workflows on Forge's runners and can hand them to GitHub Actions through the mirror; serving the stock GitHub runner stays a research item, revisited if it settles.
 5. **Bitbucket's runner** can't be served by anyone (Cloud-only, proprietary). Recommendation: accept "Bitbucket compatible" as running `bitbucket-pipelines.yml` on Forge's runners, plus import, export, mirrors and statuses.
 6. **Issues in Forge — answered (D134):** "Forge has its own issues when Projects isn't connected, this should still be relatively feature rich, but when Projects connect it should live in Projects and they end up linked". See 2.11.
